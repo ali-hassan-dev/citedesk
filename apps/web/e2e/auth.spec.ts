@@ -38,5 +38,6 @@ test("a tampered sign-in link shows a clear error", async ({ page }) => {
   await page.goto("/auth/callback?code=not-a-real-code&next=/app");
 
   await expect(page).toHaveURL(/\/login\?error=link/);
-  await expect(page.getByRole("alert")).toContainText("That sign-in link didn't work");
+  // Next.js adds its own (empty) role="alert" route announcer, so pick ours by its text.
+  await expect(page.getByRole("alert").filter({ hasText: "That sign-in link didn't work" })).toBeVisible();
 });
