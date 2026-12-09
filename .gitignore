@@ -39,3 +39,10 @@ __pycache__/
 .DS_Store
 Thumbs.db
 .idea/
+
+# Keys and certificates
+*.pem
+*.key
+
+# Local Claude Code settings
+.claude/

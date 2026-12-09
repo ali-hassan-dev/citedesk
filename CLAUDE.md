@@ -1,0 +1,58 @@
+# CiteDesk: rules for working in this repo
+
+CiteDesk is a multi-tenant AI support agent: businesses upload help docs, and a
+chat widget answers their customers with citations, refuses when unsure, and
+hands off to humans. The project is built in 10 stages (see README.md).
+
+## How we work
+
+- Before each stage, write a short plan (files, tables, the main decision and
+  its trade-off) in plain, beginner-friendly words, and wait for approval.
+- Explain every major decision in plain words. The owner must be able to walk
+  a client through any part of the code.
+- After each stage, report the commits, test counts per suite, and anything
+  the owner has to do by hand (API keys, dashboards, settings).
+
+## Git
+
+- One branch per stage (`stage-N-short-name`), merged into `main` by pull
+  request with a merge commit (never squash), only when CI is green.
+- Small, real commits made on the day the work happens. Never backdate or
+  rewrite published history.
+- Conventional Commits, one line saying what changed and why:
+  `feat:`, `fix:`, `test:`, `docs:`, `chore:`, `ci:`.
+- Every commit is signed. Author: Ali Hassan.
+
+## Writing (code comments, README, UI text)
+
+- No em dashes or en dashes anywhere. `pnpm check:dashes` enforces this in CI.
+- Plain, confident, human wording. No marketing fluff.
+- No unverifiable claims. Every number in the README comes from a test run or
+  the Usage page.
+- Don't mention employers, their internal systems, or client projects.
+
+## Security rules (enforced by pgTAP guard tests)
+
+- Every table in `public` has RLS on. Every table holding workspace data has a
+  `workspace_id` column with an index that starts with it.
+- Policies are written `to authenticated` and call helpers through a
+  sub-select: `workspace_id in (select private.my_workspace_ids())`.
+- Security definer functions use `set search_path = ''`, name every object
+  with its schema, and grant execute to `authenticated` only.
+- Server code checks membership and role before every write
+  (`requireMembership`). RLS is never the only check.
+
+## Stack and versions
+
+- Node 26 (`.node-version`, `engines`), pnpm pinned in `packageManager`.
+- Next.js 16.5.x App Router, TypeScript 6.0 strict, Tailwind CSS 4.
+  Read `apps/web/AGENTS.md` and the guides in
+  `apps/web/node_modules/next/dist/docs/` before writing Next.js code.
+- Supabase (Postgres, Auth, Storage, Realtime). The CLI is a dev dependency:
+  run it with `pnpm exec supabase`.
+- Python 3.14 for services (from Stage 2), CI also tests 3.15.
+- Licences: MIT, BSD or Apache 2.0 only. No AGPL (for example, no PyMuPDF).
+
+## Commands
+
+See `justfile`: `just setup`, `just dev`, `just test`, `just seed`.
