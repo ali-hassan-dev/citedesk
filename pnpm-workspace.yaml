@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+
+# pnpm only runs install scripts for packages listed here as true.
+# The Supabase CLI needs its script to set up the CLI binary.
+allowBuilds:
+  supabase: true
+  sharp: false
+  unrs-resolver: false
