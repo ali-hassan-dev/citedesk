@@ -109,7 +109,12 @@ jobs:
 
   e2e:
     name: e2e
-    runs-on: ubuntu-latest
+    # Pinned to 24.04: this is the only job that installs OS packages (the
+    # libraries Chromium needs), and some Ubuntu 26.04 runner images ship
+    # with no Ubuntu package sources, so that install fails. Move back to
+    # ubuntu-latest once https://github.com/actions/runner-images/issues/15501
+    # is fixed.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
