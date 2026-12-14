@@ -39,6 +39,9 @@ hands off to humans. The project is built in 10 stages (see README.md).
   sub-select: `workspace_id in (select private.my_workspace_ids())`.
 - Security definer functions use `set search_path = ''`, name every object
   with its schema, and grant execute to `authenticated` only.
+- Functions for the ingest service are named `ingest_*`, run as security
+  invoker with `set search_path = ''`, and only `service_role` may execute
+  them. Users never call them.
 - Server code checks membership and role before every write
   (`requireMembership`). RLS is never the only check.
 
