@@ -22,11 +22,21 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    // CI tests the production build; locally we reuse a running dev server.
-    command: isCI ? "pnpm start" : "pnpm dev",
-    url: baseURL,
-    reuseExistingServer: !isCI,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      // CI tests the production build; locally we reuse a running dev server.
+      command: isCI ? "pnpm start" : "pnpm dev",
+      url: baseURL,
+      reuseExistingServer: !isCI,
+      timeout: 120_000,
+    },
+    {
+      // The ingest service, so uploads really get checked. Its settings
+      // (including the Supabase secret key) stay in services/ingest/.env.
+      command: "uv run --directory ../../services/ingest --env-file .env uvicorn ingest.main:app --host 0.0.0.0 --port 8001",
+      url: "http://127.0.0.1:8001/healthz",
+      reuseExistingServer: !isCI,
+      timeout: 120_000,
+    },
+  ],
 });
