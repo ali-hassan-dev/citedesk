@@ -1,0 +1,29 @@
+{
+  "comment": "Standard Webhooks test vectors. Test-only secrets. Checked by Vitest, pytest and pgTAP so all three signers agree.",
+  "vectors": [
+    {
+      "name": "doorbell for one job",
+      "secret": "whsec_Y2l0ZWRlc2sgdGVzdCB2ZWN0b3Igb25lLi4uLi4uLi4=",
+      "msg_id": "msg_test_0001",
+      "timestamp": 1765800000,
+      "body": "{\"job_id\":\"3f1c1a52-6a0e-4c56-9c62-2c9d0d6b1a01\"}",
+      "signature": "v1,KxK60OCM9rGzUbXqJEGm4lFeIjWm/LlWN2gysq2SrjU="
+    },
+    {
+      "name": "sweep with an empty JSON object",
+      "secret": "whsec_Y2l0ZWRlc2sgdGVzdCB2ZWN0b3IgdHdvLi4uLi4uLi4=",
+      "msg_id": "msg_sweep_test0002",
+      "timestamp": 1765800060,
+      "body": "{}",
+      "signature": "v1,0kHgIr5bpDm6YSTr5NkzRNtH/GXa3Hbx6R5fwl513lQ="
+    },
+    {
+      "name": "body with non-ASCII text",
+      "secret": "whsec_Y2l0ZWRlc2sgdGVzdCB2ZWN0b3IgdGhyZWUuLi4uLi4=",
+      "msg_id": "msg_test_0003",
+      "timestamp": 1765800120,
+      "body": "{\"note\":\"مرحبا été 👋\"}",
+      "signature": "v1,voUCOPhp5E+HDWn1WnhkEiKLNhbFrR9WXLkFk2esgLc="
+    }
+  ]
+}
