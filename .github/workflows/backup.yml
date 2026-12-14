@@ -1,23 +1,25 @@
 # Nightly database backup with a restore check.
 #
-# 1. Dump the live database (roles, schema, data) through Supabase's session
-#    pooler. GitHub runners only have IPv4, and the session pooler is the
-#    connection string that works over IPv4.
-# 2. Restore the dump into a fresh, empty local Supabase database in this
-#    same job, and check every table has the same number of rows as live.
-#    A backup that has never been restored is only a hope.
-# 3. Encrypt the dump with age to the owner's public key, and upload it as
-#    an artifact kept for 7 days. Encryption is required: anyone signed in to
-#    GitHub can download artifacts from a public repository. The private key
-#    is kept offline and never stored here.
+# 1. Dump the live database through Supabase's session pooler (GitHub
+#    runners only have IPv4, and the session pooler works over IPv4):
+#      roles.sql   database roles and their settings
+#      data.sql    every row in the auth, public and private schemas
+#      schema.sql  the full schema, for reference (migrations rebuild it)
+# 2. Restore it the way docs/setup.md says to restore into a new project:
+#    build a fresh local database from supabase/migrations, then load
+#    roles.sql and data.sql as the postgres role. Then check every table has
+#    the same number of rows as live. A backup never restored is only a hope.
+# 3. Encrypt the three files with age to the owner's public key, and upload
+#    them as an artifact kept for 7 days. Encryption is required: anyone
+#    signed in to GitHub can download artifacts from a public repository.
+#    The private key is kept offline and never stored here.
 #
 # What is NOT in the backup:
-#   - Uploaded files. The dump has their Storage records (storage.objects),
-#     not the files themselves.
-#   - Things that live in Supabase-managed schemas: the Storage upload
-#     policy, the Realtime policy, the Cron schedule and the Vault secrets.
-#     The first three are in supabase/migrations; the Vault secrets are set
-#     by hand (docs/setup.md). See docs/setup.md, "Restoring a backup".
+#   - Uploaded files, and Storage's own tables: without the files, their
+#     records would point at nothing.
+#   - The Vault secrets, which are set by hand (docs/setup.md).
+#   - The Storage and Realtime policies and the Cron schedule live in
+#     Supabase-managed schemas; the migrations create them again.
 #
 # Secrets (Settings > Secrets and variables > Actions > Secrets):
 #   SUPABASE_DB_URL        the session pooler connection string, with password
@@ -47,7 +49,8 @@ jobs:
     env:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       BACKUP_AGE_PUBLIC_KEY: ${{ secrets.BACKUP_AGE_PUBLIC_KEY }}
-      RESTORE_DB: supabase_db_restore-check
+      # supabase/config.jsonc names the project "citedesk".
+      RESTORE_DB: supabase_db_citedesk
     steps:
       - name: Settings are present
         id: settings
@@ -83,11 +86,13 @@ jobs:
           sudo apt-get install -y -qq age
           age --version
 
-      - name: Start a fresh, empty local database for the restore check
+      - name: Start a fresh local database built from the migrations
         if: steps.settings.outputs.ready == 'true'
         run: |
-          mkdir -p "$RESTORE_DIR"
-          pnpm exec supabase init --workdir "$RESTORE_DIR"
+          # Config and migrations only: no seed data, so the restored rows are all there is.
+          mkdir -p "$RESTORE_DIR/supabase"
+          cp supabase/config.jsonc "$RESTORE_DIR/supabase/"
+          cp -r supabase/migrations "$RESTORE_DIR/supabase/"
           pnpm exec supabase db start --workdir "$RESTORE_DIR"
 
       - name: Count rows in the live database
@@ -99,22 +104,22 @@ jobs:
             < scripts/backup/row-counts.sql > "$RUNNER_TEMP/live-counts.txt"
           echo "Counted $(wc -l < "$RUNNER_TEMP/live-counts.txt") tables."
 
-      - name: Dump roles, schema and data
+      - name: Dump roles, data and schema
         if: steps.settings.outputs.ready == 'true'
         run: |
           mkdir -p "$DUMP_DIR"
-          pnpm exec supabase db dump --db-url "$SUPABASE_DB_URL" --role-only -f "$DUMP_DIR/roles.sql"
-          pnpm exec supabase db dump --db-url "$SUPABASE_DB_URL" -f "$DUMP_DIR/schema.sql"
-          pnpm exec supabase db dump --db-url "$SUPABASE_DB_URL" --data-only --use-copy -f "$DUMP_DIR/data.sql"
+          pnpm exec supabase db dump --remote="$SUPABASE_DB_URL" --role-only -f "$DUMP_DIR/roles.sql"
+          pnpm exec supabase db dump --remote="$SUPABASE_DB_URL" --data-only --use-copy --schema auth,public,private -f "$DUMP_DIR/data.sql"
+          pnpm exec supabase db dump --remote="$SUPABASE_DB_URL" -f "$DUMP_DIR/schema.sql"
           ls -l "$DUMP_DIR"
 
       - name: Restore into the fresh database and compare row counts
         if: steps.settings.outputs.ready == 'true'
         run: |
-          # supabase_admin owns the Storage tables in a local database; the
-          # whole restore is one transaction, so any error leaves nothing behind.
-          cat "$DUMP_DIR/roles.sql" "$DUMP_DIR/schema.sql" "$DUMP_DIR/data.sql" \
-            | docker exec -i "$RESTORE_DB" psql -U supabase_admin -d postgres -q -v ON_ERROR_STOP=1 --single-transaction -f - \
+          # As postgres, the role a hosted project gives you. One transaction,
+          # so any error leaves nothing behind.
+          cat "$DUMP_DIR/roles.sql" "$DUMP_DIR/data.sql" \
+            | docker exec -i "$RESTORE_DB" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 --single-transaction -f - \
             > "$RUNNER_TEMP/restore.log"
           docker exec -i "$RESTORE_DB" psql -U postgres -At -v ON_ERROR_STOP=1 -f - \
             < scripts/backup/row-counts.sql > "$RUNNER_TEMP/restored-counts.txt"
@@ -134,7 +139,7 @@ jobs:
         run: |
           name="citedesk-db-$(date -u +%Y%m%dT%H%MZ)"
           mkdir -p "$RUNNER_TEMP/encrypted"
-          tar -C "$DUMP_DIR" -czf - roles.sql schema.sql data.sql \
+          tar -C "$DUMP_DIR" -czf - roles.sql data.sql schema.sql \
             | age --encrypt --recipient "$BACKUP_AGE_PUBLIC_KEY" --output "$RUNNER_TEMP/encrypted/$name.tar.gz.age"
           # Nothing unencrypted is uploaded; remove the plain copies anyway.
           rm -rf "$DUMP_DIR"
