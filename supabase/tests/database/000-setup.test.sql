@@ -162,7 +162,76 @@ begin
 end;
 $$;
 
-grant execute on all functions in schema tests to anon, authenticated;
+-- Act as the Python ingest service, which uses the service_role.
+create or replace function tests.authenticate_as_service()
+returns void
+language plpgsql
+as $$
+begin
+  perform set_config('role', 'postgres', true);
+  perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
+  perform set_config('role', 'service_role', true);
+end;
+$$;
+
+-- Pretend a file arrived in Storage, the way the Storage API would record it.
+create or replace function tests.store_fake_file(p_path text, p_size bigint, p_bucket text default 'documents')
+returns void
+language sql
+as $$
+  insert into storage.objects (bucket_id, name, metadata)
+  values (p_bucket, p_path, jsonb_build_object('size', p_size, 'mimetype', 'application/octet-stream'));
+$$;
+
+-- Start an upload as a user and return the new document id, then switch
+-- back to postgres. Keeps the Stage 2 tests short.
+create or replace function tests.start_upload(
+  p_user uuid,
+  p_workspace uuid,
+  p_name text default 'Returns policy.pdf',
+  p_extension text default 'pdf',
+  p_size bigint default 1000
+)
+returns uuid
+language plpgsql
+as $$
+declare
+  v_id uuid;
+begin
+  perform tests.authenticate_as(p_user);
+  select s.document_id into v_id
+  from public.start_document_upload(
+    p_workspace, p_name, p_extension,
+    case p_extension when 'pdf' then 'application/pdf' when 'md' then 'text/markdown' else 'text/plain' end,
+    p_size
+  ) as s;
+  perform tests.clear_authentication();
+  return v_id;
+end;
+$$;
+
+-- Start an upload, pretend the file arrived, queue it, and return the job id.
+create or replace function tests.upload_and_queue(p_user uuid, p_workspace uuid, p_size bigint default 1000)
+returns uuid
+language plpgsql
+as $$
+declare
+  v_document uuid;
+  v_job uuid;
+begin
+  v_document := tests.start_upload(p_user, p_workspace, 'Shipping guide.pdf', 'pdf', p_size);
+  perform tests.store_fake_file(
+    (select d.storage_path from public.documents as d where d.id = v_document), p_size
+  );
+  perform tests.authenticate_as(p_user);
+  v_job := public.queue_document(v_document);
+  perform tests.clear_authentication();
+  return v_job;
+end;
+$$;
+
+grant execute on all functions in schema tests to anon, authenticated, service_role;
+grant usage on schema tests to service_role;
 
 select plan(1);
 select pass('test helpers are installed');
