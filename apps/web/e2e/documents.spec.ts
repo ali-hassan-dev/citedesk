@@ -49,6 +49,36 @@ test("a fake PDF shows Failed with its reason", async ({ page }) => {
   await expect(row.getByRole("button", { name: /Retry/ })).toHaveCount(0);
 });
 
+test("several files at once each reach their status live, and a duplicate names its original", async ({ page }) => {
+  await signIn(page, uniqueEmail("docs-batch"));
+  const slug = await createWorkspace(page, "Batch Upload Co");
+  await openDocuments(page, slug);
+
+  const original = files.markdown("Returns policy.md");
+  await uploadThroughButton(page, [original]);
+  await expect(documentRow(page, "Returns policy.md").getByTestId("document-status")).toHaveText("Ready", {
+    timeout: 30_000,
+  });
+
+  // The copy goes last, so it is checked after the rest of the batch.
+  await uploadThroughButton(page, [
+    files.pdf("Gift cards.pdf"),
+    files.fakePdf("Old banner.pdf"),
+    { ...original, name: "Returns policy (copy).md" },
+  ]);
+
+  const copy = documentRow(page, "Returns policy (copy).md");
+  await expect(copy.getByTestId("document-status")).toHaveText("Failed", { timeout: 30_000 });
+  await expect(copy.getByTestId("document-error")).toHaveText('This is the same file as "Returns policy.md".');
+  await expect(documentRow(page, "Gift cards.pdf").getByTestId("document-status")).toHaveText("Ready", {
+    timeout: 30_000,
+  });
+  await expect(documentRow(page, "Old banner.pdf").getByTestId("document-status")).toHaveText("Failed", {
+    timeout: 30_000,
+  });
+  await expect(page.getByRole("heading", { name: "Documents (4)" })).toBeVisible();
+});
+
 test("files the browser refuses never start uploading", async ({ page }) => {
   await signIn(page, uniqueEmail("docs-refuse"));
   const slug = await createWorkspace(page, "Refused File Co");
