@@ -97,7 +97,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Start Postgres and apply the migrations
-        run: pnpm exec supabase db start
+        run: |
+          # Linux picks the source port of outgoing connections from 32768 to 60999,
+          # which includes Supabase's fixed ports. Reserving them means a download
+          # can never be holding one (for example 54324) when Supabase starts.
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+          pnpm exec supabase db start
 
       - name: Lint the database schema
         run: pnpm exec supabase db lint --fail-on error
@@ -199,7 +204,12 @@ jobs:
         run: uv sync --frozen --directory services/ingest
 
       - name: Start local Supabase (database, auth, API and test inbox)
-        run: pnpm exec supabase start -x studio,imgproxy,vector,supavisor
+        run: |
+          # Linux picks the source port of outgoing connections from 32768 to 60999,
+          # which includes Supabase's fixed ports. Reserving them means a download
+          # can never be holding one (for example 54324) when Supabase starts.
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+          pnpm exec supabase start -x studio,imgproxy,vector,supavisor
 
       - name: Write .env.local and services/ingest/.env with local values
         run: node scripts/write-env-local.mjs

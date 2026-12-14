@@ -93,6 +93,10 @@ jobs:
           mkdir -p "$RESTORE_DIR/supabase"
           cp supabase/config.jsonc "$RESTORE_DIR/supabase/"
           cp -r supabase/migrations "$RESTORE_DIR/supabase/"
+          # Linux picks the source port of outgoing connections from 32768 to 60999,
+          # which includes Supabase's fixed ports. Reserving them means a download
+          # can never be holding one (for example 54324) when Supabase starts.
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
           pnpm exec supabase db start --workdir "$RESTORE_DIR"
 
       - name: Count rows in the live database
