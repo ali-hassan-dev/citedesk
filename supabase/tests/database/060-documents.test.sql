@@ -3,7 +3,7 @@
 -- Workspace A: Ava (owner), Cal (admin), Dee (agent). Workspace B: Ben (owner).
 
 begin;
-select plan(41);
+select plan(43);
 
 select tests.seed_two_workspaces();
 
@@ -336,6 +336,19 @@ select throws_ok(
   $$ select * from public.start_document_upload(tests.id('workspace_a'), 'a.pdf', 'pdf', 'application/pdf', 10) $$,
   'P0001', 'Uploads are paused on this demo because its storage is nearly full.',
   'new uploads stop once all stored files reach 800 MB'
+);
+
+select tests.authenticate_as(tests.id('dee'));
+select is(
+  (select u.max_documents || ' ' || u.max_total_bytes from public.document_usage(tests.id('workspace_a')) as u),
+  '25 52428800',
+  'members can see their workspace''s usage and limits'
+);
+
+select tests.authenticate_as(tests.id('ben'));
+select is_empty(
+  $$ select * from public.document_usage(tests.id('workspace_a')) $$,
+  'non-members get no usage for another workspace'
 );
 
 select tests.clear_authentication();
