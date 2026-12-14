@@ -10,6 +10,11 @@ const serverEnvSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   SMTP_FROM: z.string().default("CiteDesk <no-reply@citedesk.test>"),
+  // The ingest service's address and the shared signing secret. Without
+  // them uploads still work: the database's once-a-minute sweep picks the
+  // jobs up instead of the doorbell.
+  INGEST_SERVICE_URL: z.url().optional(),
+  INGEST_SIGNING_SECRET: z.string().startsWith("whsec_").optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -21,5 +26,7 @@ export function serverEnv(): ServerEnv {
     SMTP_USER: process.env.SMTP_USER || undefined,
     SMTP_PASS: process.env.SMTP_PASS || undefined,
     SMTP_FROM: process.env.SMTP_FROM || undefined,
+    INGEST_SERVICE_URL: process.env.INGEST_SERVICE_URL || undefined,
+    INGEST_SIGNING_SECRET: process.env.INGEST_SIGNING_SECRET || undefined,
   });
 }
