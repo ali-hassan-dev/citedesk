@@ -37,7 +37,8 @@ These need accounts and keys, so they are done by hand, once.
 1. Create a project at supabase.com. Pick a region close to your users.
 2. Link and push the schema:
    `pnpm exec supabase link --project-ref <your-ref>` then
-   `pnpm exec supabase db push`.
+   `pnpm exec supabase db push --remote`. Without `--remote`, the CLI pushes
+   to the local database instead.
 3. In Authentication, URL Configuration, set the Site URL to
    `https://citedesk-ai.vercel.app` and add
    `https://citedesk-ai.vercel.app/**` to the redirect URLs.
@@ -87,7 +88,8 @@ change), and restart Supabase.
 
 ### 5. Supabase: Cron, pg_net, Realtime and the service's key
 
-1. Push the Stage 2 migrations: `pnpm exec supabase db push`. They turn on
+1. Push the Stage 2 migrations: `pnpm exec supabase db push --remote`
+   (add `--dry-run` first to see what it will apply). They turn on
    the `pg_cron`, `pg_net` and Vault extensions. If the push stops at an
    extension, turn it on in Database, Extensions and push again. If
    `pg_cron` or `pg_net` can't be turned on for a Free project, stop here:
@@ -203,7 +205,7 @@ files, Storage's own tables or the Vault secrets.
    ```
 
 3. Make a new Supabase project, link it and push the migrations
-   (`pnpm exec supabase link`, then `pnpm exec supabase db push`). This
+   (`pnpm exec supabase link`, then `pnpm exec supabase db push --remote`). This
    builds the schema, the Storage and Realtime policies and the Cron job.
 4. Load the roles and the rows in one transaction, with the new project's
    session pooler connection string:
