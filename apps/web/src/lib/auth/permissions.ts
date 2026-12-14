@@ -70,3 +70,8 @@ export function canRemoveMember(
   if (actor === "admin") return target !== "owner";
   return false;
 }
+
+/** Owners and admins add, retry and delete documents. Agents can only see them. */
+export function canManageDocuments(actor: WorkspaceRole): boolean {
+  return hasRole(actor, MANAGER_ROLES);
+}

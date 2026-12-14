@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/skeleton";
-import { cardClass } from "@/components/ui";
+import { buttonClass, cardClass } from "@/components/ui";
 import { ROLE_LABELS } from "@/lib/auth/permissions";
+import { getDocumentUsage } from "@/lib/documents/server";
 import { getWorkspaceBySlug, listMembers } from "@/lib/workspaces";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -20,7 +22,8 @@ async function Overview({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const workspace = await getWorkspaceBySlug(slug);
   if (!workspace) notFound();
-  const members = await listMembers(workspace.id);
+  const [members, usage] = await Promise.all([listMembers(workspace.id), getDocumentUsage(workspace.id)]);
+  const documentCount = usage?.documentCount ?? 0;
 
   const stats = [
     { label: "Your role", value: ROLE_LABELS[workspace.role] },
@@ -41,9 +44,13 @@ async function Overview({ params }: { params: Promise<{ slug: string }> }) {
       <section className={`${cardClass} space-y-2`}>
         <h2 className="text-lg font-semibold">Knowledge base</h2>
         <p className="text-zinc-600">
-          Document upload isn&apos;t built yet. This is where you&apos;ll add the help articles your bot
-          answers from.
+          {documentCount === 0
+            ? "No documents yet. Add the help articles your bot will answer from."
+            : `${documentCount} ${documentCount === 1 ? "document" : "documents"} in this workspace.`}
         </p>
+        <Link href={`/app/${workspace.slug}/documents`} className={buttonClass("secondary")}>
+          Go to documents
+        </Link>
       </section>
     </div>
   );
