@@ -49,9 +49,6 @@ async function Documents({ params }: { params: Promise<{ slug: string }> }) {
       )}
 
       <section aria-labelledby="documents-heading" className="space-y-3">
-        <h2 id="documents-heading" className="text-lg font-semibold">
-          Documents ({documents.length})
-        </h2>
         <DocumentList workspaceId={workspace.id} initialRows={documents} canManage={canManage} />
       </section>
     </div>

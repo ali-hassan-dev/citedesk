@@ -57,12 +57,14 @@ export function DocumentUploader({ workspaceId }: { workspaceId: string }) {
           outcome = { key: file.name, ok: false, text: `${file.name}: something went wrong on our side. Please try again.` };
         }
         setOutcomes((previous) => [...previous, outcome]);
-        // Show the new row straight away, before the next file starts.
-        router.refresh();
       }
     } finally {
       setProgress("");
       setBusy(false);
+      // The list adds each new document live by itself. This refresh updates
+      // the usage meters, once for the whole batch: a refresh asked for
+      // between files waits behind the next file's server actions anyway.
+      router.refresh();
     }
   }
 

@@ -7,14 +7,26 @@ import { FormMessage } from "@/components/form-message";
 import { SubmitButton } from "@/components/submit-button";
 import { IDLE } from "@/lib/action-state";
 import { formatBytes } from "@/lib/documents/files";
-import { type DocumentRow, applyStatusBroadcast, isStatusBroadcast } from "@/lib/documents/rows";
+import {
+  DOCUMENT_COLUMNS,
+  type DocumentRow,
+  type StatusBroadcast,
+  applyStatusBroadcast,
+  isStatusBroadcast,
+  mergeServerRows,
+  removeRow,
+  toDocumentRow,
+  upsertRow,
+} from "@/lib/documents/rows";
 import { type DocumentStatus, STATUS_LABELS, canRetry, describeError, isInProgress } from "@/lib/documents/status";
 import { getBrowserClient } from "@/lib/supabase/browser";
 import { deleteDocument, retryDocument } from "./actions";
 
 // The document list with live status. The server loads the list from the
 // database; this component then joins the workspace's private Realtime
-// topic and applies each status change as it happens. After every
+// topic and applies each status change as it happens. A document it hasn't
+// seen yet (just uploaded, here or by a teammate) is fetched on its own, as
+// the logged-in user, so RLS still decides what comes back. After every
 // (re)connection it reloads the list, so nothing sent while offline is lost.
 
 // Dates are shown in UTC so the server and the browser render the same text.
@@ -44,11 +56,12 @@ export function DocumentList({
   const [announcement, setAnnouncement] = useState("");
   const rowsRef = useRef(rows);
 
-  // A fresh list from the server (after an action or a reload) replaces ours.
+  // A fresh list from the server (after an action or a reload) decides which
+  // documents exist; a live status newer than the server's copy is kept.
   // Adjusting state while rendering, as React recommends, avoids a second render.
   if (initialRows !== serverRows) {
     setServerRows(initialRows);
-    setRows(initialRows);
+    setRows(mergeServerRows(initialRows, rows));
   }
   useEffect(() => {
     rowsRef.current = rows;
@@ -58,6 +71,41 @@ export function DocumentList({
     const supabase = getBrowserClient();
     let channel: RealtimeChannel | null = null;
     let cancelled = false;
+    // Messages that arrive while a row is being fetched, applied once it lands.
+    const waiting = new Map<string, StatusBroadcast[]>();
+
+    function show(next: DocumentRow[], changedId: string) {
+      if (next === rowsRef.current) return;
+      rowsRef.current = next;
+      setRows(next);
+      const row = next.find((item) => item.id === changedId);
+      if (row) {
+        const reason = row.status === "failed" ? ` ${describeError(row.errorCode, row.duplicateOf)}` : "";
+        setAnnouncement(`${row.name}: ${STATUS_LABELS[row.status]}.${reason}`);
+      }
+    }
+
+    async function fetchRow(message: StatusBroadcast) {
+      const pending = waiting.get(message.id);
+      if (pending) {
+        pending.push(message);
+        return;
+      }
+      waiting.set(message.id, [message]);
+      const { data } = await supabase
+        .from("documents")
+        .select(DOCUMENT_COLUMNS)
+        .eq("workspace_id", workspaceId)
+        .eq("id", message.id)
+        .maybeSingle();
+      const messages = waiting.get(message.id) ?? [];
+      waiting.delete(message.id);
+      // Not found means it was deleted meanwhile, or isn't ours to see.
+      if (cancelled || !data) return;
+      let next = upsertRow(rowsRef.current, toDocumentRow(data));
+      for (const queued of messages) next = applyStatusBroadcast(next, queued) ?? next;
+      show(next, message.id);
+    }
 
     async function connect() {
       // Private channels check the user's login token against the RLS
@@ -68,23 +116,19 @@ export function DocumentList({
         .channel(`workspace:${workspaceId}:documents`, { config: { private: true } })
         .on("broadcast", { event: "document_status" }, ({ payload }) => {
           if (!isStatusBroadcast(payload)) return;
-          const current = rowsRef.current;
-          const next = applyStatusBroadcast(current, payload);
-          if (next === null) {
-            // A document this page hasn't seen yet, added by someone else.
-            router.refresh();
+          const next = applyStatusBroadcast(rowsRef.current, payload);
+          // A new document, or a duplicate whose original we need to name: fetch the row.
+          if (next === null || payload.error_code === "duplicate") {
+            void fetchRow(payload);
             return;
           }
-          if (next === current) return;
-          rowsRef.current = next;
-          setRows(next);
-          const row = next.find((item) => item.id === payload.id);
-          if (row) {
-            const reason = row.status === "failed" ? ` ${describeError(row.errorCode, row.duplicateOf)}` : "";
-            setAnnouncement(`${row.name}: ${STATUS_LABELS[row.status]}.${reason}`);
-          }
+          show(next, payload.id);
         })
-        .on("broadcast", { event: "document_deleted" }, () => router.refresh())
+        .on("broadcast", { event: "document_deleted" }, ({ payload }) => {
+          if (isStatusBroadcast(payload)) show(removeRow(rowsRef.current, payload.id), payload.id);
+          // The usage meters are counted on the server.
+          router.refresh();
+        })
         .subscribe((status) => {
           const connected = status === "SUBSCRIBED";
           setLive(connected);
@@ -101,6 +145,10 @@ export function DocumentList({
 
   return (
     <div className="space-y-3">
+      {/* Counted here, from the live list, so it changes as documents arrive. */}
+      <h2 id="documents-heading" className="text-lg font-semibold">
+        Documents ({rows.length})
+      </h2>
       <p className="text-xs text-zinc-500" data-testid="live-indicator">
         {live ? "Live: status changes appear here as they happen." : "Connecting to live updates..."}
       </p>
