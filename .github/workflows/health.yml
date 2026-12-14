@@ -1,0 +1,67 @@
+# Once a day, check that the live demo works:
+#   - the ingest service's /readyz, which makes one real Supabase request;
+#   - the web app's home page.
+#
+# Why daily:
+#   - A failed run emails the repository owner, so a broken demo is noticed.
+#   - The /readyz request counts as activity on the Supabase project. Free
+#     projects pause after 7 days without activity.
+#
+# Settings (Settings > Secrets and variables > Actions > Variables):
+#   WEB_URL             for example https://citedesk.vercel.app
+#   INGEST_SERVICE_URL  for example https://citedesk-ingest.vercel.app
+# Neither is secret. Until both are set, the run only prints a warning.
+#
+# GitHub turns off scheduled workflows in public repositories after 60 days
+# without any repository activity. A push or a merged pull request resets
+# that clock. If it happens, re-enable it from the Actions tab.
+
+name: Health
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: health
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      WEB_URL: ${{ vars.WEB_URL }}
+      INGEST_SERVICE_URL: ${{ vars.INGEST_SERVICE_URL }}
+    steps:
+      - name: Settings are present
+        id: settings
+        run: |
+          if [ -z "$WEB_URL" ] || [ -z "$INGEST_SERVICE_URL" ]; then
+            echo "::warning::Set the WEB_URL and INGEST_SERVICE_URL repository variables to turn on the daily health check."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Ingest service is ready (and Supabase answers)
+        if: steps.settings.outputs.ready == 'true'
+        run: |
+          # Retries cover a cold start; a real outage still fails.
+          curl --fail --silent --show-error --max-time 30 \
+            --retry 3 --retry-delay 10 --retry-all-errors \
+            "${INGEST_SERVICE_URL%/}/readyz"
+          echo
+
+      - name: Web app home page loads
+        if: steps.settings.outputs.ready == 'true'
+        run: |
+          curl --fail --silent --show-error --max-time 30 \
+            --retry 3 --retry-delay 10 --retry-all-errors \
+            --output /dev/null --write-out "HTTP %{http_code} in %{time_total}s\n" \
+            "${WEB_URL%/}/"
