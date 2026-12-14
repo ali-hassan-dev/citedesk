@@ -357,6 +357,8 @@ select is((select count(*)::integer from private.storage_cleanup), 0, 'the outbo
 
 delete from public.documents;
 delete from private.storage_cleanup;
+-- Start from an empty Vault (local setup stores real values; this transaction is rolled back).
+delete from vault.secrets where name in ('ingest_service_url', 'ingest_signing_secret');
 select is(private.ring_ingest_if_due(), null, 'when nothing is due, the sweep is not called');
 
 insert into ids values ('job_due', tests.upload_and_queue(tests.id('ben'), tests.id('workspace_b')));
