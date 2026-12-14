@@ -1,5 +1,6 @@
 # Runs on every pull request and on every push to main. Branch protection
-# on main requires all four jobs (hygiene, web, db, e2e) to pass.
+# on main requires every job to pass: hygiene, web, db, python (3.14),
+# python (3.15) and e2e.
 #
 # Third-party actions are pinned to a full commit SHA (with the version in a
 # comment), so a moved tag can't change what runs here. Dependabot keeps the
@@ -41,6 +42,9 @@ jobs:
 
       - name: No long dashes in tracked files
         run: node scripts/check-dashes.mjs
+
+      - name: The Supabase secret key never appears in the web app
+        run: node scripts/check-web-secrets.mjs
 
       - name: No secrets in the git history (gitleaks)
         run: |
@@ -107,6 +111,62 @@ jobs:
           git diff --exit-code -- apps/web/src/lib/supabase/database.types.ts \
             || (echo "database.types.ts is out of date. Run 'pnpm db:types' and commit the result." && exit 1)
 
+  python:
+    name: python (${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.14 is what production runs (.python-version). 3.15 warns us early.
+        python: ["3.14", "3.15"]
+    defaults:
+      run:
+        working-directory: services/ingest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+          cache-dependency-glob: services/ingest/uv.lock
+
+      - name: Install the locked dependencies
+        run: uv sync --frozen --python ${{ matrix.python }}
+
+      - name: Lint (ruff)
+        run: |
+          uv run --frozen ruff check .
+          uv run --frozen ruff format --check .
+
+      - name: Type check (mypy, strict)
+        run: uv run --frozen mypy
+
+      - name: Unit tests (coverage must stay at 85% or more)
+        run: uv run --frozen pytest --cov
+
+      - name: Known vulnerabilities in dependencies (pip-audit)
+        if: matrix.python == '3.14'
+        run: |
+          uv export --frozen --no-dev --no-emit-project --format requirements-txt -o "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit==2.10.1 --disable-pip --require-hashes -r "$RUNNER_TEMP/requirements.txt"
+
+      - name: Build the container image and check /healthz
+        if: matrix.python == '3.14'
+        run: |
+          docker build -t citedesk-ingest:ci .
+          docker run -d --name ingest -p 8000:8000 citedesk-ingest:ci
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/healthz; then echo; break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/healthz
+          test "$(docker exec ingest id -u)" != "0"
+          docker rm -f ingest
+
   e2e:
     name: e2e
     # Pinned to 24.04: this is the only job that installs OS packages (the
@@ -130,11 +190,24 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: services/ingest/uv.lock
+
+      - name: Install the ingest service
+        run: uv sync --frozen --directory services/ingest
+
       - name: Start local Supabase (database, auth, API and test inbox)
         run: pnpm exec supabase start -x studio,imgproxy,vector,supavisor
 
-      - name: Write .env.local with local values
+      - name: Write .env.local and services/ingest/.env with local values
         run: node scripts/write-env-local.mjs
+
+      # Claims, leases, concurrent claims, the sweep and file cleanup, against
+      # the real local database and Storage.
+      - name: Ingest service integration tests
+        run: uv run --frozen --directory services/ingest --env-file .env pytest -m integration
 
       - name: Install Chromium for Playwright
         run: pnpm --filter @citedesk/web exec playwright install --with-deps chromium
