@@ -100,7 +100,7 @@ change), and restart Supabase.
 3. In Realtime, Settings, turn off "Allow public access". Then every channel
    has to pass the RLS policy, so only a workspace's members hear its updates.
 4. In Project Settings, API Keys, create a new secret key named
-   `ingest-service`. It goes only into the service project (step 6). Never
+   `ingest_service`. It goes only into the service project (step 6). Never
    put it in the web project: CI fails if `SUPABASE_SECRET_KEY` or
    `sb_secret_` appears anywhere under `apps/web`.
 
@@ -118,7 +118,7 @@ change), and restart Supabase.
    `.python-version`.
 3. Environment variables (Production):
    - `SUPABASE_URL` = `https://<your-ref>.supabase.co`
-   - `SUPABASE_SECRET_KEY` = the `ingest-service` key from step 5
+   - `SUPABASE_SECRET_KEY` = the `ingest_service` key from step 5
    - `INGEST_SIGNING_SECRET` = the secret from step 6.1
 4. Deploy. Then check both URLs in a browser:
    - `https://citedesk-ingest.vercel.app/healthz` shows `{"status":"ok"}`

@@ -56,7 +56,7 @@ Vault secret, then remove the previous one.
 | Variable                         | Example                         | Notes                                        |
 | -------------------------------- | ------------------------------- | -------------------------------------------- |
 | `SUPABASE_URL`                   | `https://<project>.supabase.co` |                                              |
-| `SUPABASE_SECRET_KEY`            | `sb_secret_...`                 | The dedicated `ingest-service` secret key.   |
+| `SUPABASE_SECRET_KEY`            | `sb_secret_...`                 | The dedicated `ingest_service` secret key.   |
 | `INGEST_SIGNING_SECRET`          | `whsec_...`                     | Same value as the web app and Vault.         |
 | `INGEST_SIGNING_SECRET_PREVIOUS` | `whsec_...`                     | Optional, only during a rotation.            |
 | `INGEST_ENV`                     | `production`                    | `development` turns on `/docs`.              |
