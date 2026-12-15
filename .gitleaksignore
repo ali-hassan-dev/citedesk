@@ -1,0 +1,17 @@
+# Reviewed gitleaks findings that are not secrets. Each line ignores one
+# finding at one place in history; anything else still fails CI.
+#
+# All nine are made-up Standard Webhooks signing secrets used only by tests.
+# Each is base64 of plain text that says so ("unit test signing secret
+# only...", "citedesk test vector one........"), and none is used anywhere
+# real. They are hardcoded so the web app, the service and the database are
+# all tested against the same vectors (tests/fixtures/signing-vectors.json).
+12ca11c4153cf8eef88d721b6acef6c4e13c21f7:services/ingest/tests/integration/test_live_supabase.py:generic-api-key:33
+12ca11c4153cf8eef88d721b6acef6c4e13c21f7:services/ingest/tests/support.py:generic-api-key:16
+12ca11c4153cf8eef88d721b6acef6c4e13c21f7:services/ingest/tests/support.py:generic-api-key:17
+7cccb04952318f595e8bd34c4a6f28048d43bcb9:tests/fixtures/signing-vectors.json:generic-api-key:14
+7cccb04952318f595e8bd34c4a6f28048d43bcb9:tests/fixtures/signing-vectors.json:generic-api-key:22
+7cccb04952318f595e8bd34c4a6f28048d43bcb9:tests/fixtures/signing-vectors.json:generic-api-key:6
+a699f1ca131b52234f1f0c9206a001bb62089d22:supabase/tests/database/070-ingestion.test.sql:generic-api-key:395
+a699f1ca131b52234f1f0c9206a001bb62089d22:supabase/tests/database/070-ingestion.test.sql:generic-api-key:403
+a699f1ca131b52234f1f0c9206a001bb62089d22:supabase/tests/database/070-ingestion.test.sql:generic-api-key:411

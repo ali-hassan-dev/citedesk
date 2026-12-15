@@ -1,0 +1,160 @@
+# Nightly database backup with a restore check.
+#
+# 1. Dump the live database through Supabase's session pooler (GitHub
+#    runners only have IPv4, and the session pooler works over IPv4):
+#      roles.sql   database roles and their settings
+#      data.sql    every row in the auth, public and private schemas
+#      schema.sql  the full schema, for reference (migrations rebuild it)
+# 2. Restore it the way docs/setup.md says to restore into a new project:
+#    build a fresh local database from supabase/migrations, then load
+#    roles.sql and data.sql as the postgres role. Then check every table has
+#    the same number of rows as live. A backup never restored is only a hope.
+# 3. Encrypt the three files with age to the owner's public key, and upload
+#    them as an artifact kept for 7 days. Encryption is required: anyone
+#    signed in to GitHub can download artifacts from a public repository.
+#    The private key is kept offline and never stored here.
+#
+# What is NOT in the backup:
+#   - Uploaded files, and Storage's own tables: without the files, their
+#     records would point at nothing.
+#   - The Vault secrets, which are set by hand (docs/setup.md).
+#   - The Storage and Realtime policies and the Cron schedule live in
+#     Supabase-managed schemas; the migrations create them again.
+#
+# Secrets (Settings > Secrets and variables > Actions > Secrets):
+#   SUPABASE_DB_URL        the session pooler connection string, with password
+#   BACKUP_AGE_PUBLIC_KEY  the age public key, starting with "age1"
+# Until both are set, the run only prints a warning.
+
+name: Backup
+
+on:
+  schedule:
+    - cron: "41 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: backup
+    # 24.04 because this job installs an Ubuntu package (age); see the e2e job in ci.yml.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_AGE_PUBLIC_KEY: ${{ secrets.BACKUP_AGE_PUBLIC_KEY }}
+      # supabase/config.jsonc names the project "citedesk".
+      RESTORE_DB: supabase_db_citedesk
+    steps:
+      - name: Settings are present
+        id: settings
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_AGE_PUBLIC_KEY" ]; then
+            echo "::warning::Set the SUPABASE_DB_URL and BACKUP_AGE_PUBLIC_KEY secrets to turn on nightly backups."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "DUMP_DIR=$RUNNER_TEMP/dump" >> "$GITHUB_ENV"
+          echo "RESTORE_DIR=$RUNNER_TEMP/restore-check" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.settings.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.settings.outputs.ready == 'true'
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.settings.outputs.ready == 'true'
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install the Supabase CLI (the version pinned in package.json) and age
+        if: steps.settings.outputs.ready == 'true'
+        run: |
+          pnpm install --frozen-lockfile
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq age
+          age --version
+
+      - name: Start a fresh local database built from the migrations
+        if: steps.settings.outputs.ready == 'true'
+        run: |
+          # Config and migrations only: no seed data, so the restored rows are all there is.
+          mkdir -p "$RESTORE_DIR/supabase"
+          cp supabase/config.jsonc "$RESTORE_DIR/supabase/"
+          cp -r supabase/migrations "$RESTORE_DIR/supabase/"
+          # Linux picks the source port of outgoing connections from 32768 to 60999,
+          # which includes Supabase's fixed ports. Reserving them means a download
+          # can never be holding one (for example 54324) when Supabase starts.
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+          pnpm exec supabase db start --workdir "$RESTORE_DIR"
+
+      - name: Count rows in the live database
+        if: steps.settings.outputs.ready == 'true'
+        run: |
+          # The connection string reaches psql through the environment, never the command line.
+          docker exec -i -e SUPABASE_DB_URL "$RESTORE_DB" \
+            sh -c 'psql "$SUPABASE_DB_URL" -At -v ON_ERROR_STOP=1 -f -' \
+            < scripts/backup/row-counts.sql > "$RUNNER_TEMP/live-counts.txt"
+          echo "Counted $(wc -l < "$RUNNER_TEMP/live-counts.txt") tables."
+
+      - name: Dump roles, data and schema
+        if: steps.settings.outputs.ready == 'true'
+        run: |
+          mkdir -p "$DUMP_DIR"
+          pnpm exec supabase db dump --remote="$SUPABASE_DB_URL" --role-only -f "$DUMP_DIR/roles.sql"
+          pnpm exec supabase db dump --remote="$SUPABASE_DB_URL" --data-only --use-copy --schema auth,public,private -f "$DUMP_DIR/data.sql"
+          pnpm exec supabase db dump --remote="$SUPABASE_DB_URL" -f "$DUMP_DIR/schema.sql"
+          ls -l "$DUMP_DIR"
+
+      - name: Restore into the fresh database and compare row counts
+        if: steps.settings.outputs.ready == 'true'
+        run: |
+          # As postgres, the role a hosted project gives you. One transaction,
+          # so any error leaves nothing behind.
+          cat "$DUMP_DIR/roles.sql" "$DUMP_DIR/data.sql" \
+            | docker exec -i "$RESTORE_DB" psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 --single-transaction -f - \
+            > "$RUNNER_TEMP/restore.log"
+          docker exec -i "$RESTORE_DB" psql -U postgres -At -v ON_ERROR_STOP=1 -f - \
+            < scripts/backup/row-counts.sql > "$RUNNER_TEMP/restored-counts.txt"
+
+          if diff "$RUNNER_TEMP/live-counts.txt" "$RUNNER_TEMP/restored-counts.txt" > "$RUNNER_TEMP/counts.diff"; then
+            tables=$(wc -l < "$RUNNER_TEMP/live-counts.txt")
+            echo "Restore check passed: all $tables tables have the same row counts."
+            echo "Restore check passed: all $tables tables have the same row counts as live." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::Restored row counts differ from live. Writes during the dump can cause this; run the workflow again. Differences (< live, > restored):"
+            cat "$RUNNER_TEMP/counts.diff"
+            exit 1
+          fi
+
+      - name: Encrypt the dump
+        if: steps.settings.outputs.ready == 'true'
+        run: |
+          name="citedesk-db-$(date -u +%Y%m%dT%H%MZ)"
+          mkdir -p "$RUNNER_TEMP/encrypted"
+          tar -C "$DUMP_DIR" -czf - roles.sql data.sql schema.sql \
+            | age --encrypt --recipient "$BACKUP_AGE_PUBLIC_KEY" --output "$RUNNER_TEMP/encrypted/$name.tar.gz.age"
+          # Nothing unencrypted is uploaded; remove the plain copies anyway.
+          rm -rf "$DUMP_DIR"
+          echo "ARCHIVE_NAME=$name" >> "$GITHUB_ENV"
+          ls -l "$RUNNER_TEMP/encrypted"
+
+      - name: Upload the encrypted backup (kept 7 days)
+        if: steps.settings.outputs.ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.ARCHIVE_NAME }}
+          path: ${{ runner.temp }}/encrypted/*.age
+          if-no-files-found: error
+          retention-days: 7

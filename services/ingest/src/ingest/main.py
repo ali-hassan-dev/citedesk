@@ -1,0 +1,129 @@
+"""The ingest service's HTTP endpoints.
+
+POST /v1/jobs   The doorbell: the web app asks us to process one job now.
+POST /v1/sweep  The safety net: Supabase Cron asks us to do whatever is due.
+GET  /healthz   The process is running.
+GET  /readyz    The process can reach Supabase.
+
+Every POST must carry a valid Standard Webhooks signature. Each request does
+its work and then returns: nothing runs after the response.
+"""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from functools import cache
+from typing import Any
+from uuid import UUID
+
+import httpx
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, ValidationError
+from starlette.concurrency import run_in_threadpool
+
+from ingest.config import ConfigError, Settings, environment_name
+from ingest.log import get_logger
+from ingest.signing import InvalidSignature, verify
+from ingest.supabase import SupabaseClient, SupabaseError
+from ingest.worker import claim_job, process_claim, run_sweep
+
+MAX_BODY_BYTES = 1024
+TIMEOUT = httpx.Timeout(20.0, connect=5.0)
+
+
+class JobRequest(BaseModel):
+    """The doorbell carries only a job id. Paths or URLs are never accepted."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    job_id: UUID
+
+
+def create_app(
+    settings: Settings | None = None,
+    *,
+    transport: httpx.BaseTransport | None = None,
+    clock: Callable[[], float] = time.monotonic,
+) -> FastAPI:
+    show_docs = (settings.environment if settings else environment_name()) == "development"
+    app = FastAPI(
+        title="CiteDesk ingest",
+        docs_url="/docs" if show_docs else None,
+        redoc_url=None,
+        openapi_url="/openapi.json" if show_docs else None,
+    )
+    log = get_logger()
+
+    @cache
+    def get_settings() -> Settings:
+        return settings or Settings.from_env()
+
+    @contextmanager
+    def supabase() -> Iterator[SupabaseClient]:
+        current = get_settings()
+        with httpx.Client(transport=transport, timeout=TIMEOUT) as http:
+            yield SupabaseClient(current.supabase_url, current.supabase_secret_key, http)
+
+    async def verified_payload(request: Request) -> Any:
+        body = await request.body()
+        if len(body) > MAX_BODY_BYTES:
+            raise HTTPException(status_code=413, detail="Body too large.")
+        try:
+            return verify(body, request.headers, get_settings().signing_secrets)
+        except InvalidSignature as error:
+            log.warning("Rejected an unsigned or badly signed request", extra={"path": request.url.path})
+            raise HTTPException(status_code=401, detail="Invalid signature.") from error
+
+    @app.get("/healthz")
+    def healthz() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.get("/readyz")
+    def readyz() -> JSONResponse:
+        try:
+            with supabase() as client:
+                client.rpc("ingest_take_cleanup_batch", {"p_limit": 0})
+        except (ConfigError, SupabaseError) as error:
+            log.error("Not ready", extra={"error": str(error)})
+            return JSONResponse({"status": "not_ready"}, status_code=503)
+        return JSONResponse({"status": "ready"})
+
+    @app.post("/v1/jobs")
+    async def process_job(request: Request) -> dict[str, str]:
+        payload = await verified_payload(request)
+        try:
+            job = JobRequest.model_validate(payload)
+        except ValidationError as error:
+            raise HTTPException(status_code=422, detail="Expected exactly one job_id.") from error
+
+        def work() -> str:
+            with supabase() as client:
+                claim = claim_job(client, str(job.job_id))
+                if claim is None:
+                    return "nothing_to_do"
+                return process_claim(client, claim, log, clock)
+
+        try:
+            return {"outcome": await run_in_threadpool(work)}
+        except SupabaseError as error:
+            log.error("Could not claim the job", extra={"job_id": str(job.job_id), "error": str(error)})
+            raise HTTPException(status_code=503, detail="Supabase is unavailable.") from error
+
+    @app.post("/v1/sweep")
+    async def sweep(request: Request) -> dict[str, object]:
+        payload = await verified_payload(request)
+        if payload != {}:
+            raise HTTPException(status_code=422, detail="The sweep takes an empty JSON object.")
+
+        def work() -> dict[str, object]:
+            with supabase() as client:
+                return run_sweep(client, log, get_settings().sweep_budget_seconds, clock)
+
+        return await run_in_threadpool(work)
+
+    return app
+
+
+app = create_app()

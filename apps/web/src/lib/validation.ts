@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { INVITABLE_ROLES, WORKSPACE_ROLES } from "@/lib/auth/permissions";
+import { MAX_FILE_BYTES } from "@/lib/documents/files";
 
 // Everything a form sends is checked here before it reaches the database.
 // The database has its own checks too; these give friendly messages first.
@@ -45,3 +46,22 @@ export const revokeInviteSchema = z.object({
 export function firstError(error: z.ZodError): string {
   return error.issues[0]?.message ?? "Something in the form is not valid.";
 }
+
+export const startUploadSchema = z.object({
+  workspaceId: workspaceIdSchema,
+  name: z
+    .string({ error: "The file needs a name." })
+    .trim()
+    .min(1, { error: "The file needs a name." })
+    .max(255, { error: "File names can be at most 255 characters." }),
+  size: z
+    .number({ error: "Unknown file size." })
+    .int()
+    .positive({ error: "This file is empty." })
+    .max(MAX_FILE_BYTES, { error: "Files can be at most 10 MB." }),
+});
+
+export const documentActionSchema = z.object({
+  workspaceId: workspaceIdSchema,
+  documentId: z.uuid({ error: "Unknown document." }),
+});

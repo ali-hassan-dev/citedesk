@@ -5,7 +5,65 @@ export type Database = {
   
   "public": {
           Tables: {
-            "profiles": {
+            "documents": {
+                  Row: {
+                    "content_sha256": string | null,"content_type": string,"created_at": string,"duplicate_of": string | null,"error_code": string | null,"extension": string,"id": string,"name": string,"size_bytes": number,"status": string,"storage_path": string | null,"updated_at": string,"uploaded_by": string | null,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content_sha256"?: string | null,"content_type": string,"created_at"?: string,"duplicate_of"?: string | null,"error_code"?: string | null,"extension": string,"id"?: string,"name": string,"size_bytes": number,"status"?: string,"storage_path"?: never,"updated_at"?: string,"uploaded_by"?: string | null,"workspace_id": string
+                  }
+                  Update: {
+                    "content_sha256"?: string | null,"content_type"?: string,"created_at"?: string,"duplicate_of"?: string | null,"error_code"?: string | null,"extension"?: string,"id"?: string,"name"?: string,"size_bytes"?: number,"status"?: string,"storage_path"?: never,"updated_at"?: string,"uploaded_by"?: string | null,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "documents_duplicate_of_fkey"
+      columns: ["duplicate_of"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "documents_uploaded_by_fkey"
+      columns: ["uploaded_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "documents_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ingestion_jobs": {
+                  Row: {
+                    "attempts": number,"created_at": string,"document_id": string,"finished_at": string | null,"id": string,"last_error_code": string | null,"lease_id": string | null,"locked_until": string | null,"run_after": string,"started_at": string | null,"status": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"created_at"?: string,"document_id": string,"finished_at"?: string | null,"id"?: string,"last_error_code"?: string | null,"lease_id"?: string | null,"locked_until"?: string | null,"run_after"?: string,"started_at"?: string | null,"status"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "attempts"?: number,"created_at"?: string,"document_id"?: string,"finished_at"?: string | null,"id"?: string,"last_error_code"?: string | null,"lease_id"?: string | null,"locked_until"?: string | null,"run_after"?: string,"started_at"?: string | null,"status"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ingestion_jobs_document_id_fkey"
+      columns: ["document_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ingestion_jobs_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
                   Row: {
                     "avatar_url": string | null,"created_at": string,"display_name": string,"email": string,"id": string,"updated_at": string
                   }
@@ -116,9 +174,52 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"document_usage":
+{ Args: { "p_workspace_id": string }; Returns: {
+              "document_count": number,"max_documents": number,"max_total_bytes": number,"max_uploads_per_hour": number,"total_bytes": number
+            }[]
+                           },
 "get_invite_preview":
 { Args: { "p_token": string }; Returns: {
               "email": string,"expired": boolean,"role": Database["public"]['Enums']["workspace_role"],"workspace_name": string
+            }[]
+                           },
+"ingest_claim_due_jobs":
+{ Args: { "p_max_jobs"?: number }; Returns: {
+              "attempt": number,"document_id": string,"document_name": string,"extension": string,"job_id": string,"lease_id": string,"storage_path": string,"workspace_id": string
+            }[]
+                           },
+"ingest_claim_job":
+{ Args: { "p_job_id": string }; Returns: {
+              "attempt": number,"document_id": string,"document_name": string,"extension": string,"job_id": string,"lease_id": string,"storage_path": string,"workspace_id": string
+            }[]
+                           },
+"ingest_complete_job":
+{ Args: { "p_content_sha256": string,"p_job_id": string,"p_lease_id": string,"p_size_bytes": number }; Returns: string
+                           },
+"ingest_fail_job":
+{ Args: { "p_error_code": string,"p_job_id": string,"p_lease_id": string,"p_permanent": boolean }; Returns: string
+                           },
+"ingest_finish_cleanup":
+{ Args: { "p_ids": (number)[] }; Returns: number
+                           },
+"ingest_housekeeping":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"ingest_take_cleanup_batch":
+{ Args: { "p_limit"?: number }; Returns: {
+              "bucket_id": string,"id": number,"object_path": string
+            }[]
+                           },
+"queue_document":
+{ Args: { "p_document_id": string }; Returns: string
+                           },
+"retry_document":
+{ Args: { "p_document_id": string }; Returns: string
+                           },
+"start_document_upload":
+{ Args: { "p_content_type": string,"p_extension": string,"p_name": string,"p_size_bytes": number,"p_workspace_id": string }; Returns: {
+              "document_id": string,"storage_path": string
             }[]
                            }
           }

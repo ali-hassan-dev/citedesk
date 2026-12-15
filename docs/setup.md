@@ -2,14 +2,22 @@
 
 ## Run it on your computer
 
-You need Node 26, pnpm (the version in `package.json`), Docker and
-[just](https://github.com/casey/just).
+You need Node 26, pnpm (the version in `package.json`), Docker,
+[just](https://github.com/casey/just) and [uv](https://docs.astral.sh/uv/).
 
 ```sh
-just setup   # install packages and Chromium, start local Supabase, write .env.local
-just dev     # http://localhost:3000
+just setup   # install packages, Chromium and Python 3.14, start local Supabase,
+             # write .env.local and services/ingest/.env, store the local Vault secrets
+just dev     # web app on http://localhost:3000, ingest service on http://127.0.0.1:8001
 just test    # every test suite
 ```
+
+Both commands work in PowerShell. `just dev` runs the web app and the ingest
+service side by side, with each line of output labelled.
+
+Local Cron calls the ingest service at `http://host.docker.internal:8001`
+every minute when something is due. If Docker can't reach your computer that
+way, uploads still work through the doorbell; only the safety net is idle.
 
 Local Supabase gives you a database, auth and a test inbox. Every email the
 app sends locally (sign-in links, invites) lands in Mailpit at
@@ -29,7 +37,8 @@ These need accounts and keys, so they are done by hand, once.
 1. Create a project at supabase.com. Pick a region close to your users.
 2. Link and push the schema:
    `pnpm exec supabase link --project-ref <your-ref>` then
-   `pnpm exec supabase db push`.
+   `pnpm exec supabase db push --remote`. Without `--remote`, the CLI pushes
+   to the local database instead.
 3. In Authentication, URL Configuration, set the Site URL to
    `https://citedesk-ai.vercel.app` and add
    `https://citedesk-ai.vercel.app/**` to the redirect URLs.
@@ -76,3 +85,140 @@ change), and restart Supabase.
      from step 1
    - the `SMTP_*` values from step 2
 4. Deploy.
+
+### 5. Supabase: Cron, pg_net, Realtime and the service's key
+
+1. Push the Stage 2 migrations: `pnpm exec supabase db push --remote`
+   (add `--dry-run` first to see what it will apply). They turn on
+   the `pg_cron`, `pg_net` and Vault extensions. If the push stops at an
+   extension, turn it on in Database, Extensions and push again. If
+   `pg_cron` or `pg_net` can't be turned on for a Free project, stop here:
+   the fallback is a GitHub Actions schedule every 5 minutes, which needs a
+   code change first.
+2. In Integrations, Cron, check that the job `ingest-sweep` runs every
+   minute. It only calls the service when something is waiting.
+3. In Realtime, Settings, turn off "Allow public access". Then every channel
+   has to pass the RLS policy, so only a workspace's members hear its updates.
+4. In Project Settings, API Keys, create a new secret key named
+   `ingest-service`. It goes only into the service project (step 6). Never
+   put it in the web project: CI fails if `SUPABASE_SECRET_KEY` or
+   `sb_secret_` appears anywhere under `apps/web`.
+
+### 6. The ingest service on Vercel
+
+1. Make a signing secret (any terminal):
+
+   ```sh
+   node -e "console.log('whsec_' + require('crypto').randomBytes(32).toString('base64'))"
+   ```
+
+2. In Vercel, add a new project from the same GitHub repo. Name:
+   `citedesk-ingest`. Root Directory: `services/ingest`. Vercel finds the
+   FastAPI app through `pyproject.toml` and the Python version in
+   `.python-version`.
+3. Environment variables (Production):
+   - `SUPABASE_URL` = `https://<your-ref>.supabase.co`
+   - `SUPABASE_SECRET_KEY` = the `ingest-service` key from step 5
+   - `INGEST_SIGNING_SECRET` = the secret from step 6.1
+4. Deploy. Then check both URLs in a browser:
+   - `https://citedesk-ingest.vercel.app/healthz` shows `{"status":"ok"}`
+   - `https://citedesk-ingest.vercel.app/readyz` shows `{"status":"ready"}`
+5. Leave Deployment Protection at its default: previews need a Vercel login,
+   production is public. Only signed requests get past `/v1/...`.
+
+The 60 second limit and the rule that skips a deploy when nothing under
+`services/ingest` changed are in `services/ingest/vercel.json`. The web
+project skips a deploy when only `services/` changed
+(`apps/web/vercel.json`). Nothing to set by hand.
+
+### 7. Connect the web app and the database to the service
+
+1. In the `citedesk-ai` Vercel project, add for Production and Preview:
+   - `INGEST_SERVICE_URL` = `https://citedesk-ingest.vercel.app`
+   - `INGEST_SIGNING_SECRET` = the same secret as the service
+
+   Previews use the production service too. Redeploy.
+2. In Supabase, SQL Editor, store the same two values in Vault for the Cron
+   safety net (don't save the query as a snippet):
+
+   ```sql
+   select vault.create_secret('https://citedesk-ingest.vercel.app', 'ingest_service_url');
+   select vault.create_secret('whsec_...', 'ingest_signing_secret');
+   ```
+
+3. Upload a file in the app and watch it turn Ready.
+
+**Changing the signing secret later:** set the old value as
+`INGEST_SIGNING_SECRET_PREVIOUS` on the service and the new one as
+`INGEST_SIGNING_SECRET` everywhere (service, web project, Vault with
+`vault.update_secret`). Once all three are redeployed, remove the previous one.
+
+### 8. Health check and backups (GitHub)
+
+1. Repository variables (Settings, Secrets and variables, Actions,
+   Variables): `WEB_URL` = `https://citedesk-ai.vercel.app` and
+   `INGEST_SERVICE_URL` = `https://citedesk-ingest.vercel.app`. The daily
+   Health workflow checks both. A failed run emails you.
+2. Install age (`winget install FiloSottile.age` on Windows) and make a key
+   pair:
+
+   ```sh
+   age-keygen -o citedesk-backup-key.txt
+   ```
+
+   It prints the public key (`age1...`). Keep `citedesk-backup-key.txt`
+   offline, for example in your password manager. Never commit it or upload
+   it to GitHub: without it, nobody can read the backups.
+3. In Supabase, Connect, copy the **Session pooler** connection string and
+   put your database password in it.
+4. Add both as repository secrets. `gh` asks for each value, so it stays out
+   of your shell history:
+
+   ```sh
+   gh secret set SUPABASE_DB_URL
+   gh secret set BACKUP_AGE_PUBLIC_KEY
+   ```
+
+5. Run Actions, Backup, Run workflow once. The run summary says
+   "Restore check passed" when the dump restored with the same row counts.
+
+GitHub turns off scheduled workflows in a public repository after 60 days
+without any activity in it. A push or a merged pull request resets that.
+
+### 9. Required checks on `main`
+
+In Settings, Branches, the rule for `main` requires: `hygiene`, `web`,
+`db`, `python (3.14)`, `python (3.15)` and `e2e`.
+
+## Restoring a backup
+
+Backups hold the database rows of the `auth`, `public` and `private`
+schemas, plus roles and a copy of the schema. They don't hold uploaded
+files, Storage's own tables or the Vault secrets.
+
+1. Download the newest artifact from Actions, Backup, and unzip it.
+2. Decrypt and unpack it:
+
+   ```sh
+   age --decrypt -i citedesk-backup-key.txt -o backup.tar.gz citedesk-db-<time>.tar.gz.age
+   tar -xzf backup.tar.gz
+   ```
+
+3. Make a new Supabase project, link it and push the migrations
+   (`pnpm exec supabase link`, then `pnpm exec supabase db push --remote`). This
+   builds the schema, the Storage and Realtime policies and the Cron job.
+4. Load the roles and the rows in one transaction, with the new project's
+   session pooler connection string:
+
+   ```sh
+   psql "<connection string>" --single-transaction -v ON_ERROR_STOP=1 -f roles.sql -f data.sql
+   ```
+
+   This is the same restore the nightly workflow runs into a fresh local
+   database before it uploads each backup.
+5. Point everything at the new project: redo steps 1 to 7 above, skipping
+   what already exists (the Vercel projects), and update `SUPABASE_DB_URL`
+   (step 8.4).
+6. Everyone signs in again: the new project issues new login tokens.
+   Documents keep their records, but their files are gone. Upload them
+   again, or delete them.

@@ -1,7 +1,9 @@
 # Dependabot opens weekly pull requests for minor and patch updates.
 # Major versions are skipped here: they can break things, so they are
 # upgraded by hand in their own branch, after reading the changelog.
-# Python (uv) updates are added in Stage 2, with the ingest service.
+# The ingest service's Python packages (uv) and base images (docker) wait 3
+# days after a release before Dependabot proposes them, so a bad release is
+# usually caught and pulled by then.
 
 version: 2
 updates:
@@ -35,3 +37,32 @@ updates:
     groups:
       actions-minor-and-patch:
         update-types: [minor, patch]
+
+  - package-ecosystem: uv
+    directory: /services/ingest
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: chore
+      include: scope
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      python-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /services/ingest
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: chore
+      include: scope
