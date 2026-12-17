@@ -93,8 +93,10 @@ The integration tests need the local Supabase running and
 Production runs as its own Vercel project on the free Hobby plan, with Root
 Directory `services/ingest`. Vercel reads the Python version from
 `.python-version` and the app from `[tool.vercel]` in `pyproject.toml`.
-`vercel.json` sets a 60 second limit and skips builds when nothing in this
-folder changed. Step by step setup is in [docs/setup.md](../../docs/setup.md).
+`vercel.json` sets a 60 second limit and skips a build when nothing in this
+folder changed since the last successful deployment
+([scripts/vercel-ignore-build.sh](../../scripts/vercel-ignore-build.sh)).
+Step by step setup is in [docs/setup.md](../../docs/setup.md).
 
 The `Dockerfile` builds the same app as a container (non-root, pinned base
 images, health check) for hosting anywhere else.
