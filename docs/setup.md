@@ -126,10 +126,12 @@ change), and restart Supabase.
 5. Leave Deployment Protection at its default: previews need a Vercel login,
    production is public. Only signed requests get past `/v1/...`.
 
-The 60 second limit and the rule that skips a deploy when nothing under
-`services/ingest` changed are in `services/ingest/vercel.json`. The web
-project skips a deploy when only `services/` changed
-(`apps/web/vercel.json`). Nothing to set by hand.
+The 60 second limit is in `services/ingest/vercel.json`. Both projects skip
+a build when none of their files changed since their last successful
+deployment: the service watches `services/ingest`, the web app everything
+outside `services/`. A project's first deployment and every Redeploy always
+build. The rule is in `scripts/vercel-ignore-build.sh`, and both
+`vercel.json` files run it. Nothing to set by hand.
 
 ### 7. Connect the web app and the database to the service
 

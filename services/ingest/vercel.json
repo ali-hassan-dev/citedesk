@@ -6,5 +6,5 @@
       "excludeFiles": "tests/**"
     }
   },
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- ."
+  "ignoreCommand": "sh \"$(git rev-parse --show-toplevel)/scripts/vercel-ignore-build.sh\" ':(top)services/ingest'"
 }
