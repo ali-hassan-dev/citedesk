@@ -7,3 +7,7 @@ allowBuilds:
   supabase: true
   sharp: false
   unrs-resolver: false
+
+# pnpm installs a package version only once it has been public for at least
+# 1440 minutes (1 day), so a bad release is usually caught and pulled first.
+minimumReleaseAge: 1440
