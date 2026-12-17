@@ -15,7 +15,7 @@ ENV UV_COMPILE_BYTECODE=1 \
 WORKDIR /app
 COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --frozen --no-dev --no-install-project
-COPY src ./src
+COPY ingest ./ingest
 RUN uv sync --frozen --no-dev --no-editable
 
 # Stage 2: a small runtime image with only the virtual environment.

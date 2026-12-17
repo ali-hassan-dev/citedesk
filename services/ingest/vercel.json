@@ -1,8 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
-    "src/ingest/main.py": {
-      "maxDuration": 60
+    "ingest/main.py": {
+      "maxDuration": 60,
+      "excludeFiles": "tests/**"
     }
   },
   "ignoreCommand": "git diff --quiet HEAD^ HEAD -- ."

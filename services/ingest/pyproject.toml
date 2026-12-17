@@ -18,6 +18,7 @@ build-backend = "uv_build"
 
 [tool.uv.build-backend]
 module-name = "ingest"
+module-root = ""
 
 [dependency-groups]
 dev = [
@@ -27,6 +28,9 @@ dev = [
     "ruff>=0.17.7",
 ]
 
+# Vercel turns "ingest.main" into the file ingest/main.py next to this file
+# and imports it from the deployed files. That is why the package sits here
+# and not under src/.
 [tool.vercel]
 entrypoint = "ingest.main:app"
 
@@ -43,8 +47,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "BLE", "C4", "PT", "RET", "SIM", "
 [tool.mypy]
 strict = true
 python_version = "3.14"
-mypy_path = "src"
-files = ["src", "tests"]
+files = ["ingest", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
