@@ -162,17 +162,22 @@ build. The rule is in `scripts/vercel-ignore-build.sh`, and both
    `INGEST_SERVICE_URL` = `https://citedesk-ingest.vercel.app`. The daily
    Health workflow checks both. A failed run emails you.
 2. Install age (`winget install FiloSottile.age` on Windows) and make a key
-   pair:
+   pair. Run it from your own folder (`cd $HOME` first): Windows doesn't let
+   programs write to `C:\Windows\System32`, where PowerShell can open.
 
    ```sh
    age-keygen -o citedesk-backup-key.txt
    ```
 
-   It prints the public key (`age1...`). Keep `citedesk-backup-key.txt`
-   offline, for example in your password manager. Never commit it or upload
-   it to GitHub: without it, nobody can read the backups.
-3. In Supabase, Connect, copy the **Session pooler** connection string and
-   put your database password in it.
+   It prints the public key. With age 1.4 or newer it starts with
+   `age1pq1`: a post-quantum key, designed so files encrypted today stay
+   safe against future quantum computers too. The backup workflow installs
+   age 1.4 to match. Keep `citedesk-backup-key.txt` offline, for example
+   as a secure note in your password manager, then delete the file. Never
+   commit it or upload it to GitHub: without it, nobody can read the backups.
+3. In Supabase, click **Connect**, then **Direct**, and choose **Session
+   pooler** (port 5432). Put your database password in the string. The
+   direct connection only works over IPv6, which GitHub's runners don't have.
 4. Add both as repository secrets. `gh` asks for each value, so it stays out
    of your shell history:
 
@@ -199,7 +204,8 @@ schemas, plus roles and a copy of the schema. They don't hold uploaded
 files, Storage's own tables or the Vault secrets.
 
 1. Download the newest artifact from Actions, Backup, and unzip it.
-2. Decrypt and unpack it:
+2. Decrypt and unpack it. Post-quantum keys need age 1.3 or newer
+   (`winget install FiloSottile.age` gives a current one):
 
    ```sh
    age --decrypt -i citedesk-backup-key.txt -o backup.tar.gz citedesk-db-<time>.tar.gz.age
