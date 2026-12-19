@@ -23,7 +23,8 @@
 #
 # Secrets (Settings > Secrets and variables > Actions > Secrets):
 #   SUPABASE_DB_URL        the session pooler connection string, with password
-#   BACKUP_AGE_PUBLIC_KEY  the age public key, starting with "age1"
+#   BACKUP_AGE_PUBLIC_KEY  the age public key: "age1pq1..." (post-quantum,
+#                          what age-keygen 1.4 and newer make) or "age1..."
 # Until both are set, the run only prints a warning.
 
 name: Backup
@@ -80,10 +81,21 @@ jobs:
 
       - name: Install the Supabase CLI (the version pinned in package.json) and age
         if: steps.settings.outputs.ready == 'true'
+        env:
+          # age 1.4 makes post-quantum keys ("age1pq1...") by default, and
+          # Ubuntu's own age package (1.1) is too old to encrypt to them. So
+          # this installs the official release and checks it byte for byte.
+          # Dependabot can't update this pin: to move to a newer age, copy the
+          # linux-amd64 tarball's sha256 from github.com/FiloSottile/age/releases.
+          AGE_VERSION: v1.4.0
+          AGE_SHA256: 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd
         run: |
           pnpm install --frozen-lockfile
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq age
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/age.tar.gz" \
+            "https://github.com/FiloSottile/age/releases/download/$AGE_VERSION/age-$AGE_VERSION-linux-amd64.tar.gz"
+          echo "$AGE_SHA256  $RUNNER_TEMP/age.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/age.tar.gz" -C "$RUNNER_TEMP"
+          sudo install -m 0755 "$RUNNER_TEMP/age/age" /usr/local/bin/age
           age --version
 
       - name: Start a fresh local database built from the migrations
