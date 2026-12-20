@@ -9,16 +9,29 @@ import pytest
 from fastapi.testclient import TestClient
 
 from ingest.config import Settings
-from ingest.main import create_app
-from tests.support import PREVIOUS_SECRET, FakeSupabase, claim_row, signed_headers, storage_path
-from tests.test_files import SMALL_PDF
+from ingest.embeddings import Embedder
+from ingest.main import MAX_QUERY_CHARACTERS, create_app
+from tests.support import (
+    FAKE_MODEL,
+    PREVIOUS_SECRET,
+    FakeEmbedder,
+    FakeSupabase,
+    claim_row,
+    signed_headers,
+    storage_path,
+)
 
 JOB_ID = "3f1c1a52-6a0e-4c56-9c62-2c9d0d6b1a01"
 
 
 @pytest.fixture
-def api(fake: FakeSupabase, settings: Settings) -> Iterator[TestClient]:
-    app = create_app(settings, transport=httpx.MockTransport(fake.handler), clock=fake.clock)
+def embedder() -> FakeEmbedder:
+    return FakeEmbedder()
+
+
+@pytest.fixture
+def api(fake: FakeSupabase, settings: Settings, embedder: FakeEmbedder) -> Iterator[TestClient]:
+    app = create_app(settings, transport=httpx.MockTransport(fake.handler), clock=fake.clock, embedder=lambda: embedder)
     with TestClient(app) as test_client:
         yield test_client
 
@@ -97,8 +110,8 @@ def test_oversized_bodies_are_refused(api: TestClient) -> None:
 
 
 def test_a_signed_doorbell_processes_the_job(api: TestClient, fake: FakeSupabase) -> None:
-    path = storage_path()
-    fake.objects[path] = SMALL_PDF
+    path = storage_path("txt")
+    fake.objects[path] = b"Standard shipping takes 3 to 5 working days."
     fake.answer("ingest_claim_job", [claim_row(path)])
     response = post_signed(api, "/v1/jobs", {"job_id": JOB_ID})
     assert response.json() == {"outcome": "ready"}
@@ -134,3 +147,53 @@ def test_a_signed_sweep_runs(api: TestClient, fake: FakeSupabase) -> None:
     assert response.status_code == 200
     assert response.json()["jobs_processed"] == 0
     assert fake.rpc_calls("ingest_housekeeping") == [{}]
+
+
+# ---------------------------------------------------------------------------
+# Embedding search questions
+# ---------------------------------------------------------------------------
+
+
+def test_a_signed_question_gets_its_embedding_and_model(api: TestClient, embedder: FakeEmbedder) -> None:
+    response = post_signed(api, "/v1/embed", {"text": "How long does shipping take?"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["model"] == FAKE_MODEL
+    assert len(body["embedding"]) == 384
+    assert embedder.queries == [("How long does shipping take?", True)]
+
+
+def test_the_instruction_can_be_turned_off_for_the_eval(api: TestClient, embedder: FakeEmbedder) -> None:
+    post_signed(api, "/v1/embed", {"text": "shipping", "instruction": False})
+    assert embedder.queries == [("shipping", False)]
+
+
+def test_embed_requests_must_be_signed(api: TestClient, embedder: FakeEmbedder) -> None:
+    assert api.post("/v1/embed", json={"text": "shipping"}).status_code == 401
+    assert embedder.queries == []
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [{}, {"text": ""}, {"text": "x" * (MAX_QUERY_CHARACTERS + 1)}, {"text": "ok", "job_id": JOB_ID}, ["shipping"]],
+)
+def test_embed_requests_take_only_a_short_text(api: TestClient, embedder: FakeEmbedder, payload: object) -> None:
+    assert post_signed(api, "/v1/embed", payload).status_code == 422
+    assert embedder.queries == []
+
+
+def test_a_500_character_question_in_any_script_fits_the_body_limit(api: TestClient) -> None:
+    assert post_signed(api, "/v1/embed", {"text": "\U0001f44b" * MAX_QUERY_CHARACTERS}).status_code == 200
+
+
+def test_oversized_embed_bodies_are_refused(api: TestClient) -> None:
+    assert post_signed(api, "/v1/embed", {"text": "ok", "padding": "x" * 9000}).status_code == 413
+
+
+def test_a_model_that_will_not_load_answers_503(fake: FakeSupabase, settings: Settings) -> None:
+    def broken() -> Embedder:
+        raise FileNotFoundError("model-int8.onnx")
+
+    app = create_app(settings, transport=httpx.MockTransport(fake.handler), embedder=broken)
+    with TestClient(app) as test_client:
+        assert post_signed(test_client, "/v1/embed", {"text": "shipping"}).status_code == 503
