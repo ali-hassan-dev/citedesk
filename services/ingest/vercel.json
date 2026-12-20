@@ -3,7 +3,8 @@
   "functions": {
     "ingest/main.py": {
       "maxDuration": 60,
-      "excludeFiles": "tests/**"
+      "includeFiles": "models/**",
+      "excludeFiles": "{tests,evals}/**"
     }
   },
   "ignoreCommand": "sh \"$(git rev-parse --show-toplevel)/scripts/vercel-ignore-build.sh\" ':(top)services/ingest'"

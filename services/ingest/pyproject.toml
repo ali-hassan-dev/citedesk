@@ -41,6 +41,11 @@ dev = [
 [tool.vercel]
 entrypoint = "ingest.main:app"
 
+# Runs after the dependencies are installed: downloads the tokenizer and the
+# official model, makes the int8 copy, and checks every SHA-256.
+[tool.vercel.scripts]
+build = "python -m ingest.model_files"
+
 [tool.ruff]
 line-length = 120
 target-version = "py314"

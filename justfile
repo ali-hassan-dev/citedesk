@@ -13,6 +13,7 @@ setup:
     pnpm --filter @citedesk/web exec playwright install chromium
     uv python install 3.14
     uv sync --directory services/ingest
+    uv run --directory services/ingest python -m ingest.model_files
     pnpm exec supabase start
     node scripts/write-env-local.mjs
     node scripts/write-local-vault.mjs
