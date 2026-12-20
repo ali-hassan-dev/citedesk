@@ -8,7 +8,13 @@ requires-python = ">=3.14"
 dependencies = [
     "fastapi>=0.168.1",
     "httpx>=0.29.0",
+    "markdown-it-py>=4.4.0",
+    "numpy>=2.5.5",
+    "onnx>=1.24.0 ; python_full_version < '3.15'",
+    "onnxruntime>=1.32.0 ; python_full_version < '3.15'",
+    "pypdf[crypto]>=7.4.2",
     "standardwebhooks>=1.4.2",
+    "tokenizers==1.0.0",
     "uvicorn>=0.57.0",
 ]
 
