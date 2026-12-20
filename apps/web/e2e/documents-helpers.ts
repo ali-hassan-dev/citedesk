@@ -30,18 +30,50 @@ export function literal(value: string): string {
 
 export type UploadFile = { name: string; mimeType: string; buffer: Buffer };
 
+/**
+ * A real one-page PDF with the given lines of text, built by hand so the
+ * tests need no PDF library. Text must be plain ASCII.
+ */
+export function textPdf(lines: string[]): Buffer {
+  const escape = (text: string) => text.replace(/[\\()]/g, (character) => `\\${character}`);
+  const content = ["BT", "/F1 12 Tf", "16 TL", "72 720 Td", ...lines.map((line) => `(${escape(line)}) Tj T*`), "ET"].join("\n");
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+    `<< /Length ${Buffer.byteLength(content, "latin1")} >>\nstream\n${content}\nendstream`,
+  ];
+  let pdf = "%PDF-1.7\n";
+  const offsets = objects.map((object, index) => {
+    const offset = Buffer.byteLength(pdf, "latin1");
+    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+    return offset;
+  });
+  const xref = Buffer.byteLength(pdf, "latin1");
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  pdf += offsets.map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("");
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(pdf, "latin1");
+}
+
+/** Makes each file's content unique, so uploads never count as copies of each other. */
+const nonce = () => `${Date.now()} ${Math.floor(Math.random() * 1e9)}`;
+
 export const files = {
   pdf: (name = "Shipping guide.pdf"): UploadFile => ({
     name,
     mimeType: "application/pdf",
-    buffer: Buffer.from(
-      `%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n% ${name} ${Date.now()} ${Math.random()}\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n`,
-    ),
+    buffer: textPdf([
+      "Standard shipping takes 3 to 5 working days.",
+      "Orders over 50 dollars ship free within the country.",
+      `Reference ${nonce()}`,
+    ]),
   }),
   markdown: (name = "Returns policy.md"): UploadFile => ({
     name,
     mimeType: "text/markdown",
-    buffer: Buffer.from(`# Returns\n\nUnworn items can be returned within 30 days. (${Date.now()} ${Math.random()})\n`),
+    buffer: Buffer.from(`# Returns\n\nUnworn items can be returned within 30 days for a full refund. (${nonce()})\n`),
   }),
   /** A PNG image saved with a .pdf name. */
   fakePdf: (name = "Logo.pdf"): UploadFile => ({
