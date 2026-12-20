@@ -6,7 +6,7 @@ import { type DocumentStatus, isDocumentStatus } from "./status";
 
 /** Columns to select. "original" is the document a duplicate copies. */
 export const DOCUMENT_COLUMNS =
-  "id, name, extension, size_bytes, status, error_code, created_at, updated_at, original:duplicate_of(name)" as const;
+  "id, name, extension, size_bytes, status, error_code, created_at, updated_at, section_count, index_duration_ms, index_progress_done, index_progress_total, original:duplicate_of(name)" as const;
 
 export type DocumentRow = {
   id: string;
@@ -18,6 +18,12 @@ export type DocumentRow = {
   duplicateOf: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Sections in the search index, once Ready. */
+  sectionCount: number | null;
+  indexDurationMs: number | null;
+  /** While indexing: sections embedded so far, out of the total. */
+  progressDone: number | null;
+  progressTotal: number | null;
 };
 
 type RawDocument = {
@@ -29,6 +35,10 @@ type RawDocument = {
   error_code: string | null;
   created_at: string;
   updated_at: string;
+  section_count: number | null;
+  index_duration_ms: number | null;
+  index_progress_done: number | null;
+  index_progress_total: number | null;
   original: { name: string } | null;
 };
 
@@ -43,16 +53,29 @@ export function toDocumentRow(raw: RawDocument): DocumentRow {
     duplicateOf: raw.original?.name ?? null,
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,
+    sectionCount: raw.section_count,
+    indexDurationMs: raw.index_duration_ms,
+    progressDone: raw.index_progress_done,
+    progressTotal: raw.index_progress_total,
   };
 }
 
-/** A status update broadcast by the database (see private.broadcast_document_change). */
+/**
+ * A status update broadcast by the database (see private.broadcast_document_change).
+ * The indexing fields arrived in Stage 3; a message without them leaves them as they were.
+ */
 export type StatusBroadcast = {
   id: string;
   status: string;
   error_code: string | null;
   updated_at: string;
+  section_count?: number | null;
+  index_duration_ms?: number | null;
+  index_progress_done?: number | null;
+  index_progress_total?: number | null;
 };
+
+const OPTIONAL_NUMBERS = ["section_count", "index_duration_ms", "index_progress_done", "index_progress_total"] as const;
 
 export function isStatusBroadcast(value: unknown): value is StatusBroadcast {
   if (typeof value !== "object" || value === null) return false;
@@ -61,8 +84,22 @@ export function isStatusBroadcast(value: unknown): value is StatusBroadcast {
     typeof record.id === "string" &&
     typeof record.status === "string" &&
     (record.error_code === null || typeof record.error_code === "string") &&
-    typeof record.updated_at === "string"
+    typeof record.updated_at === "string" &&
+    OPTIONAL_NUMBERS.every((key) => record[key] === undefined || record[key] === null || typeof record[key] === "number")
   );
+}
+
+/** The live fields of a row, taken from a broadcast. */
+function liveFields(message: StatusBroadcast, current: DocumentRow): Partial<DocumentRow> {
+  return {
+    status: isDocumentStatus(message.status) ? message.status : current.status,
+    errorCode: message.error_code,
+    updatedAt: message.updated_at,
+    sectionCount: message.section_count === undefined ? current.sectionCount : message.section_count,
+    indexDurationMs: message.index_duration_ms === undefined ? current.indexDurationMs : message.index_duration_ms,
+    progressDone: message.index_progress_done === undefined ? current.progressDone : message.index_progress_done,
+    progressTotal: message.index_progress_total === undefined ? current.progressTotal : message.index_progress_total,
+  };
 }
 
 const time = (value: string) => new Date(value).getTime();
@@ -100,7 +137,16 @@ export function mergeServerRows(serverRows: DocumentRow[], shown: DocumentRow[])
   return serverRows.map((row) => {
     const live = byId.get(row.id);
     if (!live || time(live.updatedAt) <= time(row.updatedAt)) return row;
-    return { ...row, status: live.status, errorCode: live.errorCode, updatedAt: live.updatedAt };
+    return {
+      ...row,
+      status: live.status,
+      errorCode: live.errorCode,
+      updatedAt: live.updatedAt,
+      sectionCount: live.sectionCount,
+      indexDurationMs: live.indexDurationMs,
+      progressDone: live.progressDone,
+      progressTotal: live.progressTotal,
+    };
   });
 }
 
@@ -116,6 +162,6 @@ export function applyStatusBroadcast(rows: DocumentRow[], message: StatusBroadca
   if (new Date(message.updated_at).getTime() < new Date(current.updatedAt).getTime()) return rows;
   if (!isDocumentStatus(message.status)) return rows;
   const next = [...rows];
-  next[index] = { ...current, status: message.status, errorCode: message.error_code, updatedAt: message.updated_at };
+  next[index] = { ...current, ...liveFields(message, current) };
   return next;
 }

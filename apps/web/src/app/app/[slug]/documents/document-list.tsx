@@ -18,9 +18,18 @@ import {
   toDocumentRow,
   upsertRow,
 } from "@/lib/documents/rows";
-import { type DocumentStatus, STATUS_LABELS, canRetry, describeError, isInProgress } from "@/lib/documents/status";
+import {
+  type DocumentStatus,
+  STATUS_LABELS,
+  canReindex,
+  canRetry,
+  describeError,
+  describeIndex,
+  describeProgress,
+  isInProgress,
+} from "@/lib/documents/status";
 import { getBrowserClient } from "@/lib/supabase/browser";
-import { deleteDocument, retryDocument } from "./actions";
+import { deleteDocument, reindexDocument, retryDocument } from "./actions";
 
 // The document list with live status. The server loads the list from the
 // database; this component then joins the workspace's private Realtime
@@ -76,10 +85,14 @@ export function DocumentList({
 
     function show(next: DocumentRow[], changedId: string) {
       if (next === rowsRef.current) return;
+      const before = rowsRef.current.find((item) => item.id === changedId);
       rowsRef.current = next;
       setRows(next);
       const row = next.find((item) => item.id === changedId);
-      if (row) {
+      // Progress changes every few seconds while indexing; only a new status is announced.
+      if (row && row.status !== before?.status) {
+        // The usage meters (sections, storage) are counted on the server.
+        if (row.status === "ready" || row.status === "failed") router.refresh();
         const reason = row.status === "failed" ? ` ${describeError(row.errorCode, row.duplicateOf)}` : "";
         setAnnouncement(`${row.name}: ${STATUS_LABELS[row.status]}.${reason}`);
       }
@@ -172,6 +185,8 @@ export function DocumentList({
 }
 
 function DocumentItem({ row, workspaceId, canManage }: { row: DocumentRow; workspaceId: string; canManage: boolean }) {
+  const index = describeIndex(row.sectionCount, row.indexDurationMs);
+  const progress = row.status === "processing" ? describeProgress(row.progressDone, row.progressTotal) : null;
   return (
     <li data-testid="document-row" className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
       <div className="min-w-0 flex-1 space-y-1">
@@ -180,7 +195,13 @@ function DocumentItem({ row, workspaceId, canManage }: { row: DocumentRow; works
         </p>
         <p className="text-xs text-zinc-500">
           {row.extension.toUpperCase()} · {formatBytes(row.sizeBytes)} · Added {dateFormat.format(new Date(row.createdAt))}
+          {index ? <span data-testid="document-index"> · {index}</span> : null}
         </p>
+        {progress ? (
+          <p className="text-xs text-amber-800" data-testid="document-progress">
+            {progress}
+          </p>
+        ) : null}
         {row.status === "failed" ? (
           <p className="text-sm text-red-700" data-testid="document-error">
             {describeError(row.errorCode, row.duplicateOf)}
@@ -200,6 +221,9 @@ function DocumentItem({ row, workspaceId, canManage }: { row: DocumentRow; works
         {canManage && canRetry(row.status, row.errorCode) ? (
           <RetryForm workspaceId={workspaceId} documentId={row.id} name={row.name} />
         ) : null}
+        {canManage && canReindex(row.status) ? (
+          <ReindexForm workspaceId={workspaceId} documentId={row.id} name={row.name} />
+        ) : null}
         {canManage ? <DeleteForm workspaceId={workspaceId} documentId={row.id} name={row.name} /> : null}
       </div>
     </li>
@@ -214,6 +238,20 @@ function RetryForm({ workspaceId, documentId, name }: { workspaceId: string; doc
       <input type="hidden" name="documentId" value={documentId} />
       <SubmitButton variant="secondary" pendingText="Retrying..." className="px-3 py-1 text-xs">
         Retry<span className="sr-only"> {name}</span>
+      </SubmitButton>
+      {state.status === "error" ? <FormMessage state={state} /> : null}
+    </form>
+  );
+}
+
+function ReindexForm({ workspaceId, documentId, name }: { workspaceId: string; documentId: string; name: string }) {
+  const [state, formAction] = useActionState(reindexDocument, IDLE);
+  return (
+    <form action={formAction} className="flex items-center gap-2">
+      <input type="hidden" name="workspaceId" value={workspaceId} />
+      <input type="hidden" name="documentId" value={documentId} />
+      <SubmitButton variant="secondary" pendingText="Starting..." className="px-3 py-1 text-xs">
+        Re-index<span className="sr-only"> {name}</span>
       </SubmitButton>
       {state.status === "error" ? <FormMessage state={state} /> : null}
     </form>

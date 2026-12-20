@@ -23,7 +23,7 @@ test("an upload reaches Ready live, without reloading the page", async ({ page }
 
   await uploadThroughButton(page, [files.pdf("Shipping guide.pdf"), files.markdown("Returns policy.md")]);
 
-  await expect(page.getByText("Added Shipping guide.pdf. Checking it now.")).toBeVisible();
+  await expect(page.getByText("Added Shipping guide.pdf. Indexing it now.")).toBeVisible();
   for (const name of ["Shipping guide.pdf", "Returns policy.md"]) {
     await expect(documentRow(page, name).getByTestId("document-status")).toHaveText("Ready", { timeout: 30_000 });
   }

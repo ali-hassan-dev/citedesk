@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { type DocumentRow, applyStatusBroadcast, isStatusBroadcast } from "./rows";
-import { ERROR_CODES, canRetry, describeError } from "./status";
+import { ERROR_CODES, canReindex, canRetry, describeError, describeIndex, describeProgress } from "./status";
 
 describe("error codes", () => {
   it.each(ERROR_CODES)("%s has its own friendly message", (code) => {
@@ -21,12 +21,18 @@ describe("error codes", () => {
   });
 
   it("covers every code the database allows", () => {
-    // The documents.error_code check constraint in the Stage 2 migration.
-    const migration = readFileSync(
-      path.resolve(import.meta.dirname, "../../../../../supabase/migrations/20261215090000_documents.sql"),
-      "utf8",
-    );
-    const constraint = migration.match(/error_code text check \(\s*error_code in \(([^)]*)\)/)?.[1] ?? "";
+    // The newest definition of the documents.error_code check constraint.
+    const folder = path.resolve(import.meta.dirname, "../../../../../supabase/migrations");
+    const definitions = readdirSync(folder)
+      .sort()
+      .map((file) => readFileSync(path.join(folder, file), "utf8"))
+      .map(
+        (sql) =>
+          sql.match(/documents_error_code_check check \(\s*error_code in \(([^)]*)\)/)?.[1] ??
+          sql.match(/error_code text check \(\s*error_code in \(([^)]*)\)/)?.[1],
+      )
+      .filter((found) => found !== undefined);
+    const constraint = definitions.at(-1) ?? "";
     const allowed = [...constraint.matchAll(/'([a-z0-9_]+)'/g)].map((match) => match[1]).sort();
     expect(allowed.length).toBeGreaterThan(0);
     expect([...ERROR_CODES].sort()).toEqual(allowed);
@@ -50,6 +56,10 @@ describe("live status updates", () => {
     duplicateOf: null,
     createdAt: "2026-12-15T10:00:00Z",
     updatedAt: "2026-12-15T10:00:00Z",
+    sectionCount: null,
+    indexDurationMs: null,
+    progressDone: null,
+    progressTotal: null,
   };
 
   it("applies a newer status", () => {
@@ -81,5 +91,64 @@ describe("live status updates", () => {
     expect(isStatusBroadcast({ id: "d1", status: "ready" })).toBe(false);
     expect(isStatusBroadcast(null)).toBe(false);
     expect(isStatusBroadcast({ id: "d1", status: "ready", error_code: null, updated_at: "t" })).toBe(true);
+    expect(
+      isStatusBroadcast({ id: "d1", status: "ready", error_code: null, updated_at: "t", section_count: "42" }),
+    ).toBe(false);
+  });
+
+  it("carries indexing progress and the section count", () => {
+    const indexing = applyStatusBroadcast([row], {
+      id: "d1",
+      status: "processing",
+      error_code: null,
+      updated_at: "2026-12-15T10:00:03Z",
+      section_count: null,
+      index_duration_ms: null,
+      index_progress_done: 16,
+      index_progress_total: 42,
+    })!;
+    expect(indexing[0]).toMatchObject({ status: "processing", progressDone: 16, progressTotal: 42 });
+
+    const ready = applyStatusBroadcast(indexing, {
+      id: "d1",
+      status: "ready",
+      error_code: null,
+      updated_at: "2026-12-15T10:00:09Z",
+      section_count: 42,
+      index_duration_ms: 6100,
+      index_progress_done: null,
+      index_progress_total: null,
+    })!;
+    expect(ready[0]).toMatchObject({ status: "ready", sectionCount: 42, indexDurationMs: 6100, progressTotal: null });
+  });
+
+  it("keeps indexing fields when an older-style message leaves them out", () => {
+    const shown = [{ ...row, status: "ready" as const, sectionCount: 7 }];
+    const next = applyStatusBroadcast(shown, { id: "d1", status: "ready", error_code: null, updated_at: "2026-12-16T00:00:00Z" });
+    expect(next?.[0]?.sectionCount).toBe(7);
+  });
+});
+
+describe("indexing text", () => {
+  it("shows progress while sections are embedded", () => {
+    expect(describeProgress(120, 420)).toBe("Indexing: 120 of 420 sections");
+    expect(describeProgress(0, 1)).toBe("Indexing: 0 of 1 section");
+    expect(describeProgress(9, 5)).toBe("Indexing: 5 of 5 sections");
+    expect(describeProgress(null, null)).toBeNull();
+    expect(describeProgress(0, 0)).toBeNull();
+  });
+
+  it("shows the section count and indexing time once Ready", () => {
+    expect(describeIndex(42, 6100)).toBe("42 sections · indexed in 6.1 s");
+    expect(describeIndex(1, 450)).toBe("1 section · indexed in 0.5 s");
+    expect(describeIndex(800, 134_000)).toBe("800 sections · indexed in 2 min 14 s");
+    expect(describeIndex(3, null)).toBe("3 sections");
+    expect(describeIndex(null, 100)).toBeNull();
+  });
+
+  it("offers Re-index only for Ready documents", () => {
+    expect(canReindex("ready")).toBe(true);
+    expect(canReindex("processing")).toBe(false);
+    expect(canReindex("failed")).toBe(false);
   });
 });

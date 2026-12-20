@@ -12,6 +12,10 @@ function row(id: string, createdAt: string, overrides: Partial<DocumentRow> = {}
     duplicateOf: null,
     createdAt,
     updatedAt: createdAt,
+    sectionCount: null,
+    indexDurationMs: null,
+    progressDone: null,
+    progressTotal: null,
     ...overrides,
   };
 }

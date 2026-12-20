@@ -113,6 +113,31 @@ export async function retryDocument(_previous: ActionState, formData: FormData):
   }
 }
 
+export async function reindexDocument(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = documentActionSchema.safeParse({
+    workspaceId: formData.get("workspaceId"),
+    documentId: formData.get("documentId"),
+  });
+  if (!parsed.success) return failure(firstError(parsed.error));
+  const { workspaceId, documentId } = parsed.data;
+
+  try {
+    const { supabase } = await requireMembership(workspaceId, MANAGER_ROLES);
+    // The database checks the role, the hourly upload limit and this month's
+    // indexing budget. The current sections stay searchable until the new
+    // ones are ready, then are swapped out in one step.
+    const { data: jobId, error } = await supabase.rpc("reindex_document", { p_document_id: documentId });
+    if (isFriendlyDatabaseError(error)) return failure(error.message);
+    if (error) throw error;
+
+    after(() => ringDoorbell(jobId));
+    refresh();
+    return success("Indexing again.");
+  } catch (error) {
+    return failureFrom(error, "reindexDocument");
+  }
+}
+
 export async function deleteDocument(_previous: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = documentActionSchema.safeParse({
     workspaceId: formData.get("workspaceId"),
