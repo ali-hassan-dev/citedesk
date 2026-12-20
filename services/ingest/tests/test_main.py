@@ -4,6 +4,7 @@ import json
 from collections.abc import Iterator
 
 import httpx
+import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
@@ -22,11 +23,10 @@ def api(fake: FakeSupabase, settings: Settings) -> Iterator[TestClient]:
         yield test_client
 
 
-def post_signed(api: TestClient, path: str, payload: object, secret: str | None = None) -> httpx.Response:
+def post_signed(api: TestClient, path: str, payload: object, secret: str | None = None) -> httpx2.Response:
     body = json.dumps(payload, separators=(",", ":"))
     headers = signed_headers(body, secret) if secret else signed_headers(body)
-    response: httpx.Response = api.post(path, content=body, headers=headers)
-    return response
+    return api.post(path, content=body, headers=headers)
 
 
 def test_healthz(api: TestClient) -> None:
