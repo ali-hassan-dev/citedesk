@@ -230,6 +230,123 @@ begin
 end;
 $$;
 
+-- A unit-length embedding for search tests, with a similarity you can
+-- predict: it points along axis p_a, turned towards axis p_b by p_turn
+-- radians. Two embeddings on different axes are unrelated (cosine
+-- similarity 0); a small turn keeps one close to its axis (cosine = cos(turn)).
+create or replace function tests.embedding(p_a integer, p_b integer default null, p_turn float8 default 0)
+returns extensions.halfvec
+language sql
+immutable
+as $$
+  select array(
+    select case when i = p_a then cos(p_turn) when i = p_b then sin(p_turn) else 0 end
+    from generate_series(0, 383) as i
+  )::real[]::extensions.vector(384)::extensions.halfvec(384);
+$$;
+
+-- Runs an already claimed job through indexing the way the service does:
+-- begin, save the sections, save their embeddings, finish. Each section in
+-- p_sections is {"content": ..., "heading": ..., "axis": 0, "toward": 1,
+-- "turn": 0.1}. Returns the outcome: "ready", "duplicate", "stale", or the
+-- failure's error code.
+create or replace function tests.finish_claim(
+  p_job_id uuid,
+  p_lease_id uuid,
+  p_content_sha256 text,
+  p_sections jsonb default '[{"content": "Standard shipping takes 3 to 5 working days.", "axis": 0}]',
+  p_model text default null
+)
+returns text
+language plpgsql
+as $$
+declare
+  v_begin jsonb;
+  v_run uuid;
+  v_result text;
+begin
+  perform tests.authenticate_as_service();
+  v_begin := public.ingest_begin_indexing(
+    p_job_id, p_lease_id, p_content_sha256, 1000,
+    coalesce(p_model, private.current_embedding_model()), jsonb_array_length(p_sections), null
+  );
+  if v_begin ->> 'outcome' <> 'started' then
+    perform tests.clear_authentication();
+    return coalesce(v_begin ->> 'error_code', v_begin ->> 'outcome');
+  end if;
+  v_run := (v_begin ->> 'run_id')::uuid;
+
+  perform public.ingest_add_sections(p_job_id, p_lease_id, v_run, (
+    select jsonb_agg(jsonb_build_object(
+      'ordinal', t.i - 1,
+      'heading', coalesce(t.s ->> 'heading', ''),
+      'content', t.s ->> 'content',
+      'token_count', 20
+    ))
+    from jsonb_array_elements(p_sections) with ordinality as t (s, i)
+  ));
+
+  perform public.ingest_save_embeddings(p_job_id, p_lease_id, v_run, (
+    select jsonb_agg(jsonb_build_object(
+      'ordinal', t.i - 1,
+      'embedding', tests.embedding(
+        coalesce((t.s ->> 'axis')::integer, 0), (t.s ->> 'toward')::integer, coalesce((t.s ->> 'turn')::float8, 0)
+      )::text
+    ))
+    from jsonb_array_elements(p_sections) with ordinality as t (s, i)
+  ));
+
+  v_result := public.ingest_finish_indexing(p_job_id, p_lease_id, v_run);
+  perform tests.clear_authentication();
+  return v_result;
+end;
+$$;
+
+-- Claims a job and indexes it with the given sections. Returns the outcome.
+create or replace function tests.index_job(
+  p_job_id uuid,
+  p_content_sha256 text,
+  p_sections jsonb default '[{"content": "Standard shipping takes 3 to 5 working days.", "axis": 0}]',
+  p_model text default null
+)
+returns text
+language plpgsql
+as $$
+declare
+  v_claim record;
+begin
+  perform tests.authenticate_as_service();
+  select * into v_claim from public.ingest_claim_job(p_job_id);
+  perform tests.clear_authentication();
+  if v_claim.job_id is null then
+    return 'not_claimed';
+  end if;
+  return tests.finish_claim(v_claim.job_id, v_claim.lease_id, p_content_sha256, p_sections, p_model);
+end;
+$$;
+
+-- Uploads a document as p_user, indexes it with the given sections, and
+-- returns the document id.
+create or replace function tests.ready_document(
+  p_user uuid,
+  p_workspace uuid,
+  p_sections jsonb default '[{"content": "Standard shipping takes 3 to 5 working days.", "axis": 0}]',
+  p_model text default null
+)
+returns uuid
+language plpgsql
+as $$
+declare
+  v_job uuid := tests.upload_and_queue(p_user, p_workspace);
+  v_outcome text := tests.index_job(v_job, encode(extensions.gen_random_bytes(32), 'hex'), p_sections, p_model);
+begin
+  if v_outcome <> 'ready' then
+    raise exception 'Indexing the test document ended with %', v_outcome;
+  end if;
+  return (select j.document_id from public.ingestion_jobs as j where j.id = v_job);
+end;
+$$;
+
 grant execute on all functions in schema tests to anon, authenticated, service_role;
 grant usage on schema tests to service_role;
 
