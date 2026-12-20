@@ -65,3 +65,15 @@ export const documentActionSchema = z.object({
   workspaceId: workspaceIdSchema,
   documentId: z.uuid({ error: "Unknown document." }),
 });
+
+/** The same limit the database and the ingest service enforce. */
+export const MAX_SEARCH_CHARACTERS = 500;
+
+export const searchSchema = z.object({
+  workspaceId: workspaceIdSchema,
+  query: z
+    .string({ error: "Type a question to search for." })
+    .trim()
+    .min(1, { error: "Type a question to search for." })
+    .max(MAX_SEARCH_CHARACTERS, { error: `A search can be at most ${MAX_SEARCH_CHARACTERS} characters.` }),
+});
