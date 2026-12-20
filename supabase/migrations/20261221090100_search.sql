@@ -125,7 +125,9 @@ as $$
   keywords as (
     select k.id, k.krank, row_number() over (order by k.krank desc, k.id) as rank
     from (
-      select c.id, ts_rank_cd(c.fts, q.tsq) as krank
+      -- Normalization 32 turns the rank into rank / (rank + 1): the same
+      -- order, but always between 0 and 1, like the meaning score.
+      select c.id, ts_rank_cd(c.fts, q.tsq, 32) as krank
       from public.document_chunks as c
       cross join query as q
       where q.tsq is not null
