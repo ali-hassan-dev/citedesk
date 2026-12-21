@@ -40,13 +40,21 @@ test("a Ready document shows its sections, re-indexes, and can be searched", asy
     .toBe("2");
   await expect(row.getByTestId("document-status")).toHaveText("Ready", { timeout: 30_000 });
 
+  // An everyday question is ranked by meaning alone.
   await search(page, slug, "How long does shipping take?");
-  const result = page.getByTestId("search-result").first();
+  let result = page.getByTestId("search-result").first();
   await expect(result).toContainText("Shipping guide.pdf");
   await expect(result.getByTestId("search-snippet").locator("mark").first()).toBeVisible();
   await expect(result.getByTestId("search-scores")).toContainText(/Meaning match: \d\.\d\d/);
-  await expect(result.getByTestId("search-scores")).toContainText(/Keyword match: \d\.\d\d/);
+  await expect(result.getByTestId("search-scores")).toContainText("Keyword match: none");
   await expect(page.getByTestId("keywords-only")).toHaveCount(0);
+
+  // A code in the question is also matched exactly.
+  await search(page, slug, "Where do I send form SHP-20?");
+  result = page.getByTestId("search-result").first();
+  await expect(result).toContainText("Shipping guide.pdf");
+  await expect(result.getByTestId("search-scores")).toContainText(/Meaning match: \d\.\d\d/);
+  await expect(result.getByTestId("search-scores")).toContainText(/Keyword match: \d\.\d\d/);
 });
 
 test("an agent can search but can't re-index", async ({ browser }) => {

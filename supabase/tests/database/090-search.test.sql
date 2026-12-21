@@ -1,5 +1,6 @@
--- Hybrid search: meaning, keywords and the merge, who can search what, the
--- input checks, the searches-per-hour limit, and which runs search uses.
+-- Search: meaning, exact terms and the merge, the keyword fallback, who can
+-- search what, the input checks, the searches-per-hour limit, and which runs
+-- search uses.
 -- Workspace A: Ava (owner), Cal (admin), Dee (agent). Workspace B: Ben (owner).
 --
 -- tests.embedding(a, b, turn) points along axis a, turned towards axis b, so
@@ -7,7 +8,7 @@
 -- sin(turn) to the other, 0 to the rest.
 
 begin;
-select plan(34);
+select plan(42);
 
 select tests.seed_two_workspaces();
 
@@ -17,7 +18,7 @@ create temporary table counts (name text primary key, n bigint) on commit drop;
 
 insert into ids values ('guide', tests.ready_document(tests.id('ava'), tests.id('workspace_a'), $$[
   {"heading": "Shipping", "content": "Standard shipping takes 3 to 5 working days.", "axis": 0},
-  {"heading": "Returns", "content": "You can return unused items within 30 days for a full refund.", "axis": 1},
+  {"heading": "Returns", "content": "You can return unused items within 30 days for a full refund. Send form RT-100.", "axis": 1},
   {"heading": "Tents", "content": "Waterproof and easy to pitch in ten minutes.", "axis": 2},
   {"heading": "Repairs", "content": "Bring any tent to our shop and we fix small tears for free.", "axis": 3}
 ]$$));
@@ -67,7 +68,7 @@ select is(
 );
 
 -- ---------------------------------------------------------------------------
--- Keyword search
+-- Keyword search, the fallback when there is no embedding (the model is down)
 -- ---------------------------------------------------------------------------
 
 select is(
@@ -116,10 +117,50 @@ select tests.clear_authentication();
 
 select is(
   (select count(*) from private.search_chunks_core(
-     tests.id('workspace_a'), null, 'shipping refund', 5, private.current_embedding_model(), p_match_all_words => true
+     tests.id('workspace_a'), null, 'shipping refund', 5, private.current_embedding_model(), p_keywords => 'all_words'
    )),
   0::bigint,
   'matching every word (the eval''s comparison) would miss both'
+);
+
+-- ---------------------------------------------------------------------------
+-- Exact terms: the codes, numbers and quoted phrases in a question
+-- ---------------------------------------------------------------------------
+
+select is(
+  private.exact_terms_query('Is part RB2-PL-03 in stock?')::text,
+  plainto_tsquery('simple', 'RB2-PL-03')::text,
+  'part numbers are exact terms'
+);
+select is(
+  private.exact_terms_query('Where is order 204918?')::text,
+  '''204918''',
+  'long numbers are exact terms'
+);
+select is(
+  private.exact_terms_query('Can I return it after 30 days?'),
+  null,
+  'short numbers are not: they are in almost every section'
+);
+select is(
+  private.exact_terms_query('How do I get an RMA?')::text,
+  '''rma''',
+  'codes in capitals are exact terms'
+);
+select is(
+  private.exact_terms_query('WHERE IS MY ORDER'),
+  null,
+  'a question written all in capitals has no codes'
+);
+select is(
+  private.exact_terms_query('How do "Trail Points" work?')::text,
+  phraseto_tsquery('simple', 'Trail Points')::text,
+  'quoted phrases are matched as phrases'
+);
+select is(
+  private.exact_terms_query('How long does shipping take?'),
+  null,
+  'ordinary words are not exact terms'
 );
 
 -- ---------------------------------------------------------------------------
@@ -128,19 +169,29 @@ select is(
 
 select tests.authenticate_as(tests.id('ava'));
 
--- The question means "shipping" (meaning rank 1) but says "refund", which
--- only Returns contains (meaning rank 2, keyword rank 1).
+-- The question means "shipping" (meaning rank 1) but names form RT-100,
+-- which only Returns contains (meaning rank 2, exact-term rank 1).
 select is(
-  (pg_temp.headings(tests.embedding(0, 1, 0.3), 'refund'))[1:2],
+  (pg_temp.headings(tests.embedding(0, 1, 0.3), 'Where do I send form RT-100?'))[1:2],
   array['Returns', 'Shipping'],
-  'a section found by both searches rises above one found by only one'
+  'a section with the question''s exact term rises above a closer one without it'
 );
 
 select ok(
-  (select abs(s.rrf_score - (1.0 / 62 + 1.0 / 61)) < 1e-9
-   from public.search_chunks(tests.id('workspace_a'), tests.embedding(0, 1, 0.3), 'refund') as s
+  (select abs(s.rrf_score - (1.0 / 62 + 0.5 / 61)) < 1e-9
+   from public.search_chunks(tests.id('workspace_a'), tests.embedding(0, 1, 0.3), 'Where do I send form RT-100?') as s
    where s.heading = 'Returns'),
-  'its score is the sum of 1 / (60 + rank) over both lists'
+  'its score is 1 / (60 + meaning rank) plus half of 1 / (60 + exact-term rank)'
+);
+
+-- Ordinary words pulled up wrong sections in the retrieval eval, so with an
+-- embedding they don't count: "refund" doesn't lift Returns here.
+select is(
+  (select array_agg(s.heading order by s.rrf_score desc, s.chunk_id)
+   from public.search_chunks(tests.id('workspace_a'), tests.embedding(0, 1, 0.3), 'refund') as s
+   where s.keyword_rank is null),
+  array['Shipping', 'Returns', 'Tents', 'Repairs'],
+  'with an embedding, ordinary words leave the meaning order alone'
 );
 
 select ok(
@@ -335,7 +386,7 @@ select tests.ready_document(
 select ok(
   (select p.proconfig @> array['hnsw.ef_search=100', 'hnsw.iterative_scan=strict_order']
    from pg_proc as p
-   where p.oid = 'private.search_chunks_core(uuid, extensions.halfvec, text, integer, text, integer, integer, boolean)'::regprocedure),
+   where p.oid = 'private.search_chunks_core(uuid, extensions.halfvec, text, integer, text, text, double precision, integer, integer)'::regprocedure),
   'the meaning search scans HNSW iteratively, in exact distance order'
 );
 

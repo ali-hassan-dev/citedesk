@@ -67,6 +67,7 @@ export const files = {
     buffer: textPdf([
       "Standard shipping takes 3 to 5 working days.",
       "Orders over 50 dollars ship free within the country.",
+      "To change the address, send form SHP-20.",
       `Reference ${nonce()}`,
     ]),
   }),

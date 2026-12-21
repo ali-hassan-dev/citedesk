@@ -259,6 +259,12 @@ update public.documents set section_count = 3 where id = (select id from ids whe
 -- The monthly indexing budget
 -- ---------------------------------------------------------------------------
 
+-- A local database may already have CPU time recorded this month, so the
+-- check is on the increase.
+create temporary table cpu_before on commit drop as
+select coalesce((select m.cpu_ms from private.indexing_cpu_months as m
+                 where m.month = date_trunc('month', now() at time zone 'utc')::date), 0) as cpu_ms;
+
 select tests.authenticate_as_service();
 select public.ingest_record_cpu((select id from ids where name = 'reindex_job'), 1500);
 select public.ingest_record_cpu((select id from ids where name = 'reindex_job'), 0);
@@ -271,7 +277,7 @@ select is(
   'CPU time is added to the job''s run'
 );
 select is(
-  (select m.cpu_ms from private.indexing_cpu_months as m
+  (select m.cpu_ms - (select b.cpu_ms from cpu_before as b) from private.indexing_cpu_months as m
    where m.month = date_trunc('month', now() at time zone 'utc')::date),
   1500::bigint,
   'and to this month''s total'
