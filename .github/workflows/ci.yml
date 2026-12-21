@@ -46,6 +46,9 @@ jobs:
       - name: The Supabase secret key never appears in the web app
         run: node scripts/check-web-secrets.mjs
 
+      - name: Tests for the check scripts
+        run: node --test scripts/*.test.mjs
+
       - name: No secrets in the git history (gitleaks)
         run: |
           docker run --rm -v "$PWD:/repo" --entrypoint sh ghcr.io/gitleaks/gitleaks:v8.30.1 \
@@ -73,6 +76,8 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+      - name: Dependency licences follow the rule in CLAUDE.md
+        run: pnpm check:licences
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
@@ -222,6 +227,14 @@ jobs:
 
       - name: Unit tests (coverage must stay at 85% or more)
         run: uv run --frozen pytest --cov
+
+      # Every installed package, dev tools included. 3.15 has fewer packages
+      # (no ONNX Runtime build yet), so 3.14 covers them all.
+      - name: Dependency licences follow the rule in CLAUDE.md (pip-licenses)
+        if: matrix.python == '3.14'
+        run: |
+          uvx pip-licenses==6.0.2 --python "$PWD/.venv/bin/python" --format=json --output-file "$RUNNER_TEMP/python-licences.json"
+          node ../../scripts/check-licences.mjs python "$RUNNER_TEMP/python-licences.json"
 
       - name: Known vulnerabilities in dependencies (pip-audit)
         if: matrix.python == '3.14'
