@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "document_chunks": {
                   Row: {
-                    "content": string,"document_id": string,"embedding": unknown,"fts": unknown,"heading": string,"id": number,"ordinal": number,"page_end": number | null,"page_start": number | null,"run_id": string,"token_count": number,"workspace_id": string
+                    "content": string,"document_id": string,"embedding": unknown,"fts": unknown,"fts_exact": unknown,"heading": string,"id": number,"ordinal": number,"page_end": number | null,"page_start": number | null,"run_id": string,"token_count": number,"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "content": string,"document_id": string,"embedding"?: unknown,"fts"?: never,"heading"?: string,"id"?: never,"ordinal": number,"page_end"?: number | null,"page_start"?: number | null,"run_id": string,"token_count": number,"workspace_id": string
+                    "content": string,"document_id": string,"embedding"?: unknown,"fts"?: never,"fts_exact"?: never,"heading"?: string,"id"?: never,"ordinal": number,"page_end"?: number | null,"page_start"?: number | null,"run_id": string,"token_count": number,"workspace_id": string
                   }
                   Update: {
-                    "content"?: string,"document_id"?: string,"embedding"?: unknown,"fts"?: never,"heading"?: string,"id"?: never,"ordinal"?: number,"page_end"?: number | null,"page_start"?: number | null,"run_id"?: string,"token_count"?: number,"workspace_id"?: string
+                    "content"?: string,"document_id"?: string,"embedding"?: unknown,"fts"?: never,"fts_exact"?: never,"heading"?: string,"id"?: never,"ordinal"?: number,"page_end"?: number | null,"page_start"?: number | null,"run_id"?: string,"token_count"?: number,"workspace_id"?: string
                   }
                   Relationships: [
                     {

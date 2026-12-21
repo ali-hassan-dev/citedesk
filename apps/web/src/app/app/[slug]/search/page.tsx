@@ -30,8 +30,9 @@ async function Search({ params }: { params: Promise<{ slug: string }> }) {
           Search your documents
         </h2>
         <p className="text-sm text-zinc-600">
-          This is how your bot will find its sources. Each search looks for sections that mean the same as your question
-          and for sections that share its words, then merges the two lists.
+          This is how your bot will find its sources. Each search looks for sections that mean the same as your question.
+          Codes, order numbers and &quot;quoted phrases&quot; in your question also lift the sections that contain them
+          exactly.
         </p>
         <SearchForm workspaceId={workspace.id} />
       </section>

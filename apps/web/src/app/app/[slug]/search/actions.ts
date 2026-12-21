@@ -8,8 +8,9 @@ import { firstError, searchSchema } from "@/lib/validation";
 
 // Search, for every member of the workspace. It works the way the bot will
 // find its sources in Stage 4: the question is turned into an embedding by
-// our own ingest service, then one database function runs a meaning search
-// and a keyword search and merges the two lists.
+// our own ingest service, then one database function runs a meaning search,
+// matches any codes or numbers in the question exactly, and merges the two
+// lists. Without an embedding it matches the question's words instead.
 
 export type SearchState =
   | { status: "idle" }

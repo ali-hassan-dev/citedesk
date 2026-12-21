@@ -1,11 +1,19 @@
--- Stage 3: hybrid search over a workspace's sections.
+-- Stage 3: search over a workspace's sections.
 --
 -- search_chunks() runs two searches and merges them:
 --   * meaning: the nearest embeddings, by cosine distance (pgvector, HNSW);
---   * keywords: Postgres full-text search, where a section matching more of
---     the question's words ranks higher.
+--   * exact terms: only the codes, part and order numbers and quoted phrases
+--     in the question (AX-3, LW-204918, "Trail Points"), matched exactly.
 -- Each search returns its top 40 candidates. Reciprocal rank fusion (RRF)
--- merges the two lists: a section near the top of either list rises.
+-- merges the two lists, with the exact-term list at half weight. A question
+-- with no exact terms is ranked by meaning alone.
+--
+-- Why not match the question's ordinary words too: the retrieval eval
+-- (services/ingest/evals) found that everyday words such as "order" or
+-- "return" pulled up wrong sections, because Postgres ranking can't tell rare
+-- words from common ones. See docs/decisions/0005-chunking-and-search.md.
+-- Ordinary words are still searched when the model can't be reached, so
+-- search keeps working without it.
 --
 -- The chat (Stage 4) and the MCP server (Stage 9) both call this function.
 -- It runs with the caller's rights ("security invoker"), so RLS decides
@@ -55,8 +63,54 @@ grant execute on function private.note_search(uuid) to authenticated;
 -- 2. The search itself
 -- ---------------------------------------------------------------------------
 
--- Every knob, for the retrieval eval to compare settings. The app calls
--- public.search_chunks(), which uses the defaults chosen by that eval.
+-- Codes, part numbers, order numbers and quoted phrases are matched with the
+-- 'simple' configuration: no stemming and no stop words, so "AX-3" and
+-- "LW-204918" stay whole.
+alter table public.document_chunks
+  add column fts_exact tsvector generated always as (
+    to_tsvector('simple'::regconfig, heading || ' ' || content)
+  ) stored;
+
+create index document_chunks_fts_exact_idx on public.document_chunks using gin (fts_exact);
+
+-- The exact terms in a question, as one 'simple' query that matches any of
+-- them: quoted phrases, words with both a digit and a letter (AX-3, UL1,
+-- LW-204918), numbers of 4 digits or more (204918) and codes in capitals
+-- (RMA, XL). Short plain numbers such as 2 or 30 don't count: they appear in
+-- almost every section. Capitals don't count when the whole question is in
+-- capitals. Null when the question has no exact terms.
+create function private.exact_terms_query(p_text text)
+returns tsquery
+language sql
+immutable
+set search_path = ''
+as $$
+  select string_agg('(' || t.q::text || ')', ' | ')::tsquery
+  from (
+    select phraseto_tsquery('simple'::regconfig, m[1]) as q
+    from regexp_matches(coalesce(p_text, ''), '"([^"]+)"', 'g') as m
+    union all
+    select plainto_tsquery('simple'::regconfig, w.word)
+    from (
+      select btrim(piece, '.,;:!?()[]{}''"') as word
+      from regexp_split_to_table(regexp_replace(coalesce(p_text, ''), '"[^"]*"', ' ', 'g'), '\s+') as piece
+    ) as w
+    where (w.word ~ '[0-9]' and (w.word ~ '[A-Za-z]' or w.word ~ '[0-9]{4,}'))
+      or (w.word ~ '^[A-Z][A-Z0-9-]*[A-Z0-9]$' and p_text ~ '[a-z]')
+  ) as t
+  where numnode(t.q) > 0;
+$$;
+
+revoke all on function private.exact_terms_query(text) from public, anon;
+grant execute on function private.exact_terms_query(text) to authenticated, service_role;
+
+-- Every knob, for the retrieval eval to compare settings. The defaults are
+-- the settings the eval chose, and public.search_chunks() uses them.
+--
+-- p_keywords picks the keyword search: 'words' (any of the question's words,
+-- stemmed), 'all_words' (every word) or 'exact' (only its exact terms, see
+-- private.exact_terms_query). p_keyword_weight scales the keyword list's
+-- share of the merged score.
 --
 -- With HNSW, Postgres filters rows after the index scan, and the scan stops
 -- after hnsw.ef_search rows. A small workspace next to a big one could then
@@ -68,9 +122,10 @@ create function private.search_chunks_core(
   p_query_text text,
   p_k integer,
   p_embedding_model text,
-  p_candidates integer default 40,
+  p_keywords text default 'exact',
+  p_keyword_weight double precision default 0.5,
   p_rrf_k integer default 60,
-  p_match_all_words boolean default false
+  p_candidates integer default 40
 )
 returns table (
   chunk_id bigint,
@@ -92,15 +147,22 @@ set hnsw.ef_search = 100
 set hnsw.iterative_scan = strict_order
 as $$
   with
-  query as (
+  -- The question's words, any of them. plainto_tsquery joins words with AND
+  -- ("&"); a whole question almost never contains every word, so join them
+  -- with OR ("|") and let the ranking favour sections that match more.
+  words as (
     select case
       when p_query_text is null or btrim(p_query_text) = '' then null
-      when p_match_all_words then plainto_tsquery('english'::regconfig, p_query_text)
-      -- plainto_tsquery joins the words with AND ("&"). A whole question
-      -- almost never matches every word, so join them with OR ("|") and let
-      -- the ranking favour sections that match more of them.
       else replace(plainto_tsquery('english'::regconfig, p_query_text)::text, ' & ', ' | ')::tsquery
     end as tsq
+  ),
+  keyword_query as (
+    select case p_keywords
+      when 'words' then w.tsq
+      when 'all_words' then plainto_tsquery('english'::regconfig, p_query_text)
+      when 'exact' then private.exact_terms_query(p_query_text)
+    end as tsq
+    from words as w
   ),
   -- The live run of each document, from the current model only.
   live_runs as (
@@ -129,18 +191,28 @@ as $$
       -- order, but always between 0 and 1, like the meaning score.
       select c.id, ts_rank_cd(c.fts, q.tsq, 32) as krank
       from public.document_chunks as c
-      cross join query as q
-      where q.tsq is not null
+      cross join keyword_query as q
+      where p_keywords <> 'exact'
+        and q.tsq is not null
         and c.workspace_id = p_workspace_id
         and c.run_id = any ((select r.ids from live_runs as r)::uuid[])
         and c.fts @@ q.tsq
-      order by krank desc, c.id
+      union all
+      select c.id, ts_rank_cd(c.fts_exact, q.tsq, 32) as krank
+      from public.document_chunks as c
+      cross join keyword_query as q
+      where p_keywords = 'exact'
+        and q.tsq is not null
+        and c.workspace_id = p_workspace_id
+        and c.run_id = any ((select r.ids from live_runs as r)::uuid[])
+        and c.fts_exact @@ q.tsq
+      order by krank desc, id
       limit p_candidates
     ) as k
   ),
   fused as (
     select coalesce(m.id, k.id) as id,
-      coalesce(1.0 / (p_rrf_k + m.rank), 0) + coalesce(1.0 / (p_rrf_k + k.rank), 0) as rrf,
+      coalesce(1.0 / (p_rrf_k + m.rank), 0) + p_keyword_weight * coalesce(1.0 / (p_rrf_k + k.rank), 0) as rrf,
       1 - m.distance as similarity,
       k.krank
     from meaning as m
@@ -171,18 +243,21 @@ as $$
   from fused as f
   join public.document_chunks as c on c.id = f.id
   join public.documents as d on d.id = c.document_id
-  cross join query as q
+  cross join words as q
   order by f.rrf desc, c.id
   limit p_k;
 $$;
 
-revoke all on function private.search_chunks_core(uuid, extensions.halfvec, text, integer, text, integer, integer, boolean)
-  from public, anon;
-grant execute on function private.search_chunks_core(uuid, extensions.halfvec, text, integer, text, integer, integer, boolean)
-  to authenticated, service_role;
+revoke all on function private.search_chunks_core(
+  uuid, extensions.halfvec, text, integer, text, text, double precision, integer, integer
+) from public, anon;
+grant execute on function private.search_chunks_core(
+  uuid, extensions.halfvec, text, integer, text, text, double precision, integer, integer
+) to authenticated, service_role;
 
--- The search the app uses. Give the question's embedding, its text, or both:
--- with only one, that search alone decides the order.
+-- The search the app uses. Give the question's embedding and its text.
+-- Without an embedding (the model couldn't be reached), it falls back to
+-- matching the question's words, the best it can do without meaning.
 create function public.search_chunks(
   p_workspace_id uuid,
   p_query_embedding extensions.halfvec(384),
@@ -226,15 +301,22 @@ begin
     perform private.note_search(p_workspace_id);
   end if;
 
-  return query
-  select * from private.search_chunks_core(
-    p_workspace_id, p_query_embedding, p_query_text, p_k, private.current_embedding_model()
-  );
+  if p_query_embedding is null then
+    return query
+    select * from private.search_chunks_core(
+      p_workspace_id, null, p_query_text, p_k, private.current_embedding_model(), p_keywords => 'words'
+    );
+  else
+    return query
+    select * from private.search_chunks_core(
+      p_workspace_id, p_query_embedding, p_query_text, p_k, private.current_embedding_model()
+    );
+  end if;
 end;
 $$;
 
 comment on function public.search_chunks(uuid, extensions.halfvec, text, integer) is
-  'Hybrid search (meaning plus keywords, merged with RRF) over one workspace''s sections.';
+  'Search over one workspace''s sections: meaning plus exact terms, merged with RRF. Words only without an embedding.';
 
 revoke all on function public.search_chunks(uuid, extensions.halfvec, text, integer) from public, anon;
 grant execute on function public.search_chunks(uuid, extensions.halfvec, text, integer) to authenticated, service_role;
