@@ -187,7 +187,7 @@ the lock simply runs out and the sweep picks the job up again.
 ### A separate Python service
 
 Stage 3 will read PDFs and prepare their text for search. Python has the best
-free tools for that, under licences we allow (MIT, BSD or Apache 2.0).
+free tools for that, under licences we allow (see the licence rule in CLAUDE.md).
 Starting the service now, with only the file checks, means the pipeline is
 already built and tested when that heavier work arrives.
 
