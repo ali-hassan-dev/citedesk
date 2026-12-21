@@ -116,6 +116,61 @@ jobs:
           git diff --exit-code -- apps/web/src/lib/supabase/database.types.ts \
             || (echo "database.types.ts is out of date. Run 'pnpm db:types' and commit the result." && exit 1)
 
+  # How often search finds the section that answers a question: 50 labelled
+  # questions over a demo help centre. Fails when hit@5 or MRR drops more than
+  # 2 points below services/ingest/evals/baseline.json. See evals/README.md.
+  retrieval:
+    name: retrieval
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.14"
+          enable-cache: true
+          cache-dependency-glob: services/ingest/uv.lock
+
+      - name: Install the locked dependencies
+        working-directory: services/ingest
+        run: uv sync --frozen
+
+      # Same cache as the python job: both precisions, checked against their SHA-256.
+      - name: Cache the embedding model
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: services/ingest/models
+          key: model-${{ hashFiles('services/ingest/ingest/model_files.py', 'services/ingest/uv.lock') }}
+
+      - name: Get the embedding model
+        working-directory: services/ingest
+        run: uv run --frozen python -m ingest.model_files --precision both
+
+      - name: Start Postgres and apply the migrations
+        run: |
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+          pnpm exec supabase db start
+
+      - name: Retrieval eval
+        working-directory: services/ingest
+        run: uv run --frozen python -m evals.run --check --results "$RUNNER_TEMP/retrieval.md"
+
+      - name: Show the results on the run's summary page
+        if: always()
+        run: cat "$RUNNER_TEMP/retrieval.md" >> "$GITHUB_STEP_SUMMARY" || true
+
   python:
     name: python (${{ matrix.python }})
     runs-on: ubuntu-latest
