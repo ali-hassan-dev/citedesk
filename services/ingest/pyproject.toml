@@ -26,6 +26,14 @@ build-backend = "uv_build"
 module-name = "ingest"
 module-root = ""
 
+[tool.uv]
+# tokenizers depends on huggingface-hub only to download tokenizers by name.
+# We load ours from a local file, so huggingface-hub is left out: the marker
+# below is never true. That keeps six packages (huggingface-hub, tqdm, hf-xet,
+# fsspec, filelock, pyyaml) out of the deployed bundle. The tests load the real
+# tokenizer, so they fail if tokenizers ever needs it.
+override-dependencies = ["huggingface-hub ; sys_platform == 'never'"]
+
 [dependency-groups]
 dev = [
     "httpx2>=2.18.1",
