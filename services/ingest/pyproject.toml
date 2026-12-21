@@ -30,6 +30,7 @@ module-root = ""
 dev = [
     "httpx2>=2.18.1",
     "mypy>=2.4.1",
+    "pg8000>=1.31.8",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.7",
@@ -59,11 +60,11 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "BLE", "C4", "PT", "RET", "SIM", "
 [tool.mypy]
 strict = true
 python_version = "3.14"
-files = ["ingest", "tests"]
+files = ["ingest", "tests", "evals"]
 
-# ONNX Runtime ships no type information.
+# ONNX Runtime and pg8000 ship no type information.
 [[tool.mypy.overrides]]
-module = ["onnxruntime", "onnxruntime.*"]
+module = ["onnxruntime", "onnxruntime.*", "pg8000", "pg8000.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
