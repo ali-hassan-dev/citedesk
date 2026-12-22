@@ -28,6 +28,7 @@ dev:
 test:
     pnpm check:dashes
     pnpm check:secrets
+    pnpm check:uv
     pnpm lint
     pnpm typecheck
     pnpm test
