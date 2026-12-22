@@ -56,6 +56,8 @@ updates:
       python-minor-and-patch:
         update-types: [minor, patch]
 
+  # A new uv image also needs the new version in ci.yml, in the same pull
+  # request. `pnpm check:uv` fails until both match.
   - package-ecosystem: docker
     directory: /services/ingest
     schedule:

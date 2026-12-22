@@ -16,6 +16,7 @@
     "test:e2e": "pnpm --filter @citedesk/web test:e2e",
     "check:dashes": "node scripts/check-dashes.mjs",
     "check:secrets": "node scripts/check-web-secrets.mjs",
+    "check:uv": "node scripts/check-uv-version.mjs",
     "check:licences": "node scripts/check-licences.mjs javascript",
     "db:types": "supabase gen types typescript --local --schema public > apps/web/src/lib/supabase/database.types.ts"
   },
