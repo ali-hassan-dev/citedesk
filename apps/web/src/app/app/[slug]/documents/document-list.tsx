@@ -199,7 +199,8 @@ function DocumentItem({ row, workspaceId, canManage }: { row: DocumentRow; works
   const progress = row.status === "processing" ? describeProgress(row.progressDone, row.progressTotal) : null;
   return (
     <li data-testid="document-row" className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
-      <div className="min-w-0 flex-1 space-y-1">
+      {/* On a phone the text takes the full width and the buttons go below it. */}
+      <div className="min-w-0 flex-1 basis-full space-y-1 sm:basis-0">
         <p className="truncate font-medium" title={row.name}>
           {row.name}
         </p>

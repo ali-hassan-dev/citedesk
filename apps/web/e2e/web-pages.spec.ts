@@ -100,10 +100,13 @@ test("private addresses and mistakes are refused with a reason", async ({ page }
   // The address cloud servers use for their own secrets.
   await address.fill("http://169.254.169.254/latest/meta-data/");
   await page.getByRole("button", { name: "Import page" }).click();
+  // Typing the next address while this one is being sent doesn't lose it.
+  await address.fill("https://example.com/next");
   const row = documentRow(page, "169.254.169.254/latest/meta-data");
   await expect(row.getByTestId("document-status")).toHaveText("Failed", { timeout: 30_000 });
   await expect(row.getByTestId("document-error")).toHaveText(
     "This address can't be imported. Use a public web page on a standard port (80 or 443).",
   );
   await expect(row.getByRole("button", { name: /^Retry/ })).toBeVisible();
+  await expect(address).toHaveValue("https://example.com/next");
 });

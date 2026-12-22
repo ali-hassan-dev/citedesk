@@ -13,8 +13,9 @@ export function WebPageImporter({ workspaceId }: { workspaceId: string }) {
   const [address, setAddress] = useState("");
   const [state, formAction] = useActionState(async (previous: ActionState, formData: FormData) => {
     const result = await importWebPage(previous, formData);
-    // After a mistake the address stays, so it can be corrected.
-    if (result.status === "success") setAddress("");
+    // After a mistake the address stays, so it can be corrected. So does the
+    // next address, if someone started typing it while this one was sent.
+    if (result.status === "success") setAddress((current) => (current === formData.get("url") ? "" : current));
     return result;
   }, IDLE);
 

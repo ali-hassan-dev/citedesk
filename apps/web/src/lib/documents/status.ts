@@ -59,10 +59,10 @@ const ERROR_MESSAGES: Record<ErrorCode, string> = {
   section_limit: "The search index has no room for this document. Delete a document to make room, then upload it again.",
   page_address: "This address can't be imported. Use a public web page on a standard port (80 or 443).",
   page_unreachable: "We couldn't load this page. Check that the address opens in your browser, then try again.",
-  page_not_found: "The site says there is no page at this address. Check it for typing mistakes.",
+  page_not_found: "The site says there is no page at this address. It may have moved, or the address has a typing mistake.",
   page_refused: "The site didn't let us read this page. It may need a sign-in, or block automated visits.",
   page_redirects: "This address redirects more than 3 times. Import the address you end up on instead.",
-  page_too_large: "This page is too big to import. The limit is 2 MB.",
+  page_too_large: "This page is too big or too complex to import. The limit is 2 MB.",
   page_not_html: "This address isn't a web page. If it's a PDF or text file, download it and upload it here.",
   page_no_text:
     "We found no text on this page. Some sites only show it once their scripts run. Save the page as a PDF and upload that instead.",
