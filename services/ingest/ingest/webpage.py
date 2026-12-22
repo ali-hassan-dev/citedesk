@@ -8,8 +8,8 @@ out, so search finds the answer and not the site's navigation.
 The page is untrusted, and selectolax's parser can be made very slow: one tag
 with 100,000 different attributes kept it busy for over 80 seconds. So the
 HTML is rebuilt first, as plain tags with only the three attributes we use and
-a limit on nesting. Whatever the page looked like, the parser sees something
-simple. That matters because the free plan's CPU time is shared by everyone.
+limits on nesting and on the number of tags. Whatever the page looked like,
+the parser sees something simple. That matters because the free plan's CPU time is shared by everyone.
 """
 
 from __future__ import annotations
@@ -33,6 +33,15 @@ MAX_TITLE_CHARACTERS = 80
 # Tags nested deeper than this are dropped and their text is kept. Browsers
 # stop at about the same depth; the help pages we tried go down to 41.
 MAX_DEPTH = 512
+# Opening tags, closing tags and pieces of text. The help pages we tried have
+# up to 4,000 tags; a page over this limit is refused.
+MAX_PIECES = 200_000
+# A longer "heading" is body text in big letters, so it is read as text.
+MAX_HEADING_CHARACTERS = 200
+# Enough of a <title> to recognise the page's name in it.
+MAX_TITLE_READ = 300
+# How many <main> or <article> tags we compare to find the page's main part.
+MAX_MAIN_CANDIDATES = 50
 # A <main> or <article> with less text than this is probably an empty shell.
 MIN_MAIN_CHARACTERS = 200
 # A sidebar inside the article is kept when it reads like a note, and left
@@ -166,8 +175,14 @@ class WebPage:
     def sha256(self) -> str:
         """A fingerprint of the text people read. The HTML itself changes on
         every visit (timestamps, one-time tokens) even when the text doesn't."""
-        text = "\n".join("\t".join((*p.headings, p.text)) for p in self.paragraphs)
-        return hashlib.sha256(text.encode()).hexdigest()
+        digest = hashlib.sha256()
+        headings: tuple[str, ...] = ()
+        for paragraph in self.paragraphs:
+            if paragraph.headings != headings:
+                headings = paragraph.headings
+                digest.update(("\n#" + "\t".join(headings)).encode())
+            digest.update(("\n" + paragraph.text).encode())
+        return digest.hexdigest()
 
 
 def read_page(html: str, url: str) -> WebPage:
@@ -207,8 +222,15 @@ class _Rebuilder(HTMLParser):
         self._open: Counter[str] = Counter()
         self._depth = 0
         self._in_raw_text = False
+        self._pieces = 0
+
+    def _count(self) -> None:
+        self._pieces += 1
+        if self._pieces > MAX_PIECES:
+            raise FileProblem("page_too_large")
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self._count()
         self._in_raw_text = tag in _RAW_TEXT
         if tag in _DROPPED or self._in_raw_text:
             return
@@ -222,6 +244,7 @@ class _Rebuilder(HTMLParser):
         self.parts.append(f"<{tag}{''.join(f' {name}="{escape(value)}"' for name, value in kept.items())}>")
 
     def handle_endtag(self, tag: str) -> None:
+        self._count()
         self._in_raw_text = False
         # A closing tag without an opening one is dropped.
         if self._open[tag] > 0:
@@ -231,6 +254,7 @@ class _Rebuilder(HTMLParser):
             self.parts.append(f"</{tag}>")
 
     def handle_data(self, data: str) -> None:
+        self._count()
         if not self._in_raw_text:
             self.parts.append(escape(data.replace("\0", ""), quote=False))
 
@@ -244,9 +268,9 @@ def _title(tree: LexborHTMLParser, url: str) -> str:
     """The page's own title, tidied and at most 80 characters. Without one,
     the host and path of its address."""
     node = tree.css_first("head title") or tree.css_first("title")
-    title = _one_line(node.text()) if node is not None else ""
+    title = _one_line(node.text())[:MAX_TITLE_READ] if node is not None else ""
     heading = tree.css_first("h1")
-    name = _one_line(heading.text()).strip(_PERMALINK_SIGNS + " ") if heading is not None else ""
+    name = _one_line(heading.text()).strip(_PERMALINK_SIGNS + " ")[:MAX_TITLE_READ] if heading is not None else ""
     # "Returns - Acme Help" and "Acme Help | Returns" both become "Returns"
     # when the page's main heading says that is its name.
     if name and (
@@ -287,10 +311,10 @@ def _one_line(text: str) -> str:
 
 def _main_part(tree: LexborHTMLParser) -> LexborNode | None:
     """The page's <main>, or its only <article>. None means: read the whole body."""
-    mains = [node for node in tree.css("main, [role=main]") if _length(node) >= MIN_MAIN_CHARACTERS]
+    mains = [n for n in tree.css("main, [role=main]")[:MAX_MAIN_CANDIDATES] if _length(n) >= MIN_MAIN_CHARACTERS]
     if mains:
         return max(mains, key=_length)
-    articles = [node for node in tree.css("article") if _length(node) >= MIN_MAIN_CHARACTERS]
+    articles = [n for n in tree.css("article")[:MAX_MAIN_CANDIDATES] if _length(n) >= MIN_MAIN_CHARACTERS]
     return articles[0] if len(articles) == 1 else None
 
 
@@ -315,7 +339,7 @@ def _paragraphs(root: LexborNode, *, whole_page: bool) -> Iterator[Paragraph]:
         text = text.strip() if pre_depth else " ".join(text.split())
         if not text:
             return
-        if heading_level is not None:
+        if heading_level is not None and len(text) <= MAX_HEADING_CHARACTERS:
             title = text.strip(_PERMALINK_SIGNS + " ")
             if title:
                 headings[:] = [(level, name) for level, name in headings if level < heading_level]

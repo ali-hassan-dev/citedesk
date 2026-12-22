@@ -180,6 +180,7 @@ BLOCKED_URLS = [
     "https://",
     "",
     # Ports other than 80 and 443, and login details in the address.
+    "http://example.com:0/",
     "http://example.com:22/",
     "https://example.com:8443/",
     "http://example.com:5432/",

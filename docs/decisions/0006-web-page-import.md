@@ -52,8 +52,9 @@ selectolax (MIT licence) parses the HTML. We take the page's main part
 footers, forms and scripts. Headings become section headings, as in Markdown.
 
 Before that, the HTML is rebuilt with Python's own `html.parser`: plain tags,
-three attributes, and at most 512 levels of nesting (the help pages we tried
-go down to 41). Without this step, a page well under 2 MB kept the parser
+three attributes, at most 512 levels of nesting (the help pages we tried go
+down to 41) and at most 200,000 tags and pieces of text (they have up to
+4,000 tags). Without this step, a page well under 2 MB kept the parser
 busy for over a minute.
 
 The page's title becomes the document's name, without the site's name when

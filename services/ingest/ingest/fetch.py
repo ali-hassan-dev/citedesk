@@ -167,7 +167,7 @@ def _request(url: httpx.URL, rules: _Rules) -> str | httpx.URL:
 def _checked_addresses(url: httpx.URL, rules: _Rules) -> list[str]:
     if url.scheme not in ALLOWED_PORTS or not url.host or url.userinfo or len(str(url)) > MAX_URL_CHARACTERS:
         raise FileProblem("page_address")
-    port = url.port or ALLOWED_PORTS[url.scheme]
+    port = ALLOWED_PORTS[url.scheme] if url.port is None else url.port
     is_dev_page = rules.dev_origin is not None and _origin(url) == rules.dev_origin
     if port not in ALLOWED_PORTS.values() and not is_dev_page:
         raise FileProblem("page_address")

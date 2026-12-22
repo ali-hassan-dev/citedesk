@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from ingest.files import FileProblem
-from ingest.webpage import MAX_TITLE_CHARACTERS, WebPage, address_title, read_page, rebuild
+from ingest.webpage import MAX_PIECES, MAX_TITLE_CHARACTERS, WebPage, address_title, read_page, rebuild
 
 URL = "https://example.com/help/returns"
 FILLER = "Unworn items can be returned within 30 days of delivery for a full refund. " * 4
@@ -148,6 +148,35 @@ HOSTILE = {
 def test_a_page_built_to_be_slow_is_cut_down_before_parsing(html: str, piece: str, limit: int) -> None:
     assert rebuild(html).count(piece) == limit
     assert "Returns are free." in " ".join(texts(read(html + "<p>Returns are free.</p>")))
+
+
+@pytest.mark.parametrize("piece", ["<p>", "</p>", "<p>x", "<", "<tr><td>x"])
+def test_a_page_with_far_too_many_tags_is_refused(piece: str) -> None:
+    with pytest.raises(FileProblem, match="page_too_large"):
+        read(piece * (MAX_PIECES + 1))
+
+
+def test_a_giant_title_and_heading_do_not_slow_the_reader_down() -> None:
+    html = "<title>" + "|a" * 400_000 + "</title><h1>" + "a|" * 300_000 + "b</h1><p>Text.</p>"
+    page = read_page(html, "https://example.com/")
+    assert len(page.title) == MAX_TITLE_CHARACTERS
+    assert page.paragraphs[-1].headings == ()
+
+
+def test_a_very_long_heading_is_read_as_text() -> None:
+    long = "All returns need a receipt. " * 10
+    page = read(f"<h1>Returns</h1><h2>{long}</h2><p>Text.</p>")
+    assert [(p.headings, p.text) for p in page.paragraphs] == [(("Returns",), long.strip()), (("Returns",), "Text.")]
+
+
+def test_the_fingerprint_covers_headings_and_text() -> None:
+    pages = [
+        "<h1>A</h1><p>x</p><p>y</p>",
+        "<h1>B</h1><p>x</p><p>y</p>",
+        "<h1>A</h1><p>x</p><h1>B</h1><p>y</p>",
+        "<p>x y</p>",
+    ]
+    assert len({read(html).sha256 for html in pages}) == len(pages)
 
 
 def test_rebuilding_keeps_the_text_and_only_the_attributes_we_use() -> None:
