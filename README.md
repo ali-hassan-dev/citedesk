@@ -3,7 +3,7 @@
 CiteDesk answers your customers' questions on your own website, using only your help docs.\
 Every answer shows where it came from, it says "I'm not sure" instead of guessing, and it passes the chat to a person when it should.
 
-> **Work in progress: Stage 3 of 10 is under way.** Search is in; importing a web page by its URL comes next.
+> **Work in progress: Stage 3 of 10 is under way.** Search and web page import are in; the checks on the live site come next.
 > This repo is built in public, one stage at a time. Each stage lands through a pull request, and only when CI is green.
 
 **Runs entirely on free plans: $0 a month.** Each service, its free limits and how the demo stays inside them are in [docs/running-costs.md](docs/running-costs.md).
@@ -78,6 +78,8 @@ Embeddings run inside our own service: no third-party AI sees customer documents
 flowchart LR
     subgraph Indexing
         F[PDF, Markdown or text] --> R[Read and clean the text]
+        W[Web page, by its address] --> SF[Fetch it safely: public addresses only]
+        SF --> R
         R --> S[Split by headings, paragraphs and sentences, up to 450 tokens]
         S --> E[Embed each section with bge-small int8, in our service]
         E --> DB[(Postgres: halfvec with an HNSW index, and full-text search)]
@@ -108,6 +110,12 @@ Each document then shows how many sections it has and how long indexing took:
 
 ![The Documents page with 19 help articles, each Ready with its section count and indexing time, and a meter of 126 of 2,000 search sections](docs/screenshots/stage-3-documents.jpg)
 
+### Importing a web page
+
+Owners and admins can also add a page from their website by its address. Its title becomes the document's name, and menus and footers are left out. Re-index fetches the page again; if that fails, the bot keeps using the last good version and the list says why.
+
+Someone could type an address that only our server can reach, so the ingest service refuses everything that isn't on the public internet, connects to exactly the address it checked, and checks every redirect again. The rules, and the attacks they stop, are in [decision 0006](docs/decisions/0006-web-page-import.md).
+
 ## Retrieval quality
 
 Measured by the [retrieval eval](services/ingest/evals/README.md) on the help centre of a made-up outdoor shop: 19 documents, 126 sections. Each cell is **hit@5 / MRR**: hit@5 is how often the section that answers the question is in the top 5, and MRR is 1 when it comes first, 0.5 when second, and so on.
@@ -126,6 +134,7 @@ The held-out paraphrases are the weak spot: 4 of 10 miss the top 5. On a laptop 
 - [0003: Run everything on free plans, with no credit card](docs/decisions/0003-running-on-free-plans.md)
 - [0004: Run a small open embedding model inside our own service](docs/decisions/0004-embedding-model.md)
 - [0005: Split documents by structure, search by meaning plus exact terms](docs/decisions/0005-chunking-and-search.md)
+- [0006: Import one web page at a time, and never trust its address](docs/decisions/0006-web-page-import.md)
 
 ## Run it locally
 
