@@ -10,6 +10,7 @@ import { type DocumentUsage, getDocumentUsage, listDocuments } from "@/lib/docum
 import { getWorkspaceBySlug } from "@/lib/workspaces";
 import { DocumentList } from "./document-list";
 import { DocumentUploader } from "./document-uploader";
+import { WebPageImporter } from "./web-page-importer";
 
 export const metadata: Metadata = { title: "Documents" };
 
@@ -40,10 +41,11 @@ async function Documents({ params }: { params: Promise<{ slug: string }> }) {
             Add documents
           </h2>
           <p className="text-sm text-zinc-600">
-            Your bot answers from these files. Each one is checked, split into sections and indexed for search, then
-            marked Ready.
+            Your bot answers from these files and web pages. Each one is checked, split into sections and indexed for
+            search, then marked Ready.
           </p>
           <DocumentUploader workspaceId={workspace.id} />
+          <WebPageImporter workspaceId={workspace.id} />
         </section>
       ) : (
         <p className="text-sm text-zinc-600">Owners and admins add and remove documents. You can see what is here.</p>
@@ -102,7 +104,7 @@ function UsageMeters({ usage }: { usage: DocumentUsage }) {
         );
       })}
       <p className="text-xs text-zinc-500 sm:col-span-3">
-        Up to {usage.maxUploadsPerHour} uploads per person per hour.
+        Up to {usage.maxUploadsPerHour} uploads and page imports per person per hour.
       </p>
     </dl>
   );
