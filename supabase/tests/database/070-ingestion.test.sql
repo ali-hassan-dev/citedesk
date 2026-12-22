@@ -1,6 +1,8 @@
--- The ingest service's side: claiming jobs with leases, completing and
+-- The ingest service's side: claiming jobs with leases, finishing and
 -- failing them, retries with back-off, duplicates, housekeeping, the storage
 -- cleanup outbox, the Cron safety net and the SQL request signer.
+-- Finishing a job means indexing it (see 080-sections for the details);
+-- tests.finish_claim() runs those steps the way the service does.
 
 begin;
 select plan(43);
@@ -71,15 +73,18 @@ select is(
 );
 
 select is(
-  public.ingest_complete_job((select job_id from claims where name = 'first'), gen_random_uuid(), repeat('a', 64), 1000),
+  public.ingest_begin_indexing(
+    (select job_id from claims where name = 'first'), gen_random_uuid(), repeat('a', 64), 1000,
+    private.current_embedding_model(), 1, null
+  ) ->> 'outcome',
   'stale',
-  'completing with the wrong lease does nothing'
+  'indexing with the wrong lease does nothing'
 );
 
 select is(
-  public.ingest_complete_job((select job_id from claims where name = 'first'), (select lease_id from claims where name = 'first'), repeat('a', 64), 1000),
+  tests.finish_claim((select job_id from claims where name = 'first'), (select lease_id from claims where name = 'first'), repeat('a', 64)),
   'ready',
-  'completing with the right lease marks the document ready'
+  'indexing with the right lease marks the document ready'
 );
 
 select is(
@@ -109,7 +114,7 @@ insert into claims
 select 'dup', c.job_id, c.lease_id, c.attempt from public.ingest_claim_job((select id from ids where name = 'job_dup')) as c;
 
 select is(
-  public.ingest_complete_job((select job_id from claims where name = 'dup'), (select lease_id from claims where name = 'dup'), repeat('a', 64), 1000),
+  tests.finish_claim((select job_id from claims where name = 'dup'), (select lease_id from claims where name = 'dup'), repeat('a', 64)),
   'duplicate',
   'the same file twice in one workspace is reported as a duplicate'
 );
@@ -130,7 +135,7 @@ insert into claims
 select 'other_ws', c.job_id, c.lease_id, c.attempt from public.ingest_claim_job((select id from ids where name = 'job_other_ws')) as c;
 
 select is(
-  public.ingest_complete_job((select job_id from claims where name = 'other_ws'), (select lease_id from claims where name = 'other_ws'), repeat('a', 64), 1000),
+  tests.finish_claim((select job_id from claims where name = 'other_ws'), (select lease_id from claims where name = 'other_ws'), repeat('a', 64)),
   'ready',
   'the same file in a different workspace is not a duplicate'
 );
@@ -257,15 +262,15 @@ where c.job_id = (select id from ids where name = 'job_slow');
 select is((select attempt from claims where name = 'slow_2'), 2, 'an expired lease is claimed again by the sweep');
 
 select is(
-  public.ingest_complete_job((select job_id from claims where name = 'slow_1'), (select lease_id from claims where name = 'slow_1'), repeat('b', 64), 1000),
+  tests.finish_claim((select job_id from claims where name = 'slow_1'), (select lease_id from claims where name = 'slow_1'), repeat('b', 64)),
   'stale',
-  'the cut-off attempt can no longer complete the job'
+  'the cut-off attempt can no longer finish the job'
 );
 
 select is(
-  public.ingest_complete_job((select job_id from claims where name = 'slow_2'), (select lease_id from claims where name = 'slow_2'), repeat('b', 64), 1000),
+  tests.finish_claim((select job_id from claims where name = 'slow_2'), (select lease_id from claims where name = 'slow_2'), repeat('b', 64)),
   'ready',
-  'the newer attempt completes it'
+  'the newer attempt finishes it'
 );
 
 -- ---------------------------------------------------------------------------
@@ -284,7 +289,7 @@ where j.document_id = d.id and j.id = (select id from ids where name = 'job_gone
 select tests.authenticate_as_service();
 
 select is(
-  public.ingest_complete_job((select job_id from claims where name = 'gone'), (select lease_id from claims where name = 'gone'), repeat('c', 64), 1000),
+  tests.finish_claim((select job_id from claims where name = 'gone'), (select lease_id from claims where name = 'gone'), repeat('c', 64)),
   'stale',
   'a document deleted during processing is treated as finished'
 );
