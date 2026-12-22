@@ -5,8 +5,10 @@ import hashlib
 import pytest
 
 from ingest.embeddings import Embedder
+from ingest.files import FileProblem
 from ingest.log import get_logger
 from ingest.supabase import SupabaseClient
+from ingest.webpage import read_page
 from ingest.worker import (
     JOB_BUDGET_SECONDS,
     MAX_FILE_BYTES,
@@ -44,6 +46,10 @@ def long_text(sections: int) -> bytes:
     words = " ".join(["gear"] * 50)
     return "\n\n".join(f"# Part {n}\n\n{words}." for n in range(sections)).encode()
 
+
+PAGE_URL = "https://example.com/help/returns"
+PAGE = """<html><head><title>Returns - Acme Help</title></head><body><nav>Home</nav>
+<h1>Returns</h1><p>Unworn items can be returned within 30 days.</p></body></html>"""
 
 # ---------------------------------------------------------------------------
 # A whole document in one request
@@ -283,6 +289,92 @@ def test_huge_page_drawings_are_skipped(fake: FakeSupabase, client: SupabaseClie
     assert run(client, claim_for(fake, pdf, "pdf")) == "ready"
     [section] = fake.sections.values()
     assert section["content"] == "Kept page text."
+
+
+# ---------------------------------------------------------------------------
+# Web pages
+# ---------------------------------------------------------------------------
+
+
+def page_claim(fake: FakeSupabase, url: str | None = PAGE_URL) -> Claim:
+    fake.source_url = url
+    return claim_for(fake, None, "html")
+
+
+def test_a_web_page_is_fetched_read_and_made_ready(fake: FakeSupabase, client: SupabaseClient) -> None:
+    claim = page_claim(fake)
+    fetched: list[str] = []
+
+    def pages(url: str) -> str:
+        fetched.append(url)
+        return PAGE
+
+    assert run(client, claim, pages=pages) == "ready"
+    assert fetched == [PAGE_URL]
+    assert fake.rpc_calls("ingest_source_url") == [claim.lease()]
+    [begun] = fake.rpc_calls("ingest_begin_indexing")
+    assert begun == {
+        **claim.lease(),
+        "p_content_sha256": read_page(PAGE, PAGE_URL).sha256,
+        "p_size_bytes": None,
+        "p_embedding_model": FAKE_MODEL,
+        "p_section_count": 1,
+        "p_page_count": None,
+        "p_document_name": "Returns",
+    }
+    [section] = fake.sections.values()
+    assert section["heading"] == "Returns"
+    assert section["content"] == "Unworn items can be returned within 30 days."
+
+
+def test_a_continued_web_page_is_not_fetched_again(fake: FakeSupabase, client: SupabaseClient) -> None:
+    claim = page_claim(fake)
+    fake.sections = {0: {"ordinal": 0, "heading": "", "content": "Text."}}
+    fake.answer(
+        "ingest_indexing_state",
+        [{"run_id": RUN_ID, "section_count": 1, "sections_saved": 1, "sections_embedded": 0}],
+    )
+
+    def pages(_url: str) -> str:
+        raise AssertionError("The page was already read.")
+
+    assert run(client, claim, pages=pages) == "ready"
+
+
+def test_a_page_that_cannot_be_fetched_fails_at_once_with_the_reason(
+    fake: FakeSupabase, client: SupabaseClient
+) -> None:
+    def pages(_url: str) -> str:
+        raise FileProblem("page_not_found")
+
+    assert run(client, page_claim(fake), pages=pages) == "failed"
+    [failed] = fake.rpc_calls("ingest_fail_job")
+    assert (failed["p_error_code"], failed["p_permanent"]) == ("page_not_found", True)
+    assert fake.rpc_calls("ingest_begin_indexing") == []
+
+
+def test_a_page_without_text_fails_with_its_own_reason(fake: FakeSupabase, client: SupabaseClient) -> None:
+    assert run(client, page_claim(fake), pages=lambda _url: "<script>app()</script>") == "failed"
+    assert fake.rpc_calls("ingest_fail_job")[0]["p_error_code"] == "page_no_text"
+
+
+def test_a_page_deleted_before_the_fetch_is_left_alone(fake: FakeSupabase, client: SupabaseClient) -> None:
+    assert run(client, page_claim(fake, None), pages=lambda _url: PAGE) == "stale"
+    assert fake.rpc_calls("ingest_fail_job") == []
+
+
+def test_private_addresses_are_refused_without_any_setting(fake: FakeSupabase, client: SupabaseClient) -> None:
+    # No fetcher given, so this is the real one with its real rules.
+    assert run(client, page_claim(fake, "http://169.254.169.254/latest/meta-data/")) == "failed"
+    assert fake.rpc_calls("ingest_fail_job")[0]["p_error_code"] == "page_address"
+
+
+def test_the_address_of_a_page_is_never_logged(
+    fake: FakeSupabase, client: SupabaseClient, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run(client, page_claim(fake, "http://10.0.0.1/?token=private-link"))
+    captured = capsys.readouterr()
+    assert "private-link" not in captured.out + captured.err
 
 
 # ---------------------------------------------------------------------------

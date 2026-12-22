@@ -15,7 +15,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from functools import cache
+from functools import cache, partial
 from typing import Any
 from uuid import UUID
 
@@ -27,10 +27,11 @@ from starlette.concurrency import run_in_threadpool
 
 from ingest.config import ConfigError, Settings, environment_name
 from ingest.embeddings import get_embedder
+from ingest.fetch import fetch_page
 from ingest.log import get_logger
 from ingest.signing import InvalidSignature, verify
 from ingest.supabase import SupabaseClient, SupabaseError
-from ingest.worker import EmbedderFactory, claim_job, process_claim, run_sweep
+from ingest.worker import EmbedderFactory, PageFetcher, claim_job, process_claim, run_sweep
 
 MAX_BODY_BYTES = 1024
 # 500 characters, each up to 12 bytes once escaped in JSON (an emoji is two
@@ -75,6 +76,9 @@ def create_app(
     def get_settings() -> Settings:
         return settings or Settings.from_env()
 
+    def pages() -> PageFetcher:
+        return partial(fetch_page, dev_origin=get_settings().dev_page_origin)
+
     @contextmanager
     def supabase() -> Iterator[SupabaseClient]:
         current = get_settings()
@@ -118,7 +122,7 @@ def create_app(
                 claim = claim_job(client, str(job.job_id))
                 if claim is None:
                     return "nothing_to_do"
-                return process_claim(client, claim, log, embedder=embedder, clock=clock)
+                return process_claim(client, claim, log, embedder=embedder, pages=pages(), clock=clock)
 
         try:
             return {"outcome": await run_in_threadpool(work)}
@@ -134,7 +138,9 @@ def create_app(
 
         def work() -> dict[str, object]:
             with supabase() as client:
-                return run_sweep(client, log, get_settings().sweep_budget_seconds, clock, embedder=embedder)
+                return run_sweep(
+                    client, log, get_settings().sweep_budget_seconds, clock, embedder=embedder, pages=pages()
+                )
 
         return await run_in_threadpool(work)
 

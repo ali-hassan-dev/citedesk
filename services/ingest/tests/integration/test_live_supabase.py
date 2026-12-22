@@ -20,6 +20,7 @@ from fastapi.testclient import TestClient
 
 from ingest.config import Settings
 from ingest.embeddings import get_embedder
+from ingest.files import FileProblem
 from ingest.log import get_logger
 from ingest.main import create_app
 from ingest.supabase import SupabaseClient
@@ -338,6 +339,63 @@ def test_reindexing_switches_over_and_removes_the_old_sections(
     assert {row["run_id"] for row in sections_of(admin, document_id)} == {new_run}
     runs = admin.get("/rest/v1/indexing_runs", params={"document_id": f"eq.{document_id}", "select": "id"}).json()
     assert runs == [{"id": new_run}]
+
+
+def queued_page(admin: httpx.Client, workspace_id: str, url: str) -> tuple[str, str]:
+    """Create a queued web page. Returns (document_id, job_id)."""
+    row = {"name": "example.com", "extension": "html", "content_type": "text/html", "status": "queued"}
+    document = insert(admin, "documents", {**row, "workspace_id": workspace_id, "source_url": url})
+    job = insert(admin, "ingestion_jobs", {"workspace_id": workspace_id, "document_id": document["id"]})
+    return document["id"], job["id"]
+
+
+def test_a_web_page_is_indexed_refreshed_and_kept_when_a_refresh_fails(
+    admin: httpx.Client, service: SupabaseClient, workspace: str
+) -> None:
+    url = "https://example.com/help/returns"
+    document_id, job_id = queued_page(admin, workspace, url)
+    fetched: list[str] = []
+
+    def attempt(job: str, page: str | FileProblem) -> str:
+        def pages(address: str) -> str:
+            fetched.append(address)
+            if isinstance(page, FileProblem):
+                raise page
+            return page
+
+        claim = claim_job(service, job)
+        assert claim is not None
+        return process_claim(service, claim, LOG, pages=pages)
+
+    def refresh() -> str:
+        queued = admin.patch("/rest/v1/documents", params={"id": f"eq.{document_id}"}, json={"status": "queued"})
+        assert queued.status_code == 204, queued.text
+        job: str = insert(admin, "ingestion_jobs", {"workspace_id": workspace, "document_id": document_id})["id"]
+        return job
+
+    def state() -> tuple[Any, ...]:
+        document = select_one(admin, "documents", document_id)
+        texts = [row["content"] for row in sections_of(admin, document_id)]
+        return document["status"], document["name"], document["refresh_error_code"], texts
+
+    first = "<title>Returns</title><h1>Returns</h1><p>Send items back within 30 days.</p>"
+    assert attempt(job_id, first) == "ready"
+    assert state() == ("ready", "Returns", None, ["Send items back within 30 days."])
+
+    assert attempt(refresh(), FileProblem("page_unreachable")) == "failed"
+    assert state() == ("ready", "Returns", "page_unreachable", ["Send items back within 30 days."])
+
+    second = "<title>Refunds</title><h1>Refunds</h1><p>Send items back within 60 days.</p>"
+    assert attempt(refresh(), second) == "ready"
+    assert state() == ("ready", "Refunds", None, ["Send items back within 60 days."])
+    assert fetched == [url] * 3
+
+
+def test_a_page_on_a_private_address_is_refused(admin: httpx.Client, api: TestClient, workspace: str) -> None:
+    document_id, job_id = queued_page(admin, workspace, "http://127.0.0.1/")
+    assert post_signed(api, "/v1/jobs", {"job_id": job_id}) == {"outcome": "failed"}
+    document = select_one(admin, "documents", document_id)
+    assert (document["status"], document["error_code"]) == ("failed", "page_address")
 
 
 def test_search_finds_a_section_by_meaning_and_by_keyword(admin: httpx.Client, api: TestClient, workspace: str) -> None:
