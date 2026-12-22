@@ -39,7 +39,7 @@ export function DocumentUploader({ workspaceId }: { workspaceId: string }) {
 
     const finished = await finishUpload({ workspaceId, documentId: started.documentId });
     if (!finished.ok) return { key, ok: false, text: `${file.name}: ${finished.message}` };
-    return { key, ok: true, text: `Added ${file.name}. Checking it now.` };
+    return { key, ok: true, text: `Added ${file.name}. Indexing it now.` };
   }
 
   async function handleFiles(list: FileList | null) {

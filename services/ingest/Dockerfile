@@ -18,6 +18,11 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY ingest ./ingest
 RUN uv sync --frozen --no-dev --no-editable
 
+# The embedding model: downloaded at the pinned commit, made into int8 and
+# checked against its pinned SHA-256. Never stored in git.
+ENV INGEST_MODEL_DIR=/app/models
+RUN /app/.venv/bin/python -m ingest.model_files
+
 # Stage 2: a small runtime image with only the virtual environment.
 FROM python:3.14-slim-trixie@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e
 
@@ -25,7 +30,9 @@ RUN groupadd --system --gid 10001 ingest \
     && useradd --system --uid 10001 --gid ingest --no-create-home --shell /usr/sbin/nologin ingest
 
 COPY --from=build --chown=ingest:ingest /app/.venv /app/.venv
+COPY --from=build --chown=ingest:ingest /app/models /app/models
 ENV PATH="/app/.venv/bin:$PATH" \
+    INGEST_MODEL_DIR=/app/models \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 

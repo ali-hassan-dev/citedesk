@@ -8,7 +8,7 @@ import { requireMembership } from "@/lib/auth/require-membership";
 import { contentTypeFor, extensionOf } from "@/lib/documents/files";
 import { ringDoorbell } from "@/lib/ingest/doorbell";
 import { failureFrom, isFriendlyDatabaseError } from "@/lib/server-actions";
-import { documentActionSchema, firstError, startUploadSchema } from "@/lib/validation";
+import { documentActionSchema, firstError, importPageSchema, startUploadSchema } from "@/lib/validation";
 
 // How an upload works:
 //   1. startUpload: the database checks the role and every limit and creates
@@ -91,6 +91,32 @@ export async function finishUpload(input: { workspaceId: string; documentId: str
   }
 }
 
+/**
+ * Adds a web page by its address. This server never contacts that address:
+ * the ingest service does, after its own checks, so a page we can't read
+ * shows up in the list as Failed with the reason.
+ */
+export async function importWebPage(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = importPageSchema.safeParse({ workspaceId: formData.get("workspaceId"), url: formData.get("url") });
+  if (!parsed.success) return failure(firstError(parsed.error));
+  const { workspaceId, url } = parsed.data;
+
+  try {
+    const { supabase } = await requireMembership(workspaceId, MANAGER_ROLES);
+    const { data: imported, error } = await supabase
+      .rpc("import_web_page", { p_workspace_id: workspaceId, p_url: url })
+      .single();
+    if (isFriendlyDatabaseError(error)) return failure(error.message);
+    if (error) throw error;
+
+    after(() => ringDoorbell(imported.job_id));
+    refresh();
+    return success("Page added. Fetching it now.");
+  } catch (error) {
+    return failureFrom(error, "importWebPage");
+  }
+}
+
 export async function retryDocument(_previous: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = documentActionSchema.safeParse({
     workspaceId: formData.get("workspaceId"),
@@ -110,6 +136,31 @@ export async function retryDocument(_previous: ActionState, formData: FormData):
     return success("Trying again.");
   } catch (error) {
     return failureFrom(error, "retryDocument");
+  }
+}
+
+export async function reindexDocument(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = documentActionSchema.safeParse({
+    workspaceId: formData.get("workspaceId"),
+    documentId: formData.get("documentId"),
+  });
+  if (!parsed.success) return failure(firstError(parsed.error));
+  const { workspaceId, documentId } = parsed.data;
+
+  try {
+    const { supabase } = await requireMembership(workspaceId, MANAGER_ROLES);
+    // The database checks the role, the hourly upload limit and this month's
+    // indexing budget. The current sections stay searchable until the new
+    // ones are ready, then are swapped out in one step.
+    const { data: jobId, error } = await supabase.rpc("reindex_document", { p_document_id: documentId });
+    if (isFriendlyDatabaseError(error)) return failure(error.message);
+    if (error) throw error;
+
+    after(() => ringDoorbell(jobId));
+    refresh();
+    return success("Indexing again.");
+  } catch (error) {
+    return failureFrom(error, "reindexDocument");
   }
 }
 

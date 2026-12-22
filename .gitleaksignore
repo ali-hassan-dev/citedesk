@@ -1,7 +1,7 @@
 # Reviewed gitleaks findings that are not secrets. Each line ignores one
 # finding at one place in history; anything else still fails CI.
 #
-# All nine are made-up Standard Webhooks signing secrets used only by tests.
+# All ten are made-up Standard Webhooks signing secrets used only by tests.
 # Each is base64 of plain text that says so ("unit test signing secret
 # only...", "citedesk test vector one........"), and none is used anywhere
 # real. They are hardcoded so the web app, the service and the database are
@@ -15,3 +15,4 @@
 a699f1ca131b52234f1f0c9206a001bb62089d22:supabase/tests/database/070-ingestion.test.sql:generic-api-key:395
 a699f1ca131b52234f1f0c9206a001bb62089d22:supabase/tests/database/070-ingestion.test.sql:generic-api-key:403
 a699f1ca131b52234f1f0c9206a001bb62089d22:supabase/tests/database/070-ingestion.test.sql:generic-api-key:411
+a9cf277183dca0748a72a3c9065281d39d708b18:apps/web/src/lib/ingest/embed.test.ts:generic-api-key:4

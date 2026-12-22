@@ -59,7 +59,8 @@ class SupabaseClient:
         if not name.startswith("ingest_"):
             raise ValueError("The service may only call ingest_* functions.")
         response = self._send("POST", f"/rest/v1/rpc/{name}", json=dict(params or {}))
-        return response.json()
+        # A function that returns nothing (void) answers 204 with no body.
+        return response.json() if response.content else None
 
     def download(self, path: str, max_bytes: int) -> Download:
         """Read a file into memory, hashing it on the way.

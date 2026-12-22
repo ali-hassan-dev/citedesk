@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emailSchema, firstError, inviteSchema, workspaceNameSchema } from "./validation";
+import { emailSchema, firstError, importPageSchema, inviteSchema, workspaceNameSchema } from "./validation";
 
 const WORKSPACE_ID = "aaaaaaaa-0000-4000-8000-0000000000aa";
 
@@ -23,6 +23,25 @@ describe("workspaceNameSchema", () => {
   it("rejects blank and very long names", () => {
     expect(workspaceNameSchema.safeParse("   ").success).toBe(false);
     expect(workspaceNameSchema.safeParse("x".repeat(81)).success).toBe(false);
+  });
+});
+
+describe("importPageSchema", () => {
+  it("returns the cleaned address", () => {
+    const parsed = importPageSchema.parse({ workspaceId: WORKSPACE_ID, url: " example.com/help#returns " });
+    expect(parsed.url).toBe("https://example.com/help");
+  });
+
+  it("explains what is wrong with an address", () => {
+    for (const [url, reason] of [
+      ["", "Enter the address of a web page."],
+      [null, "Enter the address of a web page."],
+      ["file:///etc/passwd", "Only web pages can be imported: http:// or https://."],
+    ] as const) {
+      const result = importPageSchema.safeParse({ workspaceId: WORKSPACE_ID, url });
+      expect(result.success).toBe(false);
+      if (!result.success) expect(firstError(result.error)).toBe(reason);
+    }
   });
 });
 

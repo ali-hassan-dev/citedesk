@@ -13,6 +13,7 @@ setup:
     pnpm --filter @citedesk/web exec playwright install chromium
     uv python install 3.14
     uv sync --directory services/ingest
+    uv run --directory services/ingest python -m ingest.model_files
     pnpm exec supabase start
     node scripts/write-env-local.mjs
     node scripts/write-local-vault.mjs
@@ -27,6 +28,7 @@ dev:
 test:
     pnpm check:dashes
     pnpm check:secrets
+    pnpm check:uv
     pnpm lint
     pnpm typecheck
     pnpm test
@@ -50,9 +52,11 @@ test-integration:
 test-db:
     pnpm exec supabase test db
 
-# Answer-quality evals (they arrive in Stage 3)
+# Measure search quality on the demo help centre and update evals/results/stage-3.md
+# (needs the local database: `just dev` or `pnpm exec supabase start`)
 eval:
-    @echo "The eval suite arrives in Stage 3."
+    uv run --directory services/ingest python -m ingest.model_files --precision both
+    uv run --directory services/ingest python -m evals.run --check --results evals/results/stage-3.md
 
 # Rebuild the local database from the migrations and load the seed data
 seed:

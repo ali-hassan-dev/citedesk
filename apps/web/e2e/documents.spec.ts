@@ -23,7 +23,7 @@ test("an upload reaches Ready live, without reloading the page", async ({ page }
 
   await uploadThroughButton(page, [files.pdf("Shipping guide.pdf"), files.markdown("Returns policy.md")]);
 
-  await expect(page.getByText("Added Shipping guide.pdf. Checking it now.")).toBeVisible();
+  await expect(page.getByText("Added Shipping guide.pdf. Indexing it now.")).toBeVisible();
   for (const name of ["Shipping guide.pdf", "Returns policy.md"]) {
     await expect(documentRow(page, name).getByTestId("document-status")).toHaveText("Ready", { timeout: 30_000 });
   }
@@ -167,7 +167,7 @@ test("an agent can see documents but has no upload, retry or delete buttons", as
   await openDocuments(agent, slug);
   await expect(documentRow(agent, "Sizing chart.pdf").getByTestId("document-status")).toHaveText("Ready");
   await expect(agent.getByRole("button", { name: /Add documents/ })).toHaveCount(0);
-  await expect(agent.getByRole("button", { name: /Delete|Retry/ })).toHaveCount(0);
+  await expect(agent.getByRole("button", { name: /Delete|Retry|Re-index/ })).toHaveCount(0);
   await expect(agent.getByText("Owners and admins add and remove documents.")).toBeVisible();
 
   await owner.close();

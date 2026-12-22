@@ -5,9 +5,14 @@ packages:
 # The Supabase CLI needs its script to set up the CLI binary.
 allowBuilds:
   supabase: true
-  sharp: false
   unrs-resolver: false
 
 # pnpm installs a package version only once it has been public for at least
 # 1440 minutes (1 day), so a bad release is usually caught and pulled first.
 minimumReleaseAge: 1440
+
+# Next.js lists sharp as an optional dependency for image optimization. We
+# don't use next/image, Vercel optimizes images itself, and sharp bundles
+# libvips under LGPL-3.0, which our licence rule doesn't allow. "-" removes it.
+overrides:
+  "next>sharp:optional": "-"

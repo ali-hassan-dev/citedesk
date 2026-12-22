@@ -1,0 +1,23 @@
+[
+  {"id": "hold-para-01", "type": "paraphrase", "question": "I wore my new hiking footwear on a muddy walk last weekend and they rub. Can I still get my money back?", "expect": ["Boots and shoes must only have been tried on indoors"]},
+  {"id": "hold-para-02", "type": "paraphrase", "question": "Someone gave me a jacket as a present but it's too small. Can I swap it without them finding out?", "expect": ["the person who bought the gift is not told"]},
+  {"id": "hold-para-03", "type": "paraphrase", "question": "I was out when the van came and my parcel needed someone to sign for it. Where does it go, and how long will it wait there?", "expect": ["it goes to your nearest Parcelway depot"]},
+  {"id": "hold-para-04", "type": "paraphrase", "question": "One thing in my basket won't be available for a few weeks. Do you take the money for all of it today?", "expect": ["we only charge for that part when it ships"]},
+  {"id": "hold-para-05", "type": "paraphrase", "question": "Can I get a copy of all the information you have stored about me, and how quickly?", "expect": ["we email you a file within 72 hours"]},
+  {"id": "hold-para-06", "type": "paraphrase", "question": "How early can I reserve a hire tent for a camping trip in August?", "expect": ["Book online up to 60 days ahead"]},
+  {"id": "hold-para-07", "type": "paraphrase", "question": "The fastener on my tent door has gone stiff and keeps catching. Is there anything I can put on it so it runs smoothly?", "expect": ["rub a little candle wax along the teeth"]},
+  {"id": "hold-para-08", "type": "paraphrase", "question": "I picked up a second-hand hire tent in your end-of-summer clearance. How long is it guaranteed for?", "expect": ["covered for 6 months from the date you buy it"]},
+  {"id": "hold-para-09", "type": "paraphrase", "question": "I mostly camp somewhere it rains all the time. Is a feather-filled bag a poor choice?", "expect": ["Down loses most of its warmth when it gets wet"]},
+  {"id": "hold-para-10", "type": "paraphrase", "question": "Do I earn anything for writing up my thoughts on gear I've bought from you?", "expect": ["50 points for each product review you write"]},
+
+  {"id": "hold-exact-01", "type": "exact", "question": "My order LW-317562 has been held up in Canadian customs for almost three weeks now. What can you do?", "expect": ["stuck in customs for more than 10 business days"]},
+  {"id": "hold-exact-02", "type": "exact", "question": "Order LW-528841 came this morning and the box was crushed, with a bent pole inside. What should I do?", "expect": ["contact us within 7 days of delivery"]},
+  {"id": "hold-exact-03", "type": "exact", "question": "My repair RP-40981 was finished back in the spring and I never picked it up. Do you still have it?", "expect": ["We hold finished repairs for 90 days"]},
+  {"id": "hold-exact-04", "type": "exact", "question": "I need part RB2-PL-03. What is it, and how much does it cost?", "expect": ["one section of the Ridgeback 2 main pole"]},
+  {"id": "hold-exact-05", "type": "exact", "question": "My snapped pole has HF3-PL-01 written on it. Can I buy just that pole?", "expect": ["a complete crossing pole for the Hollowfell 3"]},
+  {"id": "hold-exact-06", "type": "exact", "question": "How many pegs come in UL1-PG-08, and are they the ones my tent came with?", "expect": ["a set of eight titanium pegs for the Cirrus UL1"]},
+  {"id": "hold-exact-07", "type": "exact", "question": "What do I get in the LT-RK-01 kit?", "expect": ["with self-adhesive patches, a mesh patch and a pole splint"]},
+  {"id": "hold-exact-08", "type": "exact", "question": "Will AX3-SL-01 fit my Emberline AX-5?", "expect": ["a pack of two rubber seals for the Emberline AX-3"]},
+  {"id": "hold-exact-09", "type": "exact", "question": "What is MF2-JT-02 for?", "expect": ["the kerosene jet for the Emberline MF-2"]},
+  {"id": "hold-exact-10", "type": "exact", "question": "Can my AX-5 run on the same small screw-on gas canisters as the AX-3?", "expect": ["It runs on large propane bottles", "Propane bottles fit the AX-5 Basecamp"]}
+]

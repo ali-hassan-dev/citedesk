@@ -8,6 +8,7 @@ export function WorkspaceNav({ slug }: { slug: string }) {
   const links = [
     { href: `/app/${slug}`, label: "Overview" },
     { href: `/app/${slug}/documents`, label: "Documents" },
+    { href: `/app/${slug}/search`, label: "Search" },
     { href: `/app/${slug}/settings/members`, label: "Members" },
   ];
 

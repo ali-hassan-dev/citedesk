@@ -46,3 +46,13 @@ def test_docs_only_show_in_development(value: str | None, expected: str, monkeyp
     else:
         monkeypatch.setenv("INGEST_ENV", value)
     assert environment_name() == expected
+
+
+def test_the_test_page_origin_is_refused_outside_development() -> None:
+    origin = {"INGEST_DEV_PAGE_ORIGIN": "http://127.0.0.1:4010"}
+    assert Settings.from_env(BASE).dev_page_origin is None
+    settings = Settings.from_env({**BASE, **origin, "INGEST_ENV": "development"})
+    assert settings.dev_page_origin == "http://127.0.0.1:4010"
+    for environment in ({}, {"INGEST_ENV": "production"}, {"INGEST_ENV": "preview"}):
+        with pytest.raises(ConfigError, match="only be set in development"):
+            Settings.from_env({**BASE, **origin, **environment})

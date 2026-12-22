@@ -15,6 +15,12 @@ just test    # every test suite
 Both commands work in PowerShell. `just dev` runs the web app and the ingest
 service side by side, with each line of output labelled.
 
+`just setup` also downloads the embedding model (BAAI/bge-small-en-v1.5, MIT
+licence) into `services/ingest/models/`, checks it against pinned SHA-256
+hashes and makes the int8 copy the service runs (about 33 MB). The model is
+never committed. `just eval` measures search quality on a demo help centre;
+see [services/ingest/evals/README.md](../services/ingest/evals/README.md).
+
 Local Cron calls the ingest service at `http://host.docker.internal:8001`
 every minute when something is due. If Docker can't reach your computer that
 way, uploads still work through the doorbell; only the safety net is idle.
@@ -126,6 +132,12 @@ change), and restart Supabase.
 5. Leave Deployment Protection at its default: previews need a Vercel login,
    production is public. Only signed requests get past `/v1/...`.
 
+The build downloads and checks the embedding model and makes its int8 copy
+(`[tool.vercel.scripts]` in `services/ingest/pyproject.toml`); nothing to
+set. To see how big the deployed function is, add the environment variable
+`VERCEL_ANALYZE_BUILD_OUTPUT` = `1` to a Preview deployment and read the
+build log.
+
 The 60 second limit is in `services/ingest/vercel.json`. Both projects skip
 a build when none of their files changed since their last successful
 deployment: the service watches `services/ingest`, the web app everything
@@ -195,7 +207,10 @@ without any activity in it. A push or a merged pull request resets that.
 ### 9. Required checks on `main`
 
 In Settings, Branches, the rule for `main` requires: `hygiene`, `web`,
-`db`, `python (3.14)`, `python (3.15)` and `e2e`.
+`db`, `python (3.14)`, `python (3.15)`, `retrieval` and `e2e`.
+
+`retrieval` runs the search eval and fails when quality drops more than 2
+points below `services/ingest/evals/baseline.json`.
 
 ## Restoring a backup
 
