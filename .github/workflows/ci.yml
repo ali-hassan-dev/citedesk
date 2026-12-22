@@ -46,6 +46,9 @@ jobs:
       - name: The Supabase secret key never appears in the web app
         run: node scripts/check-web-secrets.mjs
 
+      - name: Tests for the check scripts
+        run: node --test scripts/*.test.mjs
+
       - name: No secrets in the git history (gitleaks)
         run: |
           docker run --rm -v "$PWD:/repo" --entrypoint sh ghcr.io/gitleaks/gitleaks:v8.30.1 \
@@ -73,6 +76,8 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+      - name: Dependency licences follow the rule in CLAUDE.md
+        run: pnpm check:licences
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
@@ -116,6 +121,61 @@ jobs:
           git diff --exit-code -- apps/web/src/lib/supabase/database.types.ts \
             || (echo "database.types.ts is out of date. Run 'pnpm db:types' and commit the result." && exit 1)
 
+  # How often search finds the section that answers a question: 50 labelled
+  # questions over a demo help centre. Fails when hit@5 or MRR drops more than
+  # 2 points below services/ingest/evals/baseline.json. See evals/README.md.
+  retrieval:
+    name: retrieval
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.14"
+          enable-cache: true
+          cache-dependency-glob: services/ingest/uv.lock
+
+      - name: Install the locked dependencies
+        working-directory: services/ingest
+        run: uv sync --frozen
+
+      # Same cache as the python job: both precisions, checked against their SHA-256.
+      - name: Cache the embedding model
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: services/ingest/models
+          key: model-${{ hashFiles('services/ingest/ingest/model_files.py', 'services/ingest/uv.lock') }}
+
+      - name: Get the embedding model
+        working-directory: services/ingest
+        run: uv run --frozen python -m ingest.model_files --precision both
+
+      - name: Start Postgres and apply the migrations
+        run: |
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+          pnpm exec supabase db start
+
+      - name: Retrieval eval
+        working-directory: services/ingest
+        run: uv run --frozen python -m evals.run --check --results "$RUNNER_TEMP/retrieval.md"
+
+      - name: Show the results on the run's summary page
+        if: always()
+        run: cat "$RUNNER_TEMP/retrieval.md" >> "$GITHUB_STEP_SUMMARY" || true
+
   python:
     name: python (${{ matrix.python }})
     runs-on: ubuntu-latest
@@ -150,8 +210,31 @@ jobs:
       - name: Type check (mypy, strict)
         run: uv run --frozen mypy
 
+      # The embedding model, both precisions for the parity tests (about 170 MB).
+      # Cached, but every run still checks each file against its pinned SHA-256,
+      # and a new lock file makes the int8 copy again and checks that too.
+      # ONNX Runtime has no 3.15 build yet, so 3.15 skips the model tests.
+      - name: Cache the embedding model
+        if: matrix.python == '3.14'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: services/ingest/models
+          key: model-${{ hashFiles('services/ingest/ingest/model_files.py', 'services/ingest/uv.lock') }}
+
+      - name: Get the embedding model
+        if: matrix.python == '3.14'
+        run: uv run --frozen python -m ingest.model_files --precision both
+
       - name: Unit tests (coverage must stay at 85% or more)
         run: uv run --frozen pytest --cov
+
+      # Every installed package, dev tools included. 3.15 has fewer packages
+      # (no ONNX Runtime build yet), so 3.14 covers them all.
+      - name: Dependency licences follow the rule in CLAUDE.md (pip-licenses)
+        if: matrix.python == '3.14'
+        run: |
+          uvx pip-licenses==6.0.2 --python "$PWD/.venv/bin/python" --format=json --output-file "$RUNNER_TEMP/python-licences.json"
+          node ../../scripts/check-licences.mjs python "$RUNNER_TEMP/python-licences.json"
 
       - name: Known vulnerabilities in dependencies (pip-audit)
         if: matrix.python == '3.14'
@@ -203,6 +286,15 @@ jobs:
       - name: Install the ingest service
         run: uv sync --frozen --directory services/ingest
 
+      - name: Cache the embedding model
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: services/ingest/models
+          key: model-int8-${{ hashFiles('services/ingest/ingest/model_files.py', 'services/ingest/uv.lock') }}
+
+      - name: Get the embedding model
+        run: uv run --frozen --directory services/ingest python -m ingest.model_files
+
       - name: Start local Supabase (database, auth, API and test inbox)
         run: |
           # Linux picks the source port of outgoing connections from 32768 to 60999,
@@ -214,8 +306,9 @@ jobs:
       - name: Write .env.local and services/ingest/.env with local values
         run: node scripts/write-env-local.mjs
 
-      # Claims, leases, concurrent claims, the sweep and file cleanup, against
-      # the real local database and Storage.
+      # Claims, leases, concurrent claims, indexing in batches, re-indexing,
+      # search, the sweep and file cleanup, against the real local database,
+      # Storage and embedding model.
       - name: Ingest service integration tests
         run: uv run --frozen --directory services/ingest --env-file .env pytest -m integration
 

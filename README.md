@@ -3,7 +3,7 @@
 CiteDesk answers your customers' questions on your own website, using only your help docs.\
 Every answer shows where it came from, it says "I'm not sure" instead of guessing, and it passes the chat to a person when it should.
 
-> **Work in progress: Stage 2 of 10 is done.**
+> **Work in progress: Stage 3 of 10 is under way.** Search is in; importing a web page by its URL comes next.
 > This repo is built in public, one stage at a time. Each stage lands through a pull request, and only when CI is green.
 
 **Runs entirely on free plans: $0 a month.** Each service, its free limits and how the demo stays inside them are in [docs/running-costs.md](docs/running-costs.md).
@@ -14,7 +14,7 @@ Every answer shows where it came from, it says "I'm not sure" instead of guessin
 |---|---|---|
 | 1 | Repo, tooling, CI, local Supabase, workspaces, login, invites, row-level security and isolation tests | Done |
 | 2 | Document upload, ingestion jobs, the Python service skeleton and its signed trigger | Done |
-| 3 | Text extraction, chunking, embeddings, hybrid search and retrieval tests | Planned |
+| 3 | Text extraction, chunking, embeddings, hybrid search and retrieval tests | In progress |
 | 4 | Streaming chat with citations, the refusal threshold and the Playground | Planned |
 | 5 | Embeddable widget, public keys, domain allowlist, rate limits and the demo store | Planned |
 | 6 | Human handoff inbox, answer feedback and the unanswered questions page | Planned |
@@ -68,11 +68,64 @@ Agents see the same documents, without the upload or delete buttons:
 
 ![The Documents page for an agent: the list without upload or delete buttons](docs/screenshots/stage-2-agent-view.jpg)
 
+## How retrieval works
+
+Once a file is checked, the ingest service reads it, splits it into sections and turns each section into an embedding. Search then finds the sections that answer a question. The bot in Stage 4 will answer from those sections and cite them.
+
+Embeddings run inside our own service: no third-party AI sees customer documents.
+
+```mermaid
+flowchart LR
+    subgraph Indexing
+        F[PDF, Markdown or text] --> R[Read and clean the text]
+        R --> S[Split by headings, paragraphs and sentences, up to 450 tokens]
+        S --> E[Embed each section with bge-small int8, in our service]
+        E --> DB[(Postgres: halfvec with an HNSW index, and full-text search)]
+    end
+    subgraph Search
+        Q[Question] --> QE[Embed the question]
+        QE --> M[Meaning: the 40 closest sections]
+        Q --> X[Exact terms: codes, order and part numbers, quoted phrases]
+        M --> RRF[Merge with reciprocal rank fusion, exact terms at half weight]
+        X --> RRF
+        RRF --> T[Top 5, with highlighted snippets and scores]
+    end
+    DB --> M
+    DB --> X
+```
+
+Long documents are indexed in batches, and a new index replaces the old one in a single step, so search never sees a half-built document. If the model can't be reached, search falls back to matching the question's words, and the page says so. Why it works this way: [decision 0004](docs/decisions/0004-embedding-model.md) (the model) and [decision 0005](docs/decisions/0005-chunking-and-search.md) (splitting and search).
+
+The Search page shows what the bot will see: the top 5 sections, with matched words highlighted and each score labelled. Here a part number lifts the section that lists it:
+
+![The Search page: a question with part number RB2-PL-03, and the top 5 sections with highlighted words and their meaning, keyword and combined scores](docs/screenshots/stage-3-search.jpg)
+
+A long document shows its progress live while it is indexed (slowed down a little, so each step can be read):
+
+![A 126-section handbook going from Uploading to Indexing, 16 of 126 sections and up, to Ready, indexed in 7.4 s](docs/screenshots/stage-3-indexing.gif)
+
+Each document then shows how many sections it has and how long indexing took:
+
+![The Documents page with 19 help articles, each Ready with its section count and indexing time, and a meter of 126 of 2,000 search sections](docs/screenshots/stage-3-documents.jpg)
+
+## Retrieval quality
+
+Measured by the [retrieval eval](services/ingest/evals/README.md) on the help centre of a made-up outdoor shop: 19 documents, 126 sections. Each cell is **hit@5 / MRR**: hit@5 is how often the section that answers the question is in the top 5, and MRR is 1 when it comes first, 0.5 when second, and so on.
+
+| Questions | Paraphrase | Exact term | Typo | Multi-section | All |
+|---|---:|---:|---:|---:|---:|
+| Tuning set, 50 questions: the search settings were chosen on these | 87% / 0.79 | 100% / 0.97 | 90% / 0.82 | 90% / 0.60 | 92% / 0.81 |
+| Held-out set, 20 questions: written afterwards by an agent that never saw a score, used once | 60% / 0.38 | 100% / 1.00 | n/a | n/a | 80% / 0.69 |
+
+The held-out paraphrases are the weak spot: 4 of 10 miss the top 5. On a laptop CPU (Intel i7-10810U, one thread), indexing takes 50 ms of CPU per section on average, and a search takes 16 ms to embed the question plus 4.5 ms in Postgres (p50; 5.3 ms at p95). The full report, with every comparison, is in [evals/results/stage-3.md](services/ingest/evals/results/stage-3.md). CI runs the eval on every pull request and fails if either score drops more than 2 points.
+
 ## Decisions
 
 - [0001: Keep tenants apart with row-level security](docs/decisions/0001-tenant-isolation-with-rls.md)
 - [0002: Hand uploads to the ingest service with a doorbell and a mailbox](docs/decisions/0002-ingestion-handoff.md)
 - [0003: Run everything on free plans, with no credit card](docs/decisions/0003-running-on-free-plans.md)
+- [0004: Run a small open embedding model inside our own service](docs/decisions/0004-embedding-model.md)
+- [0005: Split documents by structure, search by meaning plus exact terms](docs/decisions/0005-chunking-and-search.md)
 
 ## Run it locally
 

@@ -1,0 +1,11 @@
+{
+  "setting": "C: exact terms at weight 0.5, k = 60",
+  "tuning": {
+    "hit_at_5": 0.92,
+    "mrr": 0.8107
+  },
+  "held_out": {
+    "hit_at_5": 0.8,
+    "mrr": 0.6913
+  }
+}

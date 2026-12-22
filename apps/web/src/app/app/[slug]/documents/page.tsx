@@ -40,7 +40,8 @@ async function Documents({ params }: { params: Promise<{ slug: string }> }) {
             Add documents
           </h2>
           <p className="text-sm text-zinc-600">
-            Your bot answers from these files. Each one is checked first, then marked Ready.
+            Your bot answers from these files. Each one is checked, split into sections and indexed for search, then
+            marked Ready.
           </p>
           <DocumentUploader workspaceId={workspace.id} />
         </section>
@@ -67,10 +68,15 @@ function UsageMeters({ usage }: { usage: DocumentUsage }) {
       value: `${formatBytes(usage.totalBytes)} of ${formatBytes(usage.maxTotalBytes)}`,
       used: usage.totalBytes / usage.maxTotalBytes,
     },
+    {
+      label: "Search sections",
+      value: `${usage.sectionCount.toLocaleString("en")} of ${usage.maxSections.toLocaleString("en")}`,
+      used: usage.sectionCount / usage.maxSections,
+    },
   ];
 
   return (
-    <dl className="grid gap-4 sm:grid-cols-2">
+    <dl className="grid gap-4 sm:grid-cols-3">
       {meters.map((meter) => {
         const percent = Math.min(100, Math.round(meter.used * 100));
         return (
@@ -95,7 +101,7 @@ function UsageMeters({ usage }: { usage: DocumentUsage }) {
           </div>
         );
       })}
-      <p className="text-xs text-zinc-500 sm:col-span-2">
+      <p className="text-xs text-zinc-500 sm:col-span-3">
         Up to {usage.maxUploadsPerHour} uploads per person per hour.
       </p>
     </dl>

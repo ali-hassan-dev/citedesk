@@ -54,7 +54,14 @@ hands off to humans. The project is built in 10 stages (see README.md).
 - Supabase (Postgres, Auth, Storage, Realtime). The CLI is a dev dependency:
   run it with `pnpm exec supabase`.
 - Python 3.14 for services (from Stage 2), CI also tests 3.15.
-- Licences: MIT, BSD or Apache 2.0 only. No AGPL (for example, no PyMuPDF).
+- Licences of dependencies:
+  - Allowed: MIT, BSD, Apache 2.0, ISC, 0BSD, PSF, CC0 and CC-BY-4.0 (data only).
+  - Allowed for unmodified dependencies only: MPL-2.0.
+  - Never allowed: GPL, LGPL, AGPL, SSPL, BUSL or non-commercial licences
+    (for example, no PyMuPDF).
+  - CI enforces this (`pnpm check:licences`, and pip-licenses in the python
+    job). A licence not named here fails until it is reviewed and recorded,
+    package by package, in `scripts/check-licences.mjs`.
 
 ## Commands
 

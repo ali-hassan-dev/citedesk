@@ -8,7 +8,13 @@ requires-python = ">=3.14"
 dependencies = [
     "fastapi>=0.168.1",
     "httpx>=0.29.0",
+    "markdown-it-py>=4.4.0",
+    "numpy>=2.5.5",
+    "onnx>=1.24.0 ; python_full_version < '3.15'",
+    "onnxruntime>=1.32.0 ; python_full_version < '3.15'",
+    "pypdf[crypto]>=7.4.2",
     "standardwebhooks>=1.4.2",
+    "tokenizers==1.0.0",
     "uvicorn>=0.57.0",
 ]
 
@@ -20,9 +26,19 @@ build-backend = "uv_build"
 module-name = "ingest"
 module-root = ""
 
+[tool.uv]
+# tokenizers depends on huggingface-hub only to download tokenizers by name.
+# We load ours from a local file, so huggingface-hub is left out: the marker
+# below is never true. That keeps six packages (huggingface-hub, tqdm, hf-xet,
+# fsspec, filelock, pyyaml) out of the deployed bundle. The tests load the real
+# tokenizer, so they fail if tokenizers ever needs it.
+override-dependencies = ["huggingface-hub ; sys_platform == 'never'"]
+
 [dependency-groups]
 dev = [
+    "httpx2>=2.18.1",
     "mypy>=2.4.1",
+    "pg8000>=1.31.8",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.7",
@@ -33,6 +49,11 @@ dev = [
 # and not under src/.
 [tool.vercel]
 entrypoint = "ingest.main:app"
+
+# Runs after the dependencies are installed: downloads the tokenizer and the
+# official model, makes the int8 copy, and checks every SHA-256.
+[tool.vercel.scripts]
+build = "python -m ingest.model_files"
 
 [tool.ruff]
 line-length = 120
@@ -47,13 +68,20 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "BLE", "C4", "PT", "RET", "SIM", "
 [tool.mypy]
 strict = true
 python_version = "3.14"
-files = ["ingest", "tests"]
+files = ["ingest", "tests", "evals"]
+
+# ONNX Runtime and pg8000 ship no type information.
+[[tool.mypy.overrides]]
+module = ["onnxruntime", "onnxruntime.*", "pg8000", "pg8000.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-m 'not integration' --strict-markers"
-markers = ["integration: needs a running local Supabase (run with -m integration)"]
-filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecated"]
+markers = [
+  "integration: needs a running local Supabase (run with -m integration)",
+  "requires_onnx: needs ONNX Runtime and the model files (skipped where ONNX Runtime has no build yet)",
+]
 
 [tool.coverage.run]
 source = ["ingest"]

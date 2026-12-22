@@ -5,19 +5,57 @@ export type Database = {
   
   "public": {
           Tables: {
-            "documents": {
+            "document_chunks": {
                   Row: {
-                    "content_sha256": string | null,"content_type": string,"created_at": string,"duplicate_of": string | null,"error_code": string | null,"extension": string,"id": string,"name": string,"size_bytes": number,"status": string,"storage_path": string | null,"updated_at": string,"uploaded_by": string | null,"workspace_id": string
+                    "content": string,"document_id": string,"embedding": unknown,"fts": unknown,"fts_exact": unknown,"heading": string,"id": number,"ordinal": number,"page_end": number | null,"page_start": number | null,"run_id": string,"token_count": number,"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "content_sha256"?: string | null,"content_type": string,"created_at"?: string,"duplicate_of"?: string | null,"error_code"?: string | null,"extension": string,"id"?: string,"name": string,"size_bytes": number,"status"?: string,"storage_path"?: never,"updated_at"?: string,"uploaded_by"?: string | null,"workspace_id": string
+                    "content": string,"document_id": string,"embedding"?: unknown,"fts"?: never,"fts_exact"?: never,"heading"?: string,"id"?: never,"ordinal": number,"page_end"?: number | null,"page_start"?: number | null,"run_id": string,"token_count": number,"workspace_id": string
                   }
                   Update: {
-                    "content_sha256"?: string | null,"content_type"?: string,"created_at"?: string,"duplicate_of"?: string | null,"error_code"?: string | null,"extension"?: string,"id"?: string,"name"?: string,"size_bytes"?: number,"status"?: string,"storage_path"?: never,"updated_at"?: string,"uploaded_by"?: string | null,"workspace_id"?: string
+                    "content"?: string,"document_id"?: string,"embedding"?: unknown,"fts"?: never,"fts_exact"?: never,"heading"?: string,"id"?: never,"ordinal"?: number,"page_end"?: number | null,"page_start"?: number | null,"run_id"?: string,"token_count"?: number,"workspace_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "document_chunks_document_id_fkey"
+      columns: ["document_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "document_chunks_run_id_fkey"
+      columns: ["run_id"]
+isOneToOne: false
+      referencedRelation: "indexing_runs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "document_chunks_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"documents": {
+                  Row: {
+                    "active_run_id": string | null,"content_sha256": string | null,"content_type": string,"created_at": string,"duplicate_of": string | null,"error_code": string | null,"extension": string,"id": string,"index_duration_ms": number | null,"index_progress_done": number | null,"index_progress_total": number | null,"indexed_at": string | null,"indexed_model": string | null,"name": string,"section_count": number | null,"size_bytes": number,"status": string,"storage_path": string | null,"updated_at": string,"uploaded_by": string | null,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active_run_id"?: string | null,"content_sha256"?: string | null,"content_type": string,"created_at"?: string,"duplicate_of"?: string | null,"error_code"?: string | null,"extension": string,"id"?: string,"index_duration_ms"?: number | null,"index_progress_done"?: number | null,"index_progress_total"?: number | null,"indexed_at"?: string | null,"indexed_model"?: string | null,"name": string,"section_count"?: number | null,"size_bytes": number,"status"?: string,"storage_path"?: never,"updated_at"?: string,"uploaded_by"?: string | null,"workspace_id": string
+                  }
+                  Update: {
+                    "active_run_id"?: string | null,"content_sha256"?: string | null,"content_type"?: string,"created_at"?: string,"duplicate_of"?: string | null,"error_code"?: string | null,"extension"?: string,"id"?: string,"index_duration_ms"?: number | null,"index_progress_done"?: number | null,"index_progress_total"?: number | null,"indexed_at"?: string | null,"indexed_model"?: string | null,"name"?: string,"section_count"?: number | null,"size_bytes"?: number,"status"?: string,"storage_path"?: never,"updated_at"?: string,"uploaded_by"?: string | null,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "documents_active_run_id_fkey"
+      columns: ["active_run_id"]
+isOneToOne: false
+      referencedRelation: "indexing_runs"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "documents_duplicate_of_fkey"
       columns: ["duplicate_of"]
 isOneToOne: false
@@ -31,6 +69,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "documents_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"indexing_runs": {
+                  Row: {
+                    "cpu_ms": number,"document_id": string,"embedding_model": string,"finished_at": string | null,"id": string,"job_id": string | null,"page_count": number | null,"section_count": number,"sections_embedded": number,"started_at": string,"status": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cpu_ms"?: number,"document_id": string,"embedding_model": string,"finished_at"?: string | null,"id"?: string,"job_id"?: string | null,"page_count"?: number | null,"section_count": number,"sections_embedded"?: number,"started_at"?: string,"status"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "cpu_ms"?: number,"document_id"?: string,"embedding_model"?: string,"finished_at"?: string | null,"id"?: string,"job_id"?: string | null,"page_count"?: number | null,"section_count"?: number,"sections_embedded"?: number,"started_at"?: string,"status"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "indexing_runs_document_id_fkey"
+      columns: ["document_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "indexing_runs_job_id_fkey"
+      columns: ["job_id"]
+isOneToOne: false
+      referencedRelation: "ingestion_jobs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "indexing_runs_workspace_id_fkey"
       columns: ["workspace_id"]
 isOneToOne: false
       referencedRelation: "workspaces"
@@ -176,13 +246,19 @@ isOneToOne: false
       } },
 "document_usage":
 { Args: { "p_workspace_id": string }; Returns: {
-              "document_count": number,"max_documents": number,"max_total_bytes": number,"max_uploads_per_hour": number,"total_bytes": number
+              "document_count": number,"max_documents": number,"max_sections": number,"max_total_bytes": number,"max_uploads_per_hour": number,"section_count": number,"total_bytes": number
             }[]
                            },
 "get_invite_preview":
 { Args: { "p_token": string }; Returns: {
               "email": string,"expired": boolean,"role": Database["public"]['Enums']["workspace_role"],"workspace_name": string
             }[]
+                           },
+"ingest_add_sections":
+{ Args: { "p_job_id": string,"p_lease_id": string,"p_run_id": string,"p_sections": Json }; Returns: number
+                           },
+"ingest_begin_indexing":
+{ Args: { "p_content_sha256": string,"p_embedding_model": string,"p_job_id": string,"p_lease_id": string,"p_page_count": number,"p_section_count": number,"p_size_bytes": number }; Returns: Json
                            },
 "ingest_claim_due_jobs":
 { Args: { "p_max_jobs"?: number }; Returns: {
@@ -194,8 +270,8 @@ isOneToOne: false
               "attempt": number,"document_id": string,"document_name": string,"extension": string,"job_id": string,"lease_id": string,"storage_path": string,"workspace_id": string
             }[]
                            },
-"ingest_complete_job":
-{ Args: { "p_content_sha256": string,"p_job_id": string,"p_lease_id": string,"p_size_bytes": number }; Returns: string
+"ingest_continue_later":
+{ Args: { "p_job_id": string,"p_lease_id": string }; Returns: string
                            },
 "ingest_fail_job":
 { Args: { "p_error_code": string,"p_job_id": string,"p_lease_id": string,"p_permanent": boolean }; Returns: string
@@ -203,8 +279,27 @@ isOneToOne: false
 "ingest_finish_cleanup":
 { Args: { "p_ids": (number)[] }; Returns: number
                            },
+"ingest_finish_indexing":
+{ Args: { "p_job_id": string,"p_lease_id": string,"p_run_id": string }; Returns: string
+                           },
 "ingest_housekeeping":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"ingest_indexing_state":
+{ Args: { "p_job_id": string,"p_lease_id": string }; Returns: {
+              "run_id": string,"section_count": number,"sections_embedded": number,"sections_saved": number
+            }[]
+                           },
+"ingest_pending_sections":
+{ Args: { "p_job_id": string,"p_lease_id": string,"p_limit": number,"p_run_id": string }; Returns: {
+              "content": string,"heading": string,"ordinal": number
+            }[]
+                           },
+"ingest_record_cpu":
+{ Args: { "p_cpu_ms": number,"p_job_id": string }; Returns: undefined
+                           },
+"ingest_save_embeddings":
+{ Args: { "p_embeddings": Json,"p_job_id": string,"p_lease_id": string,"p_run_id": string }; Returns: number
                            },
 "ingest_take_cleanup_batch":
 { Args: { "p_limit"?: number }; Returns: {
@@ -214,8 +309,16 @@ isOneToOne: false
 "queue_document":
 { Args: { "p_document_id": string }; Returns: string
                            },
+"reindex_document":
+{ Args: { "p_document_id": string }; Returns: string
+                           },
 "retry_document":
 { Args: { "p_document_id": string }; Returns: string
+                           },
+"search_chunks":
+{ Args: { "p_k"?: number,"p_query_embedding": unknown,"p_query_text": string,"p_workspace_id": string }; Returns: {
+              "chunk_id": number,"content": string,"document_id": string,"document_name": string,"heading": string,"keyword_rank": number,"page_end": number,"page_start": number,"rrf_score": number,"similarity": number,"snippet": string
+            }[]
                            },
 "start_document_upload":
 { Args: { "p_content_type": string,"p_extension": string,"p_name": string,"p_size_bytes": number,"p_workspace_id": string }; Returns: {

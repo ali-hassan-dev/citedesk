@@ -11,6 +11,9 @@ export type DocumentUsage = {
   maxDocuments: number;
   maxTotalBytes: number;
   maxUploadsPerHour: number;
+  /** Sections in the search index, and the plan's limit. */
+  sectionCount: number;
+  maxSections: number;
 };
 
 export async function listDocuments(workspaceId: string): Promise<DocumentRow[]> {
@@ -35,5 +38,7 @@ export async function getDocumentUsage(workspaceId: string): Promise<DocumentUsa
     maxDocuments: data.max_documents,
     maxTotalBytes: data.max_total_bytes,
     maxUploadsPerHour: data.max_uploads_per_hour,
+    sectionCount: data.section_count,
+    maxSections: data.max_sections,
   };
 }

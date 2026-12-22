@@ -1,6 +1,6 @@
 """Checks that a file is what its extension says.
 
-Stage 2 only confirms a file is usable. Reading its text comes in Stage 3.
+A quick check before reading. Reading the text is extract.py's job.
 """
 
 from __future__ import annotations
