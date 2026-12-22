@@ -8,7 +8,8 @@
 //     service's environment (runtime and dev packages)
 //
 // The rule, as in CLAUDE.md:
-//   Allowed: MIT, BSD, Apache 2.0, ISC, 0BSD, PSF, CC0 and CC-BY-4.0 (data only).
+//   Allowed: MIT, MIT-0, BSD, 0BSD, Apache 2.0, ISC, Zlib, BlueOak-1.0.0, PSF,
+//   CC0 and CC-BY-4.0 (data only).
 //   Allowed for unmodified dependencies only: MPL-2.0.
 //   Never allowed: GPL, LGPL, AGPL, SSPL, BUSL or non-commercial licences.
 // Anything else fails too, until it is reviewed and added here.
@@ -20,12 +21,15 @@ import { fileURLToPath } from "node:url";
 /** Licences any dependency may use, as SPDX ids. */
 export const ALLOWED = new Set([
   "MIT",
+  "MIT-0", // MIT without the duty to keep the notice
   "BSD-2-Clause",
   "BSD-3-Clause",
   "BSD", // Python packages that only say "BSD License"
   "Apache-2.0",
   "ISC",
   "0BSD",
+  "Zlib",
+  "BlueOak-1.0.0", // like MIT, with an explicit patent grant
   "PSF-2.0",
   "Python-2.0",
   "CC0-1.0",
@@ -57,27 +61,21 @@ export const NO_METADATA = {
 
 /**
  * Licences the rule doesn't name, accepted for one package each after a
- * review. All three are permissive: no copyleft and no limits on use. A new
- * package with one of them still fails until someone reviews it and adds it.
- *   MIT-0: MIT without the duty to keep the notice (as 0BSD is to BSD).
- *   Zlib: permissive, like MIT. numpy bundles a small zlib-licensed part.
- *   BlueOak-1.0.0: permissive, like MIT, with an explicit patent grant.
+ * review: { "package-name": "SPDX-id" }. For licences we aren't sure about.
+ * A standard permissive licence belongs in the rule and in ALLOWED instead.
+ * Empty for now.
  */
-export const REVIEWED = {
-  nodemailer: "MIT-0",
-  cffi: "MIT-0", // needed by cryptography, which pypdf uses for encrypted PDFs
-  scramp: "MIT-0", // needed by pg8000, which only the eval uses
-  numpy: "Zlib",
-  "graceful-fs": "BlueOak-1.0.0", // build tools only (Tailwind, ESLint)
-  minimatch: "BlueOak-1.0.0",
-  "@isaacs/nonrecursive-glob-match": "BlueOak-1.0.0",
-};
+export const REVIEWED = {};
 
 /** Plain-text licence names (Python classifiers, old metadata) mapped to SPDX ids. */
 const NAMES = new Map(
   [
     ["MIT License", "MIT"],
     ["MIT", "MIT"],
+    ["MIT No Attribution License (MIT-0)", "MIT-0"],
+    ["Zlib", "Zlib"],
+    ["zlib/libpng License", "Zlib"],
+    ["Blue Oak Model License (BlueOak-1.0.0)", "BlueOak-1.0.0"],
     ["BSD License", "BSD"],
     ["BSD", "BSD"],
     ["BSD 3-Clause License", "BSD-3-Clause"],

@@ -3,15 +3,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { check, fromPipLicenses, fromPnpm, problemWith } from "./check-licences.mjs";
+import { REVIEWED, check, fromPipLicenses, fromPnpm, problemWith } from "./check-licences.mjs";
 
 test("allowed licences pass, by SPDX id or by their plain names", () => {
-  for (const licence of ["MIT", "Apache-2.0", "BSD-3-Clause", "ISC", "0BSD", "PSF-2.0", "CC0-1.0"]) {
+  for (const licence of ["MIT", "MIT-0", "Apache-2.0", "BSD-3-Clause", "ISC", "0BSD", "Zlib", "BlueOak-1.0.0", "PSF-2.0", "CC0-1.0"]) {
     assert.equal(problemWith("some-package", licence), null, licence);
   }
   assert.equal(problemWith("pluggy", "MIT; MIT License"), null);
   assert.equal(problemWith("colorama", "BSD License"), null);
   assert.equal(problemWith("flatbuffers", "Apache 2.0"), null);
+  assert.equal(problemWith("some-package", "MIT No Attribution License (MIT-0)"), null);
+  assert.equal(problemWith("some-package", "zlib/libpng License"), null);
+  assert.equal(problemWith("numpy", "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"), null);
 });
 
 test("MPL-2.0 passes, as we never modify dependencies", () => {
@@ -42,14 +45,14 @@ test("unknown or unlisted licences fail until reviewed", () => {
   assert.match(problemWith("mystery", ""), /check it by hand/);
   assert.equal(problemWith("tokenizers", "UNKNOWN"), null);
   assert.match(problemWith("odd", "WTFPL"), /not on the allowed list/);
-  assert.match(problemWith("some-new-package", "MIT-0"), /not on the allowed list/);
   assert.match(problemWith("odd", "MIT AND ("), /can't read/);
 });
 
-test("a reviewed licence passes for its own package only", () => {
-  assert.equal(problemWith("nodemailer", "MIT-0"), null);
-  assert.equal(problemWith("numpy", "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"), null);
-  assert.match(problemWith("nodemailer", "BlueOak-1.0.0"), /not on the allowed list/);
+test("a reviewed licence passes for its own package only", (t) => {
+  REVIEWED["odd-package"] = "Unlicense";
+  t.after(() => delete REVIEWED["odd-package"]);
+  assert.equal(problemWith("odd-package", "Unlicense"), null);
+  assert.match(problemWith("other-package", "Unlicense"), /not on the allowed list/);
 });
 
 test("both report formats are read", () => {
