@@ -33,7 +33,7 @@ The two projects share one Hobby account's allowance.
 
 | Limit | Free allowance | How we stay inside it |
 | --- | --- | --- |
-| Function invocations | 1,000,000 a month | One doorbell per upload, uploads capped at 20 an hour per person. Cron calls the sweep only when something is due, not every minute. |
+| Function invocations | 1,000,000 a month | One doorbell per upload or page import, capped together at 20 an hour per person. Cron calls the sweep only when something is due, not every minute. |
 | Active CPU | 4 hours a month | Indexing is the big user. See "The indexing budget" below. |
 | Request length | 300 seconds | Our limit is 60 seconds per request; the sweep stops itself at 50. |
 | What happens at the limit | Projects pause until the next month; nothing is billed | The upload limits above keep normal demo use far below it. |

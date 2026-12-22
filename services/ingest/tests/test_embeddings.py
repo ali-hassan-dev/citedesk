@@ -9,6 +9,9 @@ from __future__ import annotations
 
 import json
 import math
+import os
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -99,3 +102,14 @@ def test_texts_over_512_tokens_are_cut_off_not_refused(embedder: OnnxEmbedder) -
 @pytest.mark.requires_onnx
 def test_one_embedder_is_kept_per_process(model_dir: Path) -> None:
     assert get_embedder(model_dir, "int8") is get_embedder(model_dir, "int8")
+
+
+def test_onnx_runtime_telemetry_is_off_before_it_loads() -> None:
+    check = (
+        "import os, sys; import ingest.embeddings; "
+        "print(os.environ['ORT_DISABLE_TELEMETRY'], 'onnxruntime' in sys.modules)"
+    )
+    clean = {name: value for name, value in os.environ.items() if name != "ORT_DISABLE_TELEMETRY"}
+    command = [sys.executable, "-c", check]
+    result = subprocess.run(command, env=clean, capture_output=True, text=True, check=True)  # noqa: S603 (our own code)
+    assert result.stdout.split() == ["1", "False"]

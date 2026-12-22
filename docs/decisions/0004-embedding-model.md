@@ -64,6 +64,8 @@ nothing, and it is smaller and faster, so int8 is what the service runs.
 
 - No third-party AI sees customer documents: embeddings run inside our own
   service.
+- ONNX Runtime reports usage events to Microsoft by default. The service
+  switches that off before the library loads.
 - English only, until we switch models.
 - Switching models means re-indexing every document. The stored model id
   makes that safe: old sections are ignored until their document is rebuilt.

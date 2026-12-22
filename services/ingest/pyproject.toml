@@ -13,6 +13,7 @@ dependencies = [
     "onnx>=1.24.0 ; python_full_version < '3.15'",
     "onnxruntime>=1.32.0 ; python_full_version < '3.15'",
     "pypdf[crypto]>=7.4.2",
+    "selectolax>=1.0.2",
     "standardwebhooks>=1.4.2",
     "tokenizers==1.0.0",
     "uvicorn>=0.57.0",
@@ -29,9 +30,9 @@ module-root = ""
 [tool.uv]
 # tokenizers depends on huggingface-hub only to download tokenizers by name.
 # We load ours from a local file, so huggingface-hub is left out: the marker
-# below is never true. That keeps six packages (huggingface-hub, tqdm, hf-xet,
-# fsspec, filelock, pyyaml) out of the deployed bundle. The tests load the real
-# tokenizer, so they fail if tokenizers ever needs it.
+# below is never true. That keeps it, and everything only it needs (tqdm, hf-xet,
+# fsspec, pyyaml, httpx2 and others), out of the deployed bundle. The tests load
+# the real tokenizer, so they fail if tokenizers ever needs it.
 override-dependencies = ["huggingface-hub ; sys_platform == 'never'"]
 
 [dependency-groups]

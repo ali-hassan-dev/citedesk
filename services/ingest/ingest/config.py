@@ -21,6 +21,8 @@ class Settings:
     signing_secret_previous: str | None = None
     environment: str = "production"
     sweep_budget_seconds: float = 50.0
+    # Lets the end-to-end tests import a page they serve themselves.
+    dev_page_origin: str | None = None
 
     @property
     def is_production(self) -> bool:
@@ -44,12 +46,19 @@ class Settings:
         if any(secret and not secret.startswith("whsec_") for secret in secrets):
             raise ConfigError("Signing secrets must start with whsec_")
 
+        environment = source.get("INGEST_ENV", "production")
+        dev_page_origin = source.get("INGEST_DEV_PAGE_ORIGIN") or None
+        if dev_page_origin and environment != "development":
+            # It switches off the check that keeps private addresses out.
+            raise ConfigError("INGEST_DEV_PAGE_ORIGIN may only be set in development")
+
         return cls(
             supabase_url=source["SUPABASE_URL"].rstrip("/"),
             supabase_secret_key=source["SUPABASE_SECRET_KEY"],
             signing_secret=source["INGEST_SIGNING_SECRET"],
             signing_secret_previous=source.get("INGEST_SIGNING_SECRET_PREVIOUS") or None,
-            environment=source.get("INGEST_ENV", "production"),
+            environment=environment,
+            dev_page_origin=dev_page_origin,
         )
 
 

@@ -39,14 +39,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "active_run_id": string | null,"content_sha256": string | null,"content_type": string,"created_at": string,"duplicate_of": string | null,"error_code": string | null,"extension": string,"id": string,"index_duration_ms": number | null,"index_progress_done": number | null,"index_progress_total": number | null,"indexed_at": string | null,"indexed_model": string | null,"name": string,"section_count": number | null,"size_bytes": number,"status": string,"storage_path": string | null,"updated_at": string,"uploaded_by": string | null,"workspace_id": string
+                    "active_run_id": string | null,"content_sha256": string | null,"content_type": string,"created_at": string,"duplicate_of": string | null,"error_code": string | null,"extension": string,"id": string,"index_duration_ms": number | null,"index_progress_done": number | null,"index_progress_total": number | null,"indexed_at": string | null,"indexed_model": string | null,"name": string,"refresh_error_code": string | null,"section_count": number | null,"size_bytes": number | null,"source_url": string | null,"status": string,"storage_path": string | null,"updated_at": string,"uploaded_by": string | null,"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active_run_id"?: string | null,"content_sha256"?: string | null,"content_type": string,"created_at"?: string,"duplicate_of"?: string | null,"error_code"?: string | null,"extension": string,"id"?: string,"index_duration_ms"?: number | null,"index_progress_done"?: number | null,"index_progress_total"?: number | null,"indexed_at"?: string | null,"indexed_model"?: string | null,"name": string,"section_count"?: number | null,"size_bytes": number,"status"?: string,"storage_path"?: never,"updated_at"?: string,"uploaded_by"?: string | null,"workspace_id": string
+                    "active_run_id"?: string | null,"content_sha256"?: string | null,"content_type": string,"created_at"?: string,"duplicate_of"?: string | null,"error_code"?: string | null,"extension": string,"id"?: string,"index_duration_ms"?: number | null,"index_progress_done"?: number | null,"index_progress_total"?: number | null,"indexed_at"?: string | null,"indexed_model"?: string | null,"name": string,"refresh_error_code"?: string | null,"section_count"?: number | null,"size_bytes"?: number | null,"source_url"?: string | null,"status"?: string,"storage_path"?: never,"updated_at"?: string,"uploaded_by"?: string | null,"workspace_id": string
                   }
                   Update: {
-                    "active_run_id"?: string | null,"content_sha256"?: string | null,"content_type"?: string,"created_at"?: string,"duplicate_of"?: string | null,"error_code"?: string | null,"extension"?: string,"id"?: string,"index_duration_ms"?: number | null,"index_progress_done"?: number | null,"index_progress_total"?: number | null,"indexed_at"?: string | null,"indexed_model"?: string | null,"name"?: string,"section_count"?: number | null,"size_bytes"?: number,"status"?: string,"storage_path"?: never,"updated_at"?: string,"uploaded_by"?: string | null,"workspace_id"?: string
+                    "active_run_id"?: string | null,"content_sha256"?: string | null,"content_type"?: string,"created_at"?: string,"duplicate_of"?: string | null,"error_code"?: string | null,"extension"?: string,"id"?: string,"index_duration_ms"?: number | null,"index_progress_done"?: number | null,"index_progress_total"?: number | null,"indexed_at"?: string | null,"indexed_model"?: string | null,"name"?: string,"refresh_error_code"?: string | null,"section_count"?: number | null,"size_bytes"?: number | null,"source_url"?: string | null,"status"?: string,"storage_path"?: never,"updated_at"?: string,"uploaded_by"?: string | null,"workspace_id"?: string
                   }
                   Relationships: [
                     {
@@ -77,14 +77,14 @@ isOneToOne: false
                   ]
                 },"indexing_runs": {
                   Row: {
-                    "cpu_ms": number,"document_id": string,"embedding_model": string,"finished_at": string | null,"id": string,"job_id": string | null,"page_count": number | null,"section_count": number,"sections_embedded": number,"started_at": string,"status": string,"workspace_id": string
+                    "content_sha256": string | null,"cpu_ms": number,"document_id": string,"document_name": string | null,"embedding_model": string,"finished_at": string | null,"id": string,"job_id": string | null,"page_count": number | null,"section_count": number,"sections_embedded": number,"started_at": string,"status": string,"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cpu_ms"?: number,"document_id": string,"embedding_model": string,"finished_at"?: string | null,"id"?: string,"job_id"?: string | null,"page_count"?: number | null,"section_count": number,"sections_embedded"?: number,"started_at"?: string,"status"?: string,"workspace_id": string
+                    "content_sha256"?: string | null,"cpu_ms"?: number,"document_id": string,"document_name"?: string | null,"embedding_model": string,"finished_at"?: string | null,"id"?: string,"job_id"?: string | null,"page_count"?: number | null,"section_count": number,"sections_embedded"?: number,"started_at"?: string,"status"?: string,"workspace_id": string
                   }
                   Update: {
-                    "cpu_ms"?: number,"document_id"?: string,"embedding_model"?: string,"finished_at"?: string | null,"id"?: string,"job_id"?: string | null,"page_count"?: number | null,"section_count"?: number,"sections_embedded"?: number,"started_at"?: string,"status"?: string,"workspace_id"?: string
+                    "content_sha256"?: string | null,"cpu_ms"?: number,"document_id"?: string,"document_name"?: string | null,"embedding_model"?: string,"finished_at"?: string | null,"id"?: string,"job_id"?: string | null,"page_count"?: number | null,"section_count"?: number,"sections_embedded"?: number,"started_at"?: string,"status"?: string,"workspace_id"?: string
                   }
                   Relationships: [
                     {
@@ -254,11 +254,16 @@ isOneToOne: false
               "email": string,"expired": boolean,"role": Database["public"]['Enums']["workspace_role"],"workspace_name": string
             }[]
                            },
+"import_web_page":
+{ Args: { "p_url": string,"p_workspace_id": string }; Returns: {
+              "document_id": string,"job_id": string
+            }[]
+                           },
 "ingest_add_sections":
 { Args: { "p_job_id": string,"p_lease_id": string,"p_run_id": string,"p_sections": Json }; Returns: number
                            },
 "ingest_begin_indexing":
-{ Args: { "p_content_sha256": string,"p_embedding_model": string,"p_job_id": string,"p_lease_id": string,"p_page_count": number,"p_section_count": number,"p_size_bytes": number }; Returns: Json
+{ Args: { "p_content_sha256": string,"p_document_name"?: string,"p_embedding_model": string,"p_job_id": string,"p_lease_id": string,"p_page_count": number,"p_section_count": number,"p_size_bytes": number }; Returns: Json
                            },
 "ingest_claim_due_jobs":
 { Args: { "p_max_jobs"?: number }; Returns: {
@@ -300,6 +305,9 @@ isOneToOne: false
                            },
 "ingest_save_embeddings":
 { Args: { "p_embeddings": Json,"p_job_id": string,"p_lease_id": string,"p_run_id": string }; Returns: number
+                           },
+"ingest_source_url":
+{ Args: { "p_job_id": string,"p_lease_id": string }; Returns: string
                            },
 "ingest_take_cleanup_batch":
 { Args: { "p_limit"?: number }; Returns: {

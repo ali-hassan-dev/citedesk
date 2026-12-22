@@ -20,6 +20,16 @@ describe("error codes", () => {
     expect(describeError(null)).toContain("Something went wrong");
   });
 
+  it("uses words for web pages where a file's would be wrong", () => {
+    for (const code of ERROR_CODES) {
+      const isAboutFiles = ["empty_file", "wrong_type", "damaged_file", "not_utf8", "storage_limit", "file_missing"];
+      if (isAboutFiles.includes(code) || /pdf|no_text|upload/.test(code)) continue;
+      expect(describeError(code, null, true)).not.toMatch(/this file|the file|upload it again/i);
+    }
+    expect(describeError("duplicate", "Returns", true)).toBe('This page has the same text as "Returns".');
+    expect(describeError(null, null, true)).toContain("this page");
+  });
+
   it("covers every code the database allows", () => {
     // The newest definition of the documents.error_code check constraint.
     const folder = path.resolve(import.meta.dirname, "../../../../../supabase/migrations");
@@ -43,6 +53,11 @@ describe("error codes", () => {
     expect(canRetry("failed", "wrong_type")).toBe(false);
     expect(canRetry("ready", null)).toBe(false);
   });
+
+  it("offers Retry after any failure of a web page", () => {
+    expect(canRetry("failed", "page_not_found", true)).toBe(true);
+    expect(canRetry("ready", null, true)).toBe(false);
+  });
 });
 
 describe("live status updates", () => {
@@ -51,12 +66,15 @@ describe("live status updates", () => {
     name: "FAQ.md",
     extension: "md",
     sizeBytes: 10,
+    sourceUrl: null,
     status: "queued",
     errorCode: null,
+    refreshErrorCode: null,
     duplicateOf: null,
     createdAt: "2026-12-15T10:00:00Z",
     updatedAt: "2026-12-15T10:00:00Z",
     sectionCount: null,
+    indexedAt: null,
     indexDurationMs: null,
     progressDone: null,
     progressTotal: null,
@@ -120,6 +138,28 @@ describe("live status updates", () => {
       index_progress_total: null,
     })!;
     expect(ready[0]).toMatchObject({ status: "ready", sectionCount: 42, indexDurationMs: 6100, progressTotal: null });
+  });
+
+  it("carries why a refresh failed, and when the version in use was indexed", () => {
+    const failed = {
+      id: "d1",
+      status: "ready",
+      error_code: null,
+      refresh_error_code: "page_not_found",
+      indexed_at: "2026-12-14T09:00:00Z",
+      updated_at: "2026-12-15T10:00:03Z",
+    };
+    expect(isStatusBroadcast(failed)).toBe(true);
+    expect(isStatusBroadcast({ ...failed, refresh_error_code: 404 })).toBe(false);
+    const [shown] = applyStatusBroadcast([row], failed)!;
+    expect(shown).toMatchObject({ refreshErrorCode: "page_not_found", indexedAt: "2026-12-14T09:00:00Z" });
+    // The next good version clears it.
+    const [cleared] = applyStatusBroadcast([shown!], {
+      ...failed,
+      refresh_error_code: null,
+      updated_at: "2026-12-15T10:00:09Z",
+    })!;
+    expect(cleared!.refreshErrorCode).toBeNull();
   });
 
   it("keeps indexing fields when an older-style message leaves them out", () => {

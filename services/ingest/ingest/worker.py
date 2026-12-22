@@ -2,8 +2,8 @@
 
 Indexing runs in two phases, so a long document never needs a long request:
 
-  Phase 1  Download and check the file, read its text, split it into
-           sections, and save them with empty embeddings under a new run.
+  Phase 1  Download and check the file or web page, read its text, split it
+           into sections, and save them with empty embeddings under a new run.
   Phase 2  Embed waiting sections in batches, saving each batch, until about
            JOB_BUDGET_SECONDS have passed. If sections are still waiting, the
            job goes back in the queue and the database rings the doorbell for
@@ -26,9 +26,11 @@ from typing import Any
 
 from ingest.chunking import Section, section_text, split_sections
 from ingest.embeddings import Embedder, get_embedder
-from ingest.extract import extract
+from ingest.extract import Paragraph, extract
+from ingest.fetch import fetch_page
 from ingest.files import FileProblem, check_file
 from ingest.supabase import BUCKET, MAX_REMOVE_BATCH, ObjectMissing, ObjectTooLarge, SupabaseClient, SupabaseError
+from ingest.webpage import read_page
 
 MAX_FILE_BYTES = 10 * 1024 * 1024
 # Embedding stops starting new batches after this long. Vercel stops a
@@ -42,6 +44,7 @@ MIN_SECONDS_TO_START_JOB = 20.0
 
 Clock = Callable[[], float]
 EmbedderFactory = Callable[[], Embedder]
+PageFetcher = Callable[[str], str]
 
 
 class _Stale(Exception):
@@ -94,6 +97,19 @@ class Claim:
         return {"p_job_id": self.job_id, "p_lease_id": self.lease_id}
 
 
+@dataclass(frozen=True, slots=True)
+class _Source:
+    """What phase 1 read, from a file or a web page."""
+
+    paragraphs: list[Paragraph]
+    sha256: str
+    # Empty for a web page: nothing is stored, so it uses no storage.
+    size_bytes: int | None = None
+    page_count: int | None = None
+    # A web page's title. A file keeps the name it was uploaded with.
+    name: str | None = None
+
+
 @dataclass(slots=True)
 class _Progress:
     """What one request did, for the log line."""
@@ -119,6 +135,7 @@ def process_claim(
     log: logging.Logger,
     *,
     embedder: EmbedderFactory = get_embedder,
+    pages: PageFetcher = fetch_page,
     budget_seconds: float = JOB_BUDGET_SECONDS,
     clock: Clock = time.monotonic,
     cpu_clock: Clock = time.process_time,
@@ -135,7 +152,7 @@ def process_claim(
     progress = _Progress()
     error_code: str | None = None
     try:
-        outcome = _index(client, claim, embedder, started + budget_seconds, clock, progress)
+        outcome = _index(client, claim, embedder, pages, started + budget_seconds, clock, progress)
     except _Stale:
         outcome = "stale"
     except _NotStarted as ended:
@@ -180,6 +197,7 @@ def _index(
     client: SupabaseClient,
     claim: Claim,
     embedder_factory: EmbedderFactory,
+    pages: PageFetcher,
     deadline: float,
     clock: Clock,
     progress: _Progress,
@@ -191,7 +209,7 @@ def _index(
     if run is None or run["sections_saved"] < run["section_count"]:
         # No run yet, or phase 1 was cut off: phase 1 is cheap, so start it over.
         progress.phase_1 = True
-        run_id, progress.sections = _phase_1(client, claim, embedder)
+        run_id, progress.sections = _phase_1(client, claim, embedder, pages)
     else:
         run_id = str(run["run_id"])
         progress.sections = int(run["section_count"])
@@ -221,30 +239,28 @@ def _index(
     return str(client.rpc("ingest_continue_later", claim.lease()))
 
 
-def _phase_1(client: SupabaseClient, claim: Claim, embedder: Embedder) -> tuple[str, int]:
-    """Read and split the file, open a run and save its sections.
+def _phase_1(client: SupabaseClient, claim: Claim, embedder: Embedder, pages: PageFetcher) -> tuple[str, int]:
+    """Read and split the document, open a run and save its sections.
 
     Returns the run id and section count. Raises _NotStarted with the outcome
     when the run didn't start ("duplicate", "failed", "stale").
     """
-    download = client.download(claim.storage_path, MAX_FILE_BYTES)
-    check_file(download.data, claim.extension)
-    extracted = extract(download.data, claim.extension)
-    sections = split_sections(extracted.paragraphs, embedder.count_tokens)
+    source = _read_web_page(client, claim, pages) if claim.extension == "html" else _read_file(client, claim)
+    sections = split_sections(source.paragraphs, embedder.count_tokens)
     if not sections:
-        raise FileProblem("no_text" if claim.extension == "pdf" else "empty_file")
+        raise FileProblem({"pdf": "no_text", "html": "page_no_text"}.get(claim.extension, "empty_file"))
 
-    begun = client.rpc(
-        "ingest_begin_indexing",
-        {
-            **claim.lease(),
-            "p_content_sha256": download.sha256,
-            "p_size_bytes": len(download.data),
-            "p_embedding_model": embedder.model_id,
-            "p_section_count": len(sections),
-            "p_page_count": extracted.page_count,
-        },
-    )
+    request: dict[str, object] = {
+        **claim.lease(),
+        "p_content_sha256": source.sha256,
+        "p_size_bytes": source.size_bytes,
+        "p_embedding_model": embedder.model_id,
+        "p_section_count": len(sections),
+        "p_page_count": source.page_count,
+    }
+    if source.name is not None:
+        request["p_document_name"] = source.name
+    begun = client.rpc("ingest_begin_indexing", request)
     if begun["outcome"] != "started":
         raise _NotStarted(str(begun["outcome"]))
 
@@ -256,6 +272,23 @@ def _phase_1(client: SupabaseClient, claim: Claim, embedder: Embedder) -> tuple[
         if saved is None:
             raise _Stale
     return run_id, len(sections)
+
+
+def _read_file(client: SupabaseClient, claim: Claim) -> _Source:
+    download = client.download(claim.storage_path, MAX_FILE_BYTES)
+    check_file(download.data, claim.extension)
+    extracted = extract(download.data, claim.extension)
+    return _Source(extracted.paragraphs, download.sha256, len(download.data), extracted.page_count)
+
+
+def _read_web_page(client: SupabaseClient, claim: Claim, pages: PageFetcher) -> _Source:
+    # The address comes from the database, through the lease. The request that
+    # started this job only ever carries a job id.
+    url = client.rpc("ingest_source_url", claim.lease())
+    if url is None:
+        raise _Stale
+    page = read_page(pages(str(url)), str(url))
+    return _Source(page.paragraphs, page.sha256, name=page.title)
 
 
 def _load(factory: EmbedderFactory) -> Embedder:
@@ -302,6 +335,7 @@ def run_sweep(
     clock: Clock = time.monotonic,
     *,
     embedder: EmbedderFactory = get_embedder,
+    pages: PageFetcher = fetch_page,
 ) -> dict[str, object]:
     """Do everything that is due, one item at a time, until the time budget is used.
 
@@ -345,6 +379,7 @@ def run_sweep(
                 claim,
                 log,
                 embedder=embedder,
+                pages=pages,
                 budget_seconds=min(JOB_BUDGET_SECONDS, deadline - clock()),
                 clock=clock,
             )

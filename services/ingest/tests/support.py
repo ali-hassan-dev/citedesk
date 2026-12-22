@@ -86,6 +86,8 @@ class FakeSupabase:
         # The sections of the one indexing run a test works with, by ordinal.
         self.sections: dict[int, dict[str, Any]] = {}
         self.embeddings: dict[int, str] = {}
+        # The address of the web page the claimed job imports.
+        self.source_url: str | None = None
 
     def answer(self, name: str, *values: Any) -> None:
         self.answers[name].extend(values)
@@ -140,6 +142,7 @@ class FakeSupabase:
             "ingest_claim_job": list,
             "ingest_claim_due_jobs": list,
             "ingest_indexing_state": list,
+            "ingest_source_url": lambda: self.source_url,
             "ingest_begin_indexing": lambda: {"outcome": "started", "run_id": RUN_ID},
             "ingest_add_sections": lambda: self._add_sections(params["p_sections"]),
             "ingest_pending_sections": lambda: self._pending(params["p_limit"]),

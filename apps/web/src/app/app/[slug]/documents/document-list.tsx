@@ -14,6 +14,7 @@ import {
   applyStatusBroadcast,
   isStatusBroadcast,
   mergeServerRows,
+  needsFetch,
   removeRow,
   toDocumentRow,
   upsertRow,
@@ -48,6 +49,15 @@ const STATUS_STYLES: Record<DocumentStatus, string> = {
   ready: "bg-emerald-100 text-emerald-800",
   failed: "bg-red-100 text-red-800",
 };
+
+/** Why the document failed, or why its last refresh did. */
+function problemOf(row: DocumentRow): string | null {
+  const isPage = row.sourceUrl !== null;
+  if (row.status === "failed") return describeError(row.errorCode, row.duplicateOf, isPage);
+  if (row.status !== "ready" || !row.refreshErrorCode) return null;
+  const version = row.indexedAt ? `the version from ${dateFormat.format(new Date(row.indexedAt))}` : "the last good version";
+  return `The last refresh failed, so your bot still uses ${version}. ${describeError(row.refreshErrorCode, row.duplicateOf, isPage)}`;
+}
 
 export function DocumentList({
   workspaceId,
@@ -93,8 +103,8 @@ export function DocumentList({
       if (row && row.status !== before?.status) {
         // The usage meters (sections, storage) are counted on the server.
         if (row.status === "ready" || row.status === "failed") router.refresh();
-        const reason = row.status === "failed" ? ` ${describeError(row.errorCode, row.duplicateOf)}` : "";
-        setAnnouncement(`${row.name}: ${STATUS_LABELS[row.status]}.${reason}`);
+        const problem = problemOf(row);
+        setAnnouncement(`${row.name}: ${STATUS_LABELS[row.status]}.${problem ? ` ${problem}` : ""}`);
       }
     }
 
@@ -113,9 +123,10 @@ export function DocumentList({
         .maybeSingle();
       const messages = waiting.get(message.id) ?? [];
       waiting.delete(message.id);
-      // Not found means it was deleted meanwhile, or isn't ours to see.
-      if (cancelled || !data) return;
-      let next = upsertRow(rowsRef.current, toDocumentRow(data));
+      if (cancelled) return;
+      // Not found means it was deleted meanwhile, or isn't ours to see. A row
+      // that is already shown still gets its new status.
+      let next = data ? upsertRow(rowsRef.current, toDocumentRow(data)) : rowsRef.current;
       for (const queued of messages) next = applyStatusBroadcast(next, queued) ?? next;
       show(next, message.id);
     }
@@ -129,13 +140,11 @@ export function DocumentList({
         .channel(`workspace:${workspaceId}:documents`, { config: { private: true } })
         .on("broadcast", { event: "document_status" }, ({ payload }) => {
           if (!isStatusBroadcast(payload)) return;
-          const next = applyStatusBroadcast(rowsRef.current, payload);
-          // A new document, or a duplicate whose original we need to name: fetch the row.
-          if (next === null || payload.error_code === "duplicate") {
+          if (needsFetch(rowsRef.current, payload)) {
             void fetchRow(payload);
             return;
           }
-          show(next, payload.id);
+          show(applyStatusBroadcast(rowsRef.current, payload) ?? rowsRef.current, payload.id);
         })
         .on("broadcast", { event: "document_deleted" }, ({ payload }) => {
           if (isStatusBroadcast(payload)) show(removeRow(rowsRef.current, payload.id), payload.id);
@@ -171,7 +180,7 @@ export function DocumentList({
       {rows.length === 0 ? (
         <p className="rounded-lg border border-dashed border-zinc-300 bg-white px-4 py-8 text-center text-sm text-zinc-600">
           No documents yet.
-          {canManage ? " Add help articles, FAQs or policies as PDF, Markdown or text files." : null}
+          {canManage ? " Add help articles, FAQs or policies as files, or import them from your website." : null}
         </p>
       ) : (
         <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white">
@@ -186,25 +195,46 @@ export function DocumentList({
 
 function DocumentItem({ row, workspaceId, canManage }: { row: DocumentRow; workspaceId: string; canManage: boolean }) {
   const index = describeIndex(row.sectionCount, row.indexDurationMs);
+  const problem = problemOf(row);
   const progress = row.status === "processing" ? describeProgress(row.progressDone, row.progressTotal) : null;
   return (
     <li data-testid="document-row" className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
-      <div className="min-w-0 flex-1 space-y-1">
+      {/* On a phone the text takes the full width and the buttons go below it. */}
+      <div className="min-w-0 flex-1 basis-full space-y-1 sm:basis-0">
         <p className="truncate font-medium" title={row.name}>
           {row.name}
         </p>
         <p className="text-xs text-zinc-500">
-          {row.extension.toUpperCase()} · {formatBytes(row.sizeBytes)} · Added {dateFormat.format(new Date(row.createdAt))}
+          {row.sourceUrl === null ? row.extension.toUpperCase() : "Web page"}
+          {row.sizeBytes === null ? null : ` · ${formatBytes(row.sizeBytes)}`} · Added{" "}
+          {dateFormat.format(new Date(row.createdAt))}
           {index ? <span data-testid="document-index"> · {index}</span> : null}
         </p>
+        {row.sourceUrl === null ? null : (
+          <p className="truncate text-xs">
+            <a
+              href={row.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              title={row.sourceUrl}
+              data-testid="document-source"
+              className="text-zinc-600 underline underline-offset-2 hover:text-zinc-900"
+            >
+              {row.sourceUrl}
+            </a>
+          </p>
+        )}
         {progress ? (
           <p className="text-xs text-amber-800" data-testid="document-progress">
             {progress}
           </p>
         ) : null}
-        {row.status === "failed" ? (
-          <p className="text-sm text-red-700" data-testid="document-error">
-            {describeError(row.errorCode, row.duplicateOf)}
+        {problem ? (
+          <p
+            className={`text-sm ${row.status === "failed" ? "text-red-700" : "text-amber-800"}`}
+            data-testid="document-error"
+          >
+            {problem}
           </p>
         ) : null}
       </div>
@@ -218,7 +248,7 @@ function DocumentItem({ row, workspaceId, canManage }: { row: DocumentRow; works
           ) : null}
           {STATUS_LABELS[row.status]}
         </span>
-        {canManage && canRetry(row.status, row.errorCode) ? (
+        {canManage && canRetry(row.status, row.errorCode, row.sourceUrl !== null) ? (
           <RetryForm workspaceId={workspaceId} documentId={row.id} name={row.name} />
         ) : null}
         {canManage && canReindex(row.status) ? (

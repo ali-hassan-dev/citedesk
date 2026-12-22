@@ -57,6 +57,8 @@ const serviceEnv = [
   `SUPABASE_SECRET_KEY=${status.SECRET_KEY}`,
   `INGEST_SIGNING_SECRET=${read(env, "INGEST_SIGNING_SECRET")}`,
   "INGEST_ENV=development",
+  "# The end-to-end tests serve a help page here to import. Development only.",
+  "INGEST_DEV_PAGE_ORIGIN=http://127.0.0.1:4010",
   "",
 ].join("\n");
 writeFileSync("services/ingest/.env", serviceEnv);
