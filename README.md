@@ -3,7 +3,7 @@
 CiteDesk answers your customers' questions on your own website, using only your help docs.\
 Every answer shows where it came from, it says "I'm not sure" instead of guessing, and it passes the chat to a person when it should.
 
-> **Work in progress: Stage 3 of 10 is under way.** Search and web page import are in; the checks on the live site come next.
+> **Work in progress: Stage 3 of 10 is done.** Documents and web pages can be searched on the live site. Next is Stage 4, the chat that answers from them.
 > This repo is built in public, one stage at a time. Each stage lands through a pull request, and only when CI is green.
 
 **Runs entirely on free plans: $0 a month.** Each service, its free limits and how the demo stays inside them are in [docs/running-costs.md](docs/running-costs.md).
@@ -14,7 +14,7 @@ Every answer shows where it came from, it says "I'm not sure" instead of guessin
 |---|---|---|
 | 1 | Repo, tooling, CI, local Supabase, workspaces, login, invites, row-level security and isolation tests | Done |
 | 2 | Document upload, ingestion jobs, the Python service skeleton and its signed trigger | Done |
-| 3 | Text extraction, chunking, embeddings, hybrid search and retrieval tests | In progress |
+| 3 | Text extraction, web page import, chunking, embeddings, hybrid search and retrieval tests | Done |
 | 4 | Streaming chat with citations, the refusal threshold and the Playground | Planned |
 | 5 | Embeddable widget, public keys, domain allowlist, rate limits and the demo store | Planned |
 | 6 | Human handoff inbox, answer feedback and the unanswered questions page | Planned |
@@ -25,7 +25,7 @@ Every answer shows where it came from, it says "I'm not sure" instead of guessin
 
 ## How an upload works
 
-Owners and admins add PDF, Markdown and text files on the Documents page. The browser sends each file straight to Supabase Storage, a small Python service checks it, and the page shows every status change live: Uploading, Waiting, Checking, then Ready, or Failed with a plain reason.
+Owners and admins add PDF, Markdown and text files on the Documents page. The browser sends each file straight to Supabase Storage, a small Python service checks it, and the page shows every status change live: Uploading, Waiting, Indexing, then Ready, or Failed with a plain reason.
 
 ```mermaid
 sequenceDiagram
@@ -60,7 +60,7 @@ If a doorbell is lost, the Cron safety net picks the job up within about a minut
 
 ![The Documents page: usage meters, the drop zone, and documents that are Ready or Failed with a plain reason](docs/screenshots/stage-2-documents.jpg)
 
-Status changes arrive live, without reloading (slowed down here so each step is visible):
+Status changes arrive live, without reloading (recorded in Stage 2, when Indexing was still called Checking, and slowed down so each step is visible):
 
 ![Three files uploading together, each going from Uploading to Checking to Ready or Failed](docs/screenshots/stage-2-live-status.gif)
 
@@ -116,6 +116,10 @@ Owners and admins can also add a page from their website by its address. Its tit
 
 Someone could type an address that only our server can reach, so the ingest service refuses everything that isn't on the public internet, connects to exactly the address it checked, and checks every redirect again. The rules, and the attacks they stop, are in [decision 0006](docs/decisions/0006-web-page-import.md).
 
+On the live site, a public page is Ready with its own title, and the private address that cloud servers use for their secrets is refused:
+
+![The live document list: a page from docs.python.org is Ready with 6 sections, 169.254.169.254 has failed with "This address can't be imported", and four help articles are Ready](docs/screenshots/stage-3-web-pages.jpg)
+
 ## Retrieval quality
 
 Measured by the [retrieval eval](services/ingest/evals/README.md) on the help centre of a made-up outdoor shop: 19 documents, 126 sections. Each cell is **hit@5 / MRR**: hit@5 is how often the section that answers the question is in the top 5, and MRR is 1 when it comes first, 0.5 when second, and so on.
@@ -125,7 +129,7 @@ Measured by the [retrieval eval](services/ingest/evals/README.md) on the help ce
 | Tuning set, 50 questions: the search settings were chosen on these | 87% / 0.79 | 100% / 0.97 | 90% / 0.82 | 90% / 0.60 | 92% / 0.81 |
 | Held-out set, 20 questions: written afterwards by an agent that never saw a score, used once | 60% / 0.38 | 100% / 1.00 | n/a | n/a | 80% / 0.69 |
 
-The held-out paraphrases are the weak spot: 4 of 10 miss the top 5. On a laptop CPU (Intel i7-10810U, one thread), indexing takes 50 ms of CPU per section on average, and a search takes 16 ms to embed the question plus 4.5 ms in Postgres (p50; 5.3 ms at p95). The full report, with every comparison, is in [evals/results/stage-3.md](services/ingest/evals/results/stage-3.md). CI runs the eval on every pull request and fails if either score drops more than 2 points.
+The held-out paraphrases are the weak spot: 4 of 10 miss the top 5. On a laptop CPU (Intel i7-10810U, one thread), indexing takes 50 ms of CPU per section on average, and a search takes 16 ms to embed the question plus 4.5 ms in Postgres (p50; 5.3 ms at p95). On the live site, four help articles took 66 ms of CPU per section, reading the files included. The full report, with every comparison, is in [evals/results/stage-3.md](services/ingest/evals/results/stage-3.md). CI runs the eval on every pull request and fails if either score drops more than 2 points.
 
 ## Decisions
 

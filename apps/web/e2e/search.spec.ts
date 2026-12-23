@@ -57,6 +57,36 @@ test("a Ready document shows its sections, re-indexes, and can be searched", asy
   await expect(result.getByTestId("search-scores")).toContainText(/Keyword match: \d\.\d\d/);
 });
 
+test("leaving the Search page clears its results, so a deleted document doesn't linger", async ({ page }) => {
+  await signIn(page, uniqueEmail("search-leaver"));
+  const slug = await createWorkspace(page, "Tidy Search Co");
+  await openDocuments(page, slug);
+  await uploadThroughButton(page, [files.markdown("Returns policy.md")]);
+  await expect(documentRow(page, "Returns policy.md").getByTestId("document-status")).toHaveText("Ready", {
+    timeout: 30_000,
+  });
+
+  // Move between the pages with the tabs, as a person would. A full page load
+  // would clear the results anyway.
+  const question = "Can I get my money back?";
+  await page.getByRole("link", { name: "Search", exact: true }).click();
+  await page.getByLabel("Question").fill(question);
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.getByTestId("search-result").first()).toContainText("Returns policy.md");
+
+  await page.getByRole("link", { name: "Documents", exact: true }).click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Delete Returns policy.md" }).click();
+  await expect(documentRow(page, "Returns policy.md")).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Search", exact: true }).click();
+  await expect(page.getByLabel("Question")).toHaveValue(question);
+  await expect(page.getByTestId("search-result")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.getByText("No sections match.", { exact: false })).toBeVisible();
+});
+
 test("an agent can search but can't re-index", async ({ browser }) => {
   const owner = await browser.newPage();
   await signIn(owner, uniqueEmail("search-boss"));

@@ -1,7 +1,8 @@
 # CiteDesk ingest service
 
-A small Python service that checks every uploaded help document and marks it
-Ready or Failed. Stage 3 will add text extraction and embeddings here.
+A small Python service that reads every uploaded help document or imported web
+page, splits it into sections, turns each section into an embedding, and marks
+the document Ready or Failed. It also embeds the questions people search for.
 
 ## What it does
 
@@ -13,8 +14,15 @@ Ready or Failed. Stage 3 will add text extraction and embeddings here.
    - a `.md` or `.txt` file must be UTF-8 text, not empty, with no NUL bytes.
 3. It computes the file's SHA-256 hash. If the workspace already has a Ready
    document with the same hash, the new one fails as a duplicate.
-4. It records the result through the `ingest_*` SQL functions, which only
-   accept the lease it was given.
+4. It reads the text, splits it into sections of up to 450 tokens and embeds
+   them in batches of 16, saving after each batch. A long document carries on
+   in a new request after 40 seconds.
+5. It records the result through the `ingest_*` SQL functions, which only
+   accept the lease it was given. A new index replaces the old one in one step.
+
+A web page has no file: the service reads its address from the database and
+fetches it with strict rules
+([decision 0006](../../docs/decisions/0006-web-page-import.md)).
 
 If the doorbell is lost, Supabase Cron calls `POST /v1/sweep` within a
 minute. The sweep expires stuck uploads, deletes files of deleted documents,
@@ -30,6 +38,7 @@ Each request does its work and then returns. Nothing runs in the background.
 | GET    | `/readyz`   | No     | Makes one real Supabase request. 200 if it works, 503 if not.    |
 | POST   | `/v1/jobs`  | Yes    | Body `{"job_id": "<uuid>"}`. Processes that job if it is waiting. |
 | POST   | `/v1/sweep` | Yes    | Body `{}`. Does whatever is due, within a 50 second budget.      |
+| POST   | `/v1/embed` | Yes    | Body `{"text": "..."}`. Returns the embedding of a question.     |
 
 `/docs` and `/openapi.json` exist only when `INGEST_ENV=development`.
 

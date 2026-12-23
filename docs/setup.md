@@ -136,7 +136,9 @@ The build downloads and checks the embedding model and makes its int8 copy
 (`[tool.vercel.scripts]` in `services/ingest/pyproject.toml`); nothing to
 set. To see how big the deployed function is, add the environment variable
 `VERCEL_ANALYZE_BUILD_OUTPUT` = `1` to a Preview deployment and read the
-build log.
+build log. If the log says "exceeds the standard size; optimizing
+dependencies", the service has passed 225 MB and will be slow to wake up: see
+[decision 0004](decisions/0004-embedding-model.md).
 
 The 60 second limit is in `services/ingest/vercel.json`. Both projects skip
 a build when none of their files changed since their last successful

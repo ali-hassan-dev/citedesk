@@ -1,21 +1,31 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState, useLayoutEffect } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { inputClass, labelClass } from "@/components/ui";
 import { type SearchResult, describePages, parseSnippet, scoreLabels } from "@/lib/search/results";
 import { MAX_SEARCH_CHARACTERS } from "@/lib/validation";
 import { type SearchState, searchSections } from "./actions";
 
-const IDLE: SearchState = { status: "idle" };
+const IDLE: SearchState = { status: "idle", query: "" };
+
+/** Runs a search. Without form data it clears the results and keeps the question. */
+async function searchOrClear(previous: SearchState, formData: FormData | null): Promise<SearchState> {
+  return formData ? searchSections(previous, formData) : { status: "idle", query: previous.query };
+}
 
 export function SearchForm({ workspaceId }: { workspaceId: string }) {
-  const [state, formAction] = useActionState(searchSections, IDLE);
-  const query = state.status === "idle" ? "" : state.query;
+  const [state, dispatch] = useActionState(searchOrClear, IDLE);
+
+  // Next.js hides a page you leave instead of closing it, so its results
+  // would still be there when you come back, even from a document deleted in
+  // the meantime. Clear them on the way out. React runs these one after
+  // another, so a search that is still running is cleared too.
+  useLayoutEffect(() => () => startTransition(() => dispatch(null)), [dispatch]);
 
   return (
     <div className="space-y-6">
-      <form action={formAction} className="space-y-2" role="search">
+      <form action={dispatch} className="space-y-2" role="search">
         <input type="hidden" name="workspaceId" value={workspaceId} />
         <label htmlFor="search-query" className={labelClass}>
           Question
@@ -27,8 +37,8 @@ export function SearchForm({ workspaceId }: { workspaceId: string }) {
             type="search"
             required
             maxLength={MAX_SEARCH_CHARACTERS}
-            defaultValue={query}
-            key={query}
+            defaultValue={state.query}
+            key={state.query}
             placeholder="How long does shipping take?"
             className={`${inputClass} min-w-0 flex-1`}
           />

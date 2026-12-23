@@ -13,7 +13,7 @@ import { firstError, searchSchema } from "@/lib/validation";
 // lists. Without an embedding it matches the question's words instead.
 
 export type SearchState =
-  | { status: "idle" }
+  | { status: "idle"; query: string }
   | { status: "error"; message: string; query: string }
   | { status: "done"; query: string; results: SearchResult[]; keywordsOnly: boolean };
 
