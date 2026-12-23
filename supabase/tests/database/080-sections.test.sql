@@ -3,7 +3,7 @@
 -- Workspace A: Ava (owner), Cal (admin), Dee (agent). Workspace B: Ben (owner).
 
 begin;
-select plan(35);
+select plan(38);
 
 select tests.seed_two_workspaces();
 
@@ -256,47 +256,62 @@ select tests.clear_authentication();
 update public.documents set section_count = 3 where id = (select id from ids where name = 'guide');
 
 -- ---------------------------------------------------------------------------
--- The monthly indexing budget
+-- The indexing budget for the last 30 days
 -- ---------------------------------------------------------------------------
 
--- A local database may already have CPU time recorded this month, so the
--- check is on the increase.
-create temporary table cpu_before on commit drop as
-select coalesce((select m.cpu_ms from private.indexing_cpu_months as m
-                 where m.month = date_trunc('month', now() at time zone 'utc')::date), 0) as cpu_ms;
+-- A local database may already have CPU time recorded, so start from none.
+-- The test's transaction is rolled back at the end.
+delete from private.indexing_cpu_days;
 
 select tests.authenticate_as_service();
 select public.ingest_record_cpu((select id from ids where name = 'reindex_job'), 1500);
+select public.ingest_record_cpu((select id from ids where name = 'reindex_job'), 500);
 select public.ingest_record_cpu((select id from ids where name = 'reindex_job'), 0);
 select tests.clear_authentication();
 
 select is(
   (select r.cpu_ms from public.indexing_runs as r
    where r.document_id = (select id from ids where name = 'guide')),
-  1500::bigint,
+  2000::bigint,
   'CPU time is added to the job''s run'
 );
-select is(
-  (select m.cpu_ms - (select b.cpu_ms from cpu_before as b) from private.indexing_cpu_months as m
-   where m.month = date_trunc('month', now() at time zone 'utc')::date),
-  1500::bigint,
-  'and to this month''s total'
+select results_eq(
+  'select day, cpu_ms from private.indexing_cpu_days',
+  $$ values ((now() at time zone 'utc')::date, 2000::bigint) $$,
+  'and to today''s total'
 );
 
-update private.indexing_cpu_months
-set cpu_ms = private.monthly_indexing_cpu_budget_ms()
-where month = date_trunc('month', now() at time zone 'utc')::date;
+-- Half the budget late in one month and half early in the next must count
+-- together, because Vercel counts the last 30 days, not the calendar month.
+insert into private.indexing_cpu_days (day, cpu_ms)
+values ((now() at time zone 'utc')::date - 31, private.indexing_cpu_budget_ms());
+select is(
+  private.indexing_cpu_used_ms(), 2000::bigint,
+  'a day more than 30 days ago no longer counts'
+);
+select lives_ok(
+  $$ select private.assert_indexing_budget() $$,
+  'so it doesn''t stop uploads'
+);
+
+insert into private.indexing_cpu_days (day, cpu_ms)
+values ((now() at time zone 'utc')::date - 30, private.indexing_cpu_budget_ms() - 2001);
+select lives_ok(
+  $$ select private.assert_indexing_budget() $$,
+  'one millisecond under the budget still works'
+);
+update private.indexing_cpu_days set cpu_ms = cpu_ms + 1 where day = (now() at time zone 'utc')::date - 30;
 
 select throws_ok(
   $$ select tests.start_upload(tests.id('ava'), tests.id('workspace_a')) $$,
-  'P0001', 'The demo''s indexing budget for this month is used up. It resets on the 1st.',
-  'with the month''s budget used up, uploads stop'
+  'P0001', 'The demo has used its indexing budget for the last 30 days. Room opens up as older days drop out.',
+  'with the 30-day budget used up, uploads stop'
 );
 
 select tests.authenticate_as(tests.id('ava'));
 select throws_ok(
   format($$ select public.reindex_document(%L) $$, (select id from ids where name = 'guide')),
-  'P0001', 'The demo''s indexing budget for this month is used up. It resets on the 1st.',
+  'P0001', 'The demo has used its indexing budget for the last 30 days. Room opens up as older days drop out.',
   'and so does re-indexing'
 );
 select is(
