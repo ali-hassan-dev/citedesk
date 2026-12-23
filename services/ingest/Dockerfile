@@ -19,9 +19,10 @@ COPY ingest ./ingest
 RUN uv sync --frozen --no-dev --no-editable
 
 # The embedding model: downloaded at the pinned commit, made into int8 and
-# checked against its pinned SHA-256. Never stored in git.
+# checked against its pinned SHA-256. Never stored in git. The packages that make
+# it stay in a temporary environment, as on Vercel (see pyproject.toml).
 ENV INGEST_MODEL_DIR=/app/models
-RUN /app/.venv/bin/python -m ingest.model_files
+RUN uv run --isolated --frozen --no-dev --group model python -m ingest.model_files
 
 # Stage 2: a small runtime image with only the virtual environment.
 FROM python:3.14-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76

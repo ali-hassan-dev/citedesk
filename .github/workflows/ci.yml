@@ -244,7 +244,7 @@ jobs:
       - name: Known vulnerabilities in dependencies (pip-audit)
         if: matrix.python == '3.14'
         run: |
-          uv export --frozen --no-dev --no-emit-project --format requirements-txt -o "$RUNNER_TEMP/requirements.txt"
+          uv export --frozen --no-dev --group model --no-emit-project --format requirements-txt -o "$RUNNER_TEMP/requirements.txt"
           uvx pip-audit==2.10.1 --disable-pip --require-hashes -r "$RUNNER_TEMP/requirements.txt"
 
       - name: Build the container image and check /healthz
@@ -259,6 +259,18 @@ jobs:
           curl -fsS http://127.0.0.1:8000/healthz
           test "$(docker exec ingest id -u)" != "0"
           docker rm -f ingest
+
+      # Above 225 MB, Vercel downloads packages each time the service wakes up,
+      # which makes the first request slow. Vercel adds about 16 MB of its own
+      # to what is measured here, so this limit leaves room for that.
+      - name: The service stays small enough to start fast
+        if: matrix.python == '3.14'
+        run: |
+          size=$(docker run --rm --user 0 --entrypoint sh citedesk-ingest:ci -c \
+            'find /app/.venv/lib/python3.14/site-packages /app/models -type f ! -name "*.pyc" -printf "%s\n"' \
+            | awk '{ total += $1 } END { printf "%d", total / 1024 / 1024 }')
+          echo "Packages and model: $size MB (limit 207 MB)"
+          test "$size" -gt 0 && test "$size" -le 207
 
   e2e:
     name: e2e

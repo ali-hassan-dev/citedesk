@@ -10,7 +10,6 @@ dependencies = [
     "httpx>=0.29.0",
     "markdown-it-py>=4.4.0",
     "numpy>=2.5.5",
-    "onnx>=1.24.0 ; python_full_version < '3.15'",
     "onnxruntime>=1.32.0 ; python_full_version < '3.15'",
     "pypdf[crypto]>=7.4.2",
     "selectolax>=1.0.2",
@@ -36,7 +35,12 @@ module-root = ""
 override-dependencies = ["huggingface-hub ; sys_platform == 'never'"]
 
 [dependency-groups]
+# Only for making the int8 model (ingest.model_files). Not a dependency of the
+# service: when all its files pass 225 MB, Vercel leaves packages out of the
+# deployment and downloads them each time the service wakes up, which is slow.
+model = ["onnx>=1.24.0 ; python_full_version < '3.15'"]
 dev = [
+    { include-group = "model" },
     "httpx2>=2.18.1",
     "mypy>=2.4.1",
     "pg8000>=1.31.8",
@@ -52,9 +56,11 @@ dev = [
 entrypoint = "ingest.main:app"
 
 # Runs after the dependencies are installed: downloads the tokenizer and the
-# official model, makes the int8 copy, and checks every SHA-256.
+# official model, makes the int8 copy, and checks every SHA-256. It runs in a
+# temporary environment, so the `model` group's packages never reach the
+# deployed service.
 [tool.vercel.scripts]
-build = "python -m ingest.model_files"
+build = "uv run --isolated --frozen --no-dev --group model python -m ingest.model_files"
 
 [tool.ruff]
 line-length = 120
