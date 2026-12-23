@@ -33,10 +33,11 @@ The two projects share one Hobby account's allowance.
 
 | Limit | Free allowance | How we stay inside it |
 | --- | --- | --- |
-| Function invocations | 1,000,000 a month | One doorbell per upload or page import, capped together at 20 an hour per person. Cron calls the sweep only when something is due, not every minute. |
-| Active CPU | 4 hours a month | Indexing is the big user. See "The indexing budget" below. |
+| Function invocations | 1,000,000 in any 30 days | One doorbell per upload or page import, capped together at 20 an hour per person. Cron calls the sweep only when something is due, not every minute. |
+| Active CPU | 4 hours in any 30 days | Indexing is the big user. See "The indexing budget" below. |
+| Stored functions | 10 GB, and every deployment counts for 30 days | The ingest service is only deployed when its own files change. Over the limit, new deployments can be blocked; the live site keeps running. |
 | Request length | 300 seconds | Our limit is 60 seconds per request; the sweep stops itself at 50. |
-| What happens at the limit | Projects pause until the next month; nothing is billed | The upload limits above keep normal demo use far below it. |
+| What happens at the limit | The account is paused and nothing is billed. It [stays paused](https://vercel.com/docs/functions/usage-and-pricing) until you contact Vercel, so we must never get there. | The upload limits above keep normal demo use far below it, and the indexing budget stops the one thing that could reach it. |
 | Terms | Personal, non-commercial use | Fine for a portfolio demo. See "What to upgrade first". |
 
 ### The indexing budget
@@ -50,16 +51,31 @@ on a laptop CPU (Intel i7-10810U), one thread, as the service runs:
 | Reading and splitting 19 help-centre documents | 141 ms in total |
 | Embedding one search question | 16 ms |
 
-New indexing stops for the month once it has used **2 hours** of CPU, half
-of Vercel Hobby's 4. People then see "The demo's indexing budget for this
-month is used up. It resets on the 1st." Search keeps working, and the other
-2 hours are left for checking files, searches and the sweep.
+Measured on the live site on 23 December 2026, everything included
+(downloading, checking, splitting and embedding):
 
-At the measured speed, 2 hours is about 144,000 sections at the average and
-76,000 at p95: re-indexing every section the demo can hold (40,000) fits
-with room to spare. Vercel's CPUs may be slower than this laptop. That can't
-cause a bill: the service records the CPU time each run really used, and the
-budget counts that.
+| Work | CPU time |
+| --- | --- |
+| Four Markdown help articles, 24 sections | 66 ms per section |
+| One web page, 6 sections, fetched and cleaned first | 1.5 s in total |
+
+This is a small sample. It is about a third above the laptop's figure, which
+covers the embedding only.
+
+New indexing stops once the last 30 days have used **2 hours** of CPU, half
+of Vercel Hobby's 4. People then see "The demo has used its indexing budget
+for the last 30 days. Room opens up as older days drop out." Search keeps
+working, and the other 2 hours are left for searches, page views and the
+sweep.
+
+It counts 30 days and not the calendar month because Vercel does. With a
+budget that reset on the 1st, 2 hours at the end of one month and 2 more at
+the start of the next would have used all 4.
+
+At the live speed, 2 hours is about 108,000 sections. Re-indexing every
+section the demo can hold (40,000) would take about 44 minutes. The service
+records the CPU time each run really used, and the budget counts that, so a
+slower machine can't push it over.
 
 ### GitHub Actions
 
@@ -78,10 +94,23 @@ budget counts that.
    the 800 MB cap, or a paused project would hurt real users. Pro has no
    inactivity pause and includes daily backups.
 3. **The ingest service's Vercel plan**, only if real customers need more
-   indexing than the 2 hours a month the demo allows itself.
+   indexing than the 2 hours in 30 days the demo allows itself.
+
+## What the demo has used
+
+From each provider's Usage page on 23 December 2026:
+
+| Service | What | Used | Free limit |
+| --- | --- | --- | --- |
+| Vercel, last 30 days | Active CPU | 1 min 46 s | 4 hours |
+| Vercel, last 30 days | Function invocations | 1,060 | 1,000,000 |
+| Vercel, last 30 days | Data transfer | 45 MB | 100 GB |
+| Vercel | Stored functions | 1.73 GB | 10 GB |
+| Supabase | Database size | 31 MB | 500 MB |
+| Supabase, since 15 December | Realtime messages | 98 | 2,000,000 |
 
 ## Checking usage
 
 - Vercel: Dashboard, Usage (per account).
-- Supabase: Project, Settings, Usage.
+- Supabase: Organization, Usage.
 - GitHub: the repository's Actions tab, and Settings, Billing.

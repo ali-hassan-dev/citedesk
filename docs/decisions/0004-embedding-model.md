@@ -46,6 +46,7 @@ on 60 tuning questions over a 19-document demo help centre:
 | Meaning search, fp32 vs int8 (hit@5 / MRR) | 92% / 0.81 for both |
 | Same vectors as the official model (tests, against reference embeddings made with sentence-transformers) | cosine at least 0.999 for fp32 and 0.98 for int8 |
 | CPU per section, int8 vs fp32 (mean) | 50 ms vs 60 ms on the eval machine |
+| CPU per section on the live site, int8, reading the file included | 66 ms (four help articles, 24 sections) |
 | Model file size, int8 vs fp32 | 33 MB vs 127 MB |
 
 The plan was to keep int8 unless it lost more than 1 point of hit@5. It lost
@@ -70,5 +71,10 @@ nothing, and it is smaller and faster, so int8 is what the service runs.
 - Switching models means re-indexing every document. The stored model id
   makes that safe: old sections are ignored until their document is rebuilt.
 - CPU is the limit on indexing. The service records the real CPU time of
-  every run, and new indexing stops for the month at half of Vercel Hobby's 4
-  hours. See [running-costs.md](../running-costs.md).
+  every run, and new indexing stops once the last 30 days have used half of
+  Vercel Hobby's 4 hours. See [running-costs.md](../running-costs.md).
+- The model and its libraries make the service big. When everything together
+  passes 225 MB, Vercel leaves packages out and downloads them each time the
+  service wakes up. So the `onnx` package, which only makes the int8 file
+  during the build, is not part of the service, and CI fails if the packages
+  and the model grow past 207 MB.

@@ -21,7 +21,8 @@ down.
 
 Vercel Hobby supports Python 3.14 and FastAPI, needs no card, and pauses
 instead of billing when a limit is reached. Requests can run for minutes, so
-our 60 second limit leaves room, and there is no sleeping server to wake.
+our 60 second limit leaves room. After a quiet spell the first request is
+slower, because Vercel starts the service again, but it is still answered.
 
 Guardrails that keep the demo inside the free limits:
 
