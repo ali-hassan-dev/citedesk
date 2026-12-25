@@ -15,6 +15,17 @@ const serverEnvSchema = z.object({
   // jobs up instead of the doorbell.
   INGEST_SERVICE_URL: z.url().optional(),
   INGEST_SIGNING_SECRET: z.string().startsWith("whsec_").optional(),
+  // Chat. Without a model key the bot says it can't answer right now.
+  CLOUDFLARE_ACCOUNT_ID: z.string().optional(),
+  CLOUDFLARE_API_TOKEN: z.string().optional(),
+  // Signs every answer we save. The database's Vault holds the same value.
+  CHAT_SIGNING_SECRET: z.string().startsWith("whsec_").optional(),
+  // Another first choice from lib/chat/models.ts.
+  CHAT_MODEL: z.string().optional(),
+  // Only for Claude Haiku 5.5, which is off unless CHAT_MODEL names it.
+  ANTHROPIC_API_KEY: z.string().optional(),
+  // Only the end-to-end tests set this, to answer with a made-up model.
+  CHAT_API_BASE_URL: z.url().optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -28,5 +39,11 @@ export function serverEnv(): ServerEnv {
     SMTP_FROM: process.env.SMTP_FROM || undefined,
     INGEST_SERVICE_URL: process.env.INGEST_SERVICE_URL || undefined,
     INGEST_SIGNING_SECRET: process.env.INGEST_SIGNING_SECRET || undefined,
+    CLOUDFLARE_ACCOUNT_ID: process.env.CLOUDFLARE_ACCOUNT_ID || undefined,
+    CLOUDFLARE_API_TOKEN: process.env.CLOUDFLARE_API_TOKEN || undefined,
+    CHAT_SIGNING_SECRET: process.env.CHAT_SIGNING_SECRET || undefined,
+    CHAT_MODEL: process.env.CHAT_MODEL || undefined,
+    ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY || undefined,
+    CHAT_API_BASE_URL: process.env.CHAT_API_BASE_URL || undefined,
   });
 }

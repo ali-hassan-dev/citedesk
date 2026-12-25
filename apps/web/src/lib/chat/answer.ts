@@ -1,5 +1,6 @@
 import "server-only";
 import { generateText, streamText } from "ai";
+import type { Source } from "./messages";
 import { type TokenUse, costOf } from "./models";
 import { type EarlierMessage, ANSWER_INSTRUCTIONS, REWRITE_INSTRUCTIONS, answerPrompt, rewritePrompt } from "./prompt";
 import { type ReadyModel, describeFailure, judgeFailure } from "./provider";
@@ -50,17 +51,6 @@ export type SearchOutcome = {
   sections: FoundSection[];
   /** False when the embedding service couldn't be reached and only words were matched. */
   searchedByMeaning: boolean;
-};
-
-/** What is shown and saved about a source. Not the section's text: see the chat migration. */
-export type Source = {
-  number: number;
-  sectionId: number;
-  documentId: string;
-  documentName: string;
-  heading: string;
-  pageStart: number | null;
-  pageEnd: number | null;
 };
 
 export type AnswerEvent =

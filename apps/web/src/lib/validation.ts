@@ -80,6 +80,31 @@ export const documentActionSchema = z.object({
 /** The same limit the database and the ingest service enforce. */
 export const MAX_SEARCH_CHARACTERS = 500;
 
+/** The same limit the database enforces in chat_begin. */
+export const MAX_QUESTION_CHARACTERS = 500;
+
+export const chatRequestSchema = z.object({
+  workspaceId: workspaceIdSchema,
+  /** Null starts a new chat. */
+  conversationId: z.uuid({ error: "Unknown chat." }).nullable(),
+  question: z
+    .string({ error: "Type a question." })
+    .trim()
+    .min(1, { error: "Type a question." })
+    .max(MAX_QUESTION_CHARACTERS, { error: `A question can be at most ${MAX_QUESTION_CHARACTERS} characters.` }),
+});
+
+export const deleteChatSchema = z.object({
+  workspaceId: workspaceIdSchema,
+  conversationId: z.uuid({ error: "Unknown chat." }),
+});
+
+export const readSourceSchema = z.object({
+  workspaceId: workspaceIdSchema,
+  documentId: z.uuid({ error: "Unknown document." }),
+  sectionId: z.number().int().positive(),
+});
+
 export const searchSchema = z.object({
   workspaceId: workspaceIdSchema,
   query: z
