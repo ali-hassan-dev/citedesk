@@ -13,6 +13,7 @@ Limits below are from each provider's pricing and limits pages in December
 | --- | --- | --- | --- | --- |
 | [Vercel](https://vercel.com/pricing) | Web app and ingest service (two projects) | Hobby | No | $0 |
 | [Supabase](https://supabase.com/pricing) | Postgres, auth, Storage, Realtime, Cron, Vault | Free | No | $0 |
+| [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/platform/pricing/) | The chat models | Free | Its docs don't say; to confirm at sign-up | $0 |
 | [GitHub Actions](https://docs.github.com/en/billing/managing-billing-for-your-products/managing-billing-for-github-actions/about-billing-for-github-actions) | CI, daily health check, nightly backup | Free for public repositories | No | $0 |
 
 ## The limits that matter, and how we stay inside them
@@ -77,6 +78,18 @@ section the demo can hold (40,000) would take about 44 minutes. The service
 records the CPU time each run really used, and the budget counts that, so a
 slower machine can't push it over.
 
+### Cloudflare Workers AI
+
+| Limit | Free allowance | How we stay inside it |
+| --- | --- | --- |
+| Neurons (their unit of use) | 10,000 a day, from 00:00 UTC | Chat stops at 8,000 with "The demo has used up today's free AI allowance. It starts again at 00:00 UTC." The rest is for the daily health check and the [answer test](../apps/web/evals/README.md), which stops at 1,900. |
+| What happens at the limit | Calls fail and nothing is billed | We stop before it. If it happens anyway, people see the same message. |
+
+One person can ask 20 questions an hour and 60 a day across all their
+workspaces, and one workspace 100 a day. Each question reserves 50 neurons
+before the model is called, so many at once can't overshoot. The real use
+replaces that when the answer is saved.
+
 ### GitHub Actions
 
 | Limit | Allowance | Note |
@@ -113,4 +126,5 @@ From each provider's Usage page on 23 December 2026:
 
 - Vercel: Dashboard, Usage (per account).
 - Supabase: Organization, Usage.
+- Cloudflare: Workers AI, in the dashboard.
 - GitHub: the repository's Actions tab, and Settings, Billing.
