@@ -15,7 +15,7 @@ Every answer shows where it came from, it says "I'm not sure" instead of guessin
 | 1 | Repo, tooling, CI, local Supabase, workspaces, login, invites, row-level security and isolation tests | Done |
 | 2 | Document upload, ingestion jobs, the Python service skeleton and its signed trigger | Done |
 | 3 | Text extraction, web page import, chunking, embeddings, hybrid search and retrieval tests | Done |
-| 4 | Streaming chat with citations, the refusal threshold and the Playground | Planned |
+| 4 | Streaming chat with citations, the refusal threshold and the Playground | In progress |
 | 5 | Embeddable widget, public keys, domain allowlist, rate limits and the demo store | Planned |
 | 6 | Human handoff inbox, answer feedback and the unanswered questions page | Planned |
 | 7 | Actions (order status, tickets) and prompt injection tests | Planned |
@@ -70,9 +70,9 @@ Agents see the same documents, without the upload or delete buttons:
 
 ## How retrieval works
 
-Once a file is checked, the ingest service reads it, splits it into sections and turns each section into an embedding. Search then finds the sections that answer a question. The bot in Stage 4 will answer from those sections and cite them.
+Once a file is checked, the ingest service reads it, splits it into sections and turns each section into an embedding. Search then finds the sections that answer a question. The bot answers from those sections and cites them.
 
-Embeddings run inside our own service: no third-party AI sees customer documents.
+Embeddings run inside our own service. To write an answer, the question and the few matching sections are sent to Cloudflare Workers AI, which [says it doesn't train on them](https://developers.cloudflare.com/workers-ai/platform/data-usage/) (checked on 26 December 2026). For a follow-up question, the chat's last few messages go too.
 
 ```mermaid
 flowchart LR
@@ -139,6 +139,8 @@ The held-out paraphrases are the weak spot: 4 of 10 miss the top 5. On a laptop 
 - [0004: Run a small open embedding model inside our own service](docs/decisions/0004-embedding-model.md)
 - [0005: Split documents by structure, search by meaning plus exact terms](docs/decisions/0005-chunking-and-search.md)
 - [0006: Import one web page at a time, and never trust its address](docs/decisions/0006-web-page-import.md)
+- [0007: Write answers with an open model on Cloudflare Workers AI](docs/decisions/0007-chat-model.md)
+- [0008: Refuse twice, cite from our own list, and save only signed answers](docs/decisions/0008-refusal-and-citations.md)
 
 ## Run it locally
 

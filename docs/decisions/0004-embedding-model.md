@@ -10,7 +10,7 @@ section of every document and for every question. The model that makes them
 has to:
 
 - cost nothing and need no credit card (decision 0003);
-- keep customer documents inside CiteDesk, with no third party reading them;
+- turn documents into embeddings without sending them to anyone else;
 - fit in a Vercel Hobby function, and leave room in its 4 hours of CPU a month;
 - be good enough on real help-centre questions, measured, not assumed.
 
@@ -63,8 +63,11 @@ nothing, and it is smaller and faster, so int8 is what the service runs.
 
 ## Consequences
 
-- No third-party AI sees customer documents: embeddings run inside our own
-  service.
+- Embeddings run inside our own service, so indexing and searching send no
+  documents to another company. **Changed in Stage 4:** to write an answer, the
+  question and the few matching sections are sent to Cloudflare Workers AI,
+  which [says it doesn't train on them](https://developers.cloudflare.com/workers-ai/platform/data-usage/)
+  (checked on 26 December 2026). See [decision 0007](0007-chat-model.md).
 - ONNX Runtime reports usage events to Microsoft by default. The service
   switches that off before the library loads.
 - English only, until we switch models.
