@@ -2,7 +2,7 @@
 
 import { requireMembership } from "@/lib/auth/require-membership";
 import { embedQuestion, toVectorText } from "@/lib/ingest/embed";
-import type { SearchResult } from "@/lib/search/results";
+import { type SearchResult, SECTIONS_READ } from "@/lib/search/results";
 import { failureFrom, isFriendlyDatabaseError } from "@/lib/server-actions";
 import { firstError, searchSchema } from "@/lib/validation";
 
@@ -16,8 +16,6 @@ export type SearchState =
   | { status: "idle"; query: string }
   | { status: "error"; message: string; query: string }
   | { status: "done"; query: string; results: SearchResult[]; keywordsOnly: boolean };
-
-const RESULTS = 5;
 
 export async function searchSections(_previous: SearchState, formData: FormData): Promise<SearchState> {
   const query = typeof formData.get("query") === "string" ? String(formData.get("query")) : "";
@@ -35,7 +33,7 @@ export async function searchSections(_previous: SearchState, formData: FormData)
       p_workspace_id: workspaceId,
       p_query_embedding: embedded ? toVectorText(embedded.embedding) : null,
       p_query_text: parsed.data.query,
-      p_k: RESULTS,
+      p_k: SECTIONS_READ,
     });
     if (isFriendlyDatabaseError(error)) return { status: "error", message: error.message, query };
     if (error) throw error;

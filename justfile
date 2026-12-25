@@ -52,11 +52,11 @@ test-integration:
 test-db:
     pnpm exec supabase test db
 
-# Measure search quality on the demo help centre and update evals/results/stage-3.md
+# Measure search quality on the demo help centre and update evals/results/stage-4-retrieval.md
 # (needs the local database: `just dev` or `pnpm exec supabase start`)
 eval:
     uv run --directory services/ingest python -m ingest.model_files --precision both
-    uv run --directory services/ingest python -m evals.run --check --results evals/results/stage-3.md
+    uv run --directory services/ingest python -m evals.run --check --results evals/results/stage-4-retrieval.md
 
 # Rebuild the local database from the migrations and load the seed data
 seed:

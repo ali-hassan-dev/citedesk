@@ -124,8 +124,8 @@ jobs:
           git diff --exit-code -- apps/web/src/lib/supabase/database.types.ts \
             || (echo "database.types.ts is out of date. Run 'pnpm db:types' and commit the result." && exit 1)
 
-  # How often search finds the section that answers a question: 50 labelled
-  # questions over a demo help centre. Fails when hit@5 or MRR drops more than
+  # How often search finds the section that answers a question, on labelled
+  # questions over a demo help centre. Fails when hit@8 or MRR drops more than
   # 2 points below services/ingest/evals/baseline.json. See evals/README.md.
   retrieval:
     name: retrieval
