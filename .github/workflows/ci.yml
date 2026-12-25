@@ -330,6 +330,11 @@ jobs:
       - name: Ingest service integration tests
         run: uv run --frozen --directory services/ingest --env-file .env pytest -m integration
 
+      # The database checks the signature on every chat answer, so it needs the
+      # same secret as the web app.
+      - name: Store the signing secrets in the local database
+        run: node scripts/write-local-vault.mjs
+
       - name: Install Chromium for Playwright
         run: pnpm --filter @citedesk/web exec playwright install --with-deps chromium
 

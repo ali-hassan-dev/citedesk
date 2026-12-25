@@ -29,6 +29,22 @@ export default defineConfig({
       url: baseURL,
       reuseExistingServer: !isCI,
       timeout: 120_000,
+      // Answer with the made-up model below, never with Cloudflare. A dev
+      // server you started yourself doesn't get these settings, so stop it
+      // before you run the chat tests.
+      env: {
+        CHAT_API_BASE_URL: "http://127.0.0.1:4020/v1",
+        CLOUDFLARE_ACCOUNT_ID: "test",
+        CLOUDFLARE_API_TOKEN: "test",
+        CHAT_MODEL: "",
+        ANTHROPIC_API_KEY: "",
+      },
+    },
+    {
+      command: "node e2e/fake-model.mjs",
+      url: "http://127.0.0.1:4020/healthz",
+      reuseExistingServer: !isCI,
+      timeout: 20_000,
     },
     {
       // The ingest service, so uploads really get checked. Its settings
