@@ -1,6 +1,8 @@
 # Once a day, check that the live demo works:
 #   - the ingest service's /readyz, which makes one real Supabase request;
-#   - the web app's home page.
+#   - the web app's home page;
+#   - both chat models, with one word each, because Cloudflare can retire a
+#     model or move it to the paid plan with little notice.
 #
 # Why daily:
 #   - A failed run emails the repository owner, so a broken demo is noticed.
@@ -11,6 +13,10 @@
 #   WEB_URL             for example https://citedesk.vercel.app
 #   INGEST_SERVICE_URL  for example https://citedesk-ingest.vercel.app
 # Neither is secret. Until both are set, the run only prints a warning.
+#
+# The same page has a Secrets tab, for the chat models:
+#   CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN
+# Until both are set, the chat models are not checked.
 #
 # GitHub turns off scheduled workflows in public repositories after 60 days
 # without any repository activity. A push or a merged pull request resets
@@ -38,6 +44,7 @@ jobs:
     env:
       WEB_URL: ${{ vars.WEB_URL }}
       INGEST_SERVICE_URL: ${{ vars.INGEST_SERVICE_URL }}
+      HAS_CLOUDFLARE: ${{ secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.CLOUDFLARE_API_TOKEN != '' }}
     steps:
       - name: Settings are present
         id: settings
@@ -65,3 +72,21 @@ jobs:
             --retry 3 --retry-delay 10 --retry-all-errors \
             --output /dev/null --write-out "HTTP %{http_code} in %{time_total}s\n" \
             "${WEB_URL%/}/"
+
+      # These run even when a step above failed, so one email shows everything.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: always() && env.HAS_CLOUDFLARE == 'true'
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: always() && env.HAS_CLOUDFLARE == 'true'
+        with:
+          node-version-file: .node-version
+
+      - name: Both chat models answer
+        if: always() && env.HAS_CLOUDFLARE == 'true'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/check-chat-models.mjs
