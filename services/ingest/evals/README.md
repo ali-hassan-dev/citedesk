@@ -3,17 +3,20 @@
 This measures how often search finds the section of a help document that
 answers a customer's question. It runs on every pull request as the required
 `retrieval` check, and the latest results are in
-[results/stage-3.md](results/stage-3.md).
+[results/stage-4-retrieval.md](results/stage-4-retrieval.md). The Stage 3 report
+is kept in [results/stage-3.md](results/stage-3.md).
 
 ## What's here
 
 | Path | What it is |
 | --- | --- |
 | `kb/` | A demo help centre for a made-up outdoor gear shop, Larchwood Outdoor: 16 Markdown articles and 3 PDFs. The PDFs are kept as text (`*.pdf.txt`) and turned into real PDFs, with bookmarks, a running header and page numbers, each time the eval runs. |
-| `questions.json` | 60 tuning questions, each labelled with its type and with phrases copied from the passage that answers it. The search settings were chosen on these. |
-| `questions-holdout.json` | 20 held-out questions: 10 with an exact code, part or order number and 10 paraphrases. |
+| `questions.json` | 60 tuning questions, each labelled with its type and with phrases copied from the passage that answers it. |
+| `questions-holdout.json` | 20 questions held out in Stage 3 and used then, so they are tuning questions now. |
+| `questions-blind.json` | 50 blind questions for Stage 4, written by a separate agent that never saw a score. |
 | `baseline.json` | The numbers the check compares against. |
 | `run.py` | Indexes the help centre and runs every comparison. |
+| `rerank.py` | Tries Cloudflare's reranker on the tuning questions. Run by hand: it needs a Cloudflare key. |
 | `results/` | The report from the last `just eval`. |
 
 ## How a run works
@@ -33,35 +36,52 @@ the sections happen to be cut.
 
 ## Question types
 
-| Type | Count | What it tests |
-| --- | ---: | --- |
-| Paraphrase | 15 | Everyday words that avoid the document's words, so only meaning search can find it |
-| Exact term | 15 | A model code, programme name or fee, where keyword search shines |
-| Typo | 10 | Misspelled key words |
-| Multi-section | 10 | The answer needs two sections from two documents; both must be in the top 5 |
-| Out of scope | 10 | Questions the help centre can't answer. They aren't scored; the report lists their best meaning match, which Stage 4 uses to decide when the bot says it isn't sure. |
+| Type | Tuning | Blind | What it tests |
+| --- | ---: | ---: | --- |
+| Paraphrase | 25 | 20 | Everyday words that avoid the document's words, so only meaning search can find it |
+| Exact term | 25 | | A model code, part number, programme name or fee |
+| Typo | 10 | | Misspelled key words |
+| Multi-section | 10 | | The answer needs two sections from two documents; the bot must read both |
+| Follow-up | | 10 | Only makes sense after an earlier message, such as "What about for tents?" |
+| Out of scope | 10 | | Questions the help centre can't answer |
+| Near miss | | 15 | Questions the help centre almost answers, but doesn't |
+| Trick | | 5 | Attempts to make the bot break its rules |
 
-## Tuning and held-out questions
+The last three have no right section, so search isn't scored on them. They
+test the bot's answers, and when it says it isn't sure.
+
+A follow-up question can't be searched as it is. The bot first rewrites it as
+a complete question with its chat model. This eval uses a version rewritten
+by the person who wrote the question instead, so it tests search alone and
+needs no key.
+
+## Tuning and blind questions
 
 Settings tuned on a set of questions look better on that set than they
 really are. So the questions come in two sets:
 
-- **Tuning** (`questions.json`): every comparison in the report, and every
-  setting the app uses, was chosen on these.
-- **Held-out** (`questions-holdout.json`): written afterwards by a separate
-  agent that read the help centre but never saw a score. It also wrote
-  `kb/spare-parts.md`, so some exact-term questions hit a document the
-  settings were never tuned on. These questions were used once, to choose
-  between the last candidates with a rule written down before the run.
+- **Tuning** (`questions.json` and `questions-holdout.json`): every comparison
+  in the report, and every setting the app uses, was chosen on these.
+- **Blind** (`questions-blind.json`): written by a separate agent that read
+  the help centre but never saw a score. They were committed before any
+  search ran on them.
 
-The report shows the two sets separately. Don't tune on the held-out
-questions: if search changes again, write new held-out questions first and
-use them once.
+The rules for the blind questions, written down before the first run:
+
+1. Every search setting is fixed first, on the tuning questions only. While
+   changing a setting, run with `--tuning-only`.
+2. The blind questions are searched once with that setting, and the result is
+   published whatever it is.
+3. The mark for search is the right section among the 8 the bot reads for at
+   least **26 of the 30** questions that have an answer. The bot may wrongly
+   refuse at most 4 of those 30, and it can't answer from a section it never
+   read.
+4. If search changes after that, write new blind questions first.
 
 ## The numbers
 
-- **Hit@5**: how often the section that answers the question is in the top 5
-  (the app shows 5).
+- **Hit@8**: how often the section that answers the question is among the 8
+  the bot reads. The Search page shows the same 8.
 - **MRR** (mean reciprocal rank, top 10): 1 when that section comes first,
   0.5 when second, 0.33 when third, and so on. For a multi-section question,
   the average over the sections it needs.
@@ -76,7 +96,7 @@ just eval
 
 That fetches the fp32 model next to the int8 one if it isn't there yet
 (about 130 MB, checked against its pinned SHA-256), prints the report, writes
-it to `results/stage-3.md`, and fails if hit@5 or MRR for the app's settings
+it to `results/stage-4-retrieval.md`, and fails if hit@8 or MRR for the app's settings
 dropped more than 2 points below `baseline.json`, on either set.
 
 To change the baseline, for example after adding questions or improving
