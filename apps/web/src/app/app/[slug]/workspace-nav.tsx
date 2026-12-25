@@ -9,13 +9,15 @@ export function WorkspaceNav({ slug }: { slug: string }) {
     { href: `/app/${slug}`, label: "Overview" },
     { href: `/app/${slug}/documents`, label: "Documents" },
     { href: `/app/${slug}/search`, label: "Search" },
+    { href: `/app/${slug}/playground`, label: "Playground" },
     { href: `/app/${slug}/settings/members`, label: "Members" },
   ];
 
   return (
-    <nav aria-label="Workspace" className="flex gap-1">
+    <nav aria-label="Workspace" className="flex flex-wrap gap-1">
       {links.map((link) => {
-        const current = pathname === link.href;
+        // An open chat has its own address below the Playground's.
+        const current = pathname === link.href || (link.label === "Playground" && pathname.startsWith(`${link.href}/`));
         return (
           <Link
             key={link.href}
