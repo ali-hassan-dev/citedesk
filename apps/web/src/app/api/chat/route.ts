@@ -4,8 +4,9 @@ import { AccessDeniedError, requireMembership } from "@/lib/auth/require-members
 import { type AnswerResult, type SearchOutcome, answerQuestion } from "@/lib/chat/answer";
 import { loadEarlier, modelLabel } from "@/lib/chat/conversations";
 import type { ChatMessage } from "@/lib/chat/messages";
+import { neuronsToReserve } from "@/lib/chat/models";
 import { readyModels } from "@/lib/chat/provider";
-import { saveAnswer } from "@/lib/chat/save";
+import { beginQuestion, chatIsSetUp, reserveNeurons, saveAnswer } from "@/lib/chat/signed";
 import { serverEnv } from "@/lib/env.server";
 import { embedQuestion, toVectorText } from "@/lib/ingest/embed";
 import { SECTIONS_READ } from "@/lib/search/results";
@@ -29,20 +30,27 @@ export async function POST(request: Request): Promise<Response> {
   const { workspaceId, conversationId, question } = parsed.data;
 
   try {
-    const { supabase } = await requireMembership(workspaceId);
+    const { supabase, user } = await requireMembership(workspaceId);
+
+    const settings = serverEnv();
+    const models = readyModels({
+      chosenModel: settings.CHAT_MODEL,
+      cloudflareAccountId: settings.CLOUDFLARE_ACCOUNT_ID,
+      cloudflareToken: settings.CLOUDFLARE_API_TOKEN,
+      anthropicKey: settings.ANTHROPIC_API_KEY,
+      baseUrl: settings.CHAT_API_BASE_URL,
+    });
+    if (!chatIsSetUp() || !models[0]) {
+      console.error("[chat] CHAT_SIGNING_SECRET or the model's key is not set. See docs/setup.md.");
+      return refusal("The chat isn't set up yet.", 503);
+    }
 
     // Checks every limit, reserves part of today's budget, saves the question.
-    const { data, error } = await supabase
-      .rpc("chat_begin", {
-        p_workspace_id: workspaceId,
-        // Null starts a new chat. The generated type doesn't know it may be null.
-        p_conversation_id: conversationId as string,
-        p_question: question,
-      })
-      .single();
+    const reserve = neuronsToReserve(models[0].info);
+    const { data, error } = await beginQuestion(supabase, { userId: user.id, workspaceId, conversationId, question, reserve });
     if (isFriendlyDatabaseError(error)) return refusal(error.message, 429);
     if (error) throw error;
-    const { conversation_id: chatId, message_id: answerId, outcome } = data;
+    const { chatId, answerId, outcome } = data;
 
     const search = async (text: string): Promise<SearchOutcome> => {
       const embedded = await embedQuestion(text);
@@ -81,16 +89,14 @@ export async function POST(request: Request): Promise<Response> {
       }
 
       const earlier = conversationId ? await loadEarlier(supabase, chatId, answerId) : [];
-      const settings = serverEnv();
-      const models = readyModels({
-        chosenModel: settings.CHAT_MODEL,
-        cloudflareAccountId: settings.CLOUDFLARE_ACCOUNT_ID,
-        cloudflareToken: settings.CLOUDFLARE_API_TOKEN,
-        anthropicKey: settings.ANTHROPIC_API_KEY,
-        baseUrl: settings.CHAT_API_BASE_URL,
+      const answer = answerQuestion({
+        question,
+        earlier,
+        search,
+        models,
+        reserve: (neurons) => reserveNeurons(supabase, answerId, neurons),
+        startedAt,
       });
-
-      const answer = answerQuestion({ question, earlier, search, models, startedAt });
       const result = await sendAnswer(answer, writer);
       const saved = await saveAnswer(supabase, answerId, result);
       writer.write({

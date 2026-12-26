@@ -15,10 +15,10 @@ const serverEnvSchema = z.object({
   // jobs up instead of the doorbell.
   INGEST_SERVICE_URL: z.url().optional(),
   INGEST_SIGNING_SECRET: z.string().startsWith("whsec_").optional(),
-  // Chat. Without a model key the bot says it can't answer right now.
+  // Chat. Without a model key and the signing secret nobody can ask anything.
   CLOUDFLARE_ACCOUNT_ID: z.string().optional(),
   CLOUDFLARE_API_TOKEN: z.string().optional(),
-  // Signs every answer we save. The database's Vault holds the same value.
+  // Signs every question and answer. The database's Vault holds the same value.
   CHAT_SIGNING_SECRET: z.string().startsWith("whsec_").optional(),
   // Another first choice from lib/chat/models.ts.
   CHAT_MODEL: z.string().optional(),

@@ -13,7 +13,7 @@ Limits below are from each provider's pricing and limits pages in December
 | --- | --- | --- | --- | --- |
 | [Vercel](https://vercel.com/pricing) | Web app and ingest service (two projects) | Hobby | No | $0 |
 | [Supabase](https://supabase.com/pricing) | Postgres, auth, Storage, Realtime, Cron, Vault | Free | No | $0 |
-| [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/platform/pricing/) | The chat models | Free | Its docs don't say; to confirm at sign-up | $0 |
+| [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/platform/pricing/) | The chat models | Free | No (none asked at sign-up, 26 December 2026) | $0 |
 | [GitHub Actions](https://docs.github.com/en/billing/managing-billing-for-your-products/managing-billing-for-github-actions/about-billing-for-github-actions) | CI, daily health check, nightly backup | Free for public repositories | No | $0 |
 
 ## The limits that matter, and how we stay inside them
@@ -88,9 +88,10 @@ slower machine can't push it over.
 One person can ask 20 questions an hour and 60 a day across all their
 workspaces, and one workspace 100 a day. A question uses 15 on average
 ([measured](../services/ingest/evals/results/stage-4.md)), so 8,000 is about 530
-questions a day. Each question reserves 50 neurons
-before the model is called, so many at once can't overshoot. The real use
-replaces that when the answer is saved.
+questions a day. Before a model is called, the
+most it can use is reserved, so many questions at once can't overshoot: 73
+neurons for Gemma, 226 for the backup, and only when the backup is needed. The
+real use replaces that when the answer is saved.
 
 ### GitHub Actions
 

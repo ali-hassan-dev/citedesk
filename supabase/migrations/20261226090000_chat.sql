@@ -1,17 +1,18 @@
--- Stage 4: chat. Conversations and messages, the limits on them, and the two
+-- Stage 4: chat. Conversations and messages, the limits on them, and the
 -- functions that write them.
 --
 -- Who writes what:
---   1. The web server asks chat_begin for permission. It checks every limit,
---      reserves part of the day's budget and saves the question.
---   2. The web server searches, asks the chat model and checks the answer.
+--   1. The web server calls chat_begin. It checks every limit, reserves part
+--      of the day's budget and saves the question.
+--   2. The web server searches, asks the chat model and checks the answer. If
+--      the backup model has to step in, chat_reserve reserves enough for it.
 --   3. chat_finish saves the answer and what it really used.
 --
--- Both run as the signed-in person, because the web app holds no Supabase
--- secret key. So a person could also call them by hand. chat_begin is safe
--- that way: it takes a question and nothing else. chat_finish is not: someone
--- could save a made-up answer, or report 8,000 neurons and switch the chat
--- off for everyone. So it only accepts a request signed by our web server.
+-- All three run as the signed-in person, because the web app holds no Supabase
+-- secret key. So a person could also call them by hand: save a made-up answer,
+-- report 8,000 neurons, or reserve the whole day's budget without asking
+-- anything, and switch the chat off for everyone. So each of them only accepts
+-- a request signed by our web server.
 
 -- ---------------------------------------------------------------------------
 -- 1. Limits
@@ -48,21 +49,8 @@ as $$
   select 8000::numeric;
 $$;
 
--- What one question reserves before the model is called: a long answer with a
--- rewritten question. chat_finish replaces it with the real number. If that
--- never arrives, the reservation stays counted.
-create function private.chat_reserved_neurons()
-returns numeric
-language sql
-immutable
-set search_path = ''
-as $$
-  select 50::numeric;
-$$;
-
 revoke all on function private.chat_limits(text) from public, anon, authenticated;
 revoke all on function private.chat_daily_neurons() from public, anon, authenticated;
-revoke all on function private.chat_reserved_neurons() from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 2. Tables
@@ -138,7 +126,7 @@ create index messages_workspace_id_created_at_idx on public.messages (workspace_
 create index messages_conversation_id_position_idx on public.messages (conversation_id, position);
 create index messages_pending_idx on public.messages (created_at) where status = 'pending';
 
--- One row per question, for the limits and for "save an answer only once". It
+-- One row per question, for the limits and so that a signature works only once. It
 -- has no foreign keys: deleting a chat, or a whole workspace, must not give
 -- anyone their questions back.
 create table private.chat_events (
@@ -147,7 +135,8 @@ create table private.chat_events (
   workspace_id uuid not null,
   -- The day in UTC, because Cloudflare's allowance starts again at 00:00 UTC.
   day date not null,
-  -- What it counts for in the day's budget: the reservation, then the real number.
+  -- What it counts for in the day's budget: the reservation, then the real
+  -- number. If the real number never arrives, the reservation stays counted.
   neurons numeric(10, 3) not null check (neurons >= 0),
   created_at timestamptz not null default now(),
   finished_at timestamptz
@@ -196,11 +185,54 @@ create policy "messages: people read their own chats"
   );
 
 -- ---------------------------------------------------------------------------
--- 4. Asking a question
+-- 4. Only our web server
 -- ---------------------------------------------------------------------------
 
-create function public.chat_begin(p_workspace_id uuid, p_conversation_id uuid, p_question text)
-returns table (conversation_id uuid, message_id uuid, outcome text)
+-- p_payload is the exact text the web server signed, with CHAT_SIGNING_SECRET
+-- and the Standard Webhooks scheme the ingest service uses. The function's
+-- name and the message id are signed too, so a signature can't be used for
+-- another function or moved to another message.
+create function private.check_chat_signature(
+  p_function text, p_message_id uuid, p_timestamp bigint, p_payload text, p_signature text, p_valid_seconds integer
+)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_secret text;
+  v_expected text;
+begin
+  select s.decrypted_secret into v_secret from vault.decrypted_secrets as s where s.name = 'chat_signing_secret';
+  if v_secret is null then
+    raise exception 'chat_signing_secret is missing from Vault. See docs/setup.md.' using errcode = '55000';
+  end if;
+
+  v_expected := private.standard_webhook_headers(p_function || ':' || p_message_id, p_timestamp, p_payload, v_secret)
+    ->> 'webhook-signature';
+  -- Hashing both sides first means the time a comparison takes says nothing
+  -- about how much of a guessed signature was right.
+  if p_signature is null or p_payload is null or v_expected is null
+    or extensions.digest(p_signature, 'sha256') <> extensions.digest(v_expected, 'sha256')
+    or abs(extract(epoch from now()) - p_timestamp) > p_valid_seconds
+  then
+    raise exception 'Only the web server can do this.' using errcode = '42501';
+  end if;
+end;
+$$;
+
+revoke all on function private.check_chat_signature(text, uuid, bigint, text, text, integer)
+  from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 5. Asking a question
+-- ---------------------------------------------------------------------------
+
+-- The signed text names the person, the workspace, the chat, the question and
+-- how much to reserve. It is valid for 60 seconds. The web server makes up
+-- p_message_id, the id of the answer, and each id works only once.
+create function public.chat_begin(p_message_id uuid, p_timestamp bigint, p_payload text, p_signature text)
+returns table (conversation_id uuid, outcome text)
 language plpgsql
 security definer
 set search_path = ''
@@ -208,25 +240,42 @@ as $$
 #variable_conflict use_column
 declare
   v_user_id uuid := (select auth.uid());
-  v_question text := btrim(coalesce(p_question, ''));
+  v_request jsonb;
+  v_workspace_id uuid;
+  v_question text;
   v_today date := (now() at time zone 'utc')::date;
   v_limits record;
   v_used numeric;
-  v_reserved numeric := private.chat_reserved_neurons();
-  v_conversation_id uuid := p_conversation_id;
-  v_message_id uuid;
+  v_reserved numeric;
+  v_conversation_id uuid;
   v_outcome text := 'go';
 begin
-  if v_user_id is null or p_workspace_id not in (select private.my_workspace_ids()) then
+  perform private.check_chat_signature('chat_begin', p_message_id, p_timestamp, p_payload, p_signature, 60);
+  v_request := p_payload::jsonb;
+  -- A signature made for one person is no use to another.
+  if v_user_id is null or (v_request ->> 'user_id')::uuid is distinct from v_user_id then
+    raise exception 'Only the web server can do this.' using errcode = '42501';
+  end if;
+  v_workspace_id := (v_request ->> 'workspace_id')::uuid;
+  v_conversation_id := (v_request ->> 'conversation_id')::uuid;
+  v_question := btrim(coalesce(v_request ->> 'question', ''));
+  v_reserved := (v_request ->> 'reserve')::numeric;
+
+  if v_workspace_id is null or v_workspace_id not in (select private.my_workspace_ids()) then
     raise exception 'Workspace not found.' using errcode = 'P0001', hint = 'workspace_not_found';
   end if;
   if char_length(v_question) not between 1 and 500 then
     raise exception 'A question can be 1 to 500 characters.' using errcode = 'P0001', hint = 'question_length';
   end if;
 
-  if p_conversation_id is not null and not exists (
+  -- Far more than any question needs, so a bug can't reserve the whole day.
+  if v_reserved is null or v_reserved not between 0 and 1000 then
+    raise exception 'A question can reserve 0 to 1,000 neurons.' using errcode = '22023';
+  end if;
+
+  if v_conversation_id is not null and not exists (
     select 1 from public.conversations as c
-    where c.id = p_conversation_id and c.workspace_id = p_workspace_id and c.created_by = v_user_id
+    where c.id = v_conversation_id and c.workspace_id = v_workspace_id and c.created_by = v_user_id
   ) then
     raise exception 'This chat no longer exists. Start a new one.' using errcode = 'P0001', hint = 'chat_not_found';
   end if;
@@ -237,10 +286,14 @@ begin
   on conflict (day) do update set neurons = d.neurons
   returning d.neurons into v_used;
 
+  if exists (select 1 from private.chat_events as e where e.message_id = p_message_id) then
+    raise exception 'This question was already asked.' using errcode = '55000';
+  end if;
+
   select l.* into v_limits
   from public.workspaces as w
   cross join lateral private.chat_limits(w.plan) as l
-  where w.id = p_workspace_id;
+  where w.id = v_workspace_id;
 
   if (
     select count(*) from private.chat_events as e
@@ -256,7 +309,7 @@ begin
       using errcode = 'P0001', hint = 'quota_chat_day';
   end if;
   if (
-    select count(*) from private.chat_events as e where e.workspace_id = p_workspace_id and e.day = v_today
+    select count(*) from private.chat_events as e where e.workspace_id = v_workspace_id and e.day = v_today
   ) >= v_limits.workspace_questions_per_day then
     raise exception 'This workspace has asked its % questions for today. The count starts again at 00:00 UTC.',
       v_limits.workspace_questions_per_day
@@ -270,29 +323,28 @@ begin
 
   if v_conversation_id is null then
     insert into public.conversations as c (workspace_id, created_by)
-    values (p_workspace_id, v_user_id)
+    values (v_workspace_id, v_user_id)
     returning c.id into v_conversation_id;
   else
     update public.conversations as c set last_message_at = now() where c.id = v_conversation_id;
   end if;
 
   insert into public.messages (workspace_id, conversation_id, role, content)
-  values (p_workspace_id, v_conversation_id, 'user', v_question);
+  values (v_workspace_id, v_conversation_id, 'user', v_question);
 
   -- With no budget left the question is still saved, with the reason, so it
   -- shows up among the unanswered questions.
-  insert into public.messages as m (workspace_id, conversation_id, role, status, reason, finished_at)
+  insert into public.messages (id, workspace_id, conversation_id, role, status, reason, finished_at)
   values (
-    p_workspace_id, v_conversation_id, 'assistant',
+    p_message_id, v_workspace_id, v_conversation_id, 'assistant',
     case v_outcome when 'go' then 'pending' else 'refused' end,
     case v_outcome when 'go' then null else 'budget' end,
     case v_outcome when 'go' then null else now() end
-  )
-  returning m.id into v_message_id;
+  );
 
   insert into private.chat_events (message_id, user_id, workspace_id, day, neurons, finished_at)
   values (
-    v_message_id, v_user_id, p_workspace_id, v_today, v_reserved,
+    p_message_id, v_user_id, v_workspace_id, v_today, v_reserved,
     case v_outcome when 'go' then null else now() end
   );
 
@@ -300,21 +352,62 @@ begin
   set neurons = d.neurons + v_reserved, questions = d.questions + 1
   where d.day = v_today;
 
-  return query select v_conversation_id, v_message_id, v_outcome;
+  return query select v_conversation_id, v_outcome;
 end;
 $$;
 
-comment on function public.chat_begin(uuid, uuid, text) is
-  'Checks every chat limit, reserves part of the day''s budget, saves the question and returns the answer''s id.';
+comment on function public.chat_begin(uuid, bigint, text, text) is
+  'Checks every chat limit, reserves part of the day''s budget and saves the question, once, and only when our web server signed it.';
+
+-- Reserves more for a question that is still being answered, before the web
+-- server calls a model that can use more than is reserved. False when the
+-- day's budget has no room for it. It sets a total and doesn't add to it, so
+-- the same request twice changes nothing.
+create function public.chat_reserve(p_message_id uuid, p_timestamp bigint, p_payload text, p_signature text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_event private.chat_events;
+  v_neurons numeric;
+begin
+  perform private.check_chat_signature('chat_reserve', p_message_id, p_timestamp, p_payload, p_signature, 60);
+  v_neurons := (p_payload::jsonb ->> 'reserve')::numeric;
+  if v_neurons is null or v_neurons not between 0 and 1000 then
+    raise exception 'A question can reserve 0 to 1,000 neurons.' using errcode = '22023';
+  end if;
+
+  select e.* into v_event from private.chat_events as e
+  where e.message_id = p_message_id and e.finished_at is null
+  for update;
+  if not found then
+    raise exception 'This answer was already saved.' using errcode = '55000';
+  end if;
+  if v_neurons <= v_event.neurons then
+    return true;
+  end if;
+
+  update private.chat_usage_days as d
+  set neurons = d.neurons - v_event.neurons + v_neurons
+  where d.day = v_event.day and d.neurons - v_event.neurons + v_neurons <= private.chat_daily_neurons();
+  if not found then
+    return false;
+  end if;
+  update private.chat_events as e set neurons = v_neurons where e.message_id = p_message_id;
+  return true;
+end;
+$$;
+
+comment on function public.chat_reserve(uuid, bigint, text, text) is
+  'Raises what a question has reserved, before a model that needs more is called. Only when our web server signed it.';
 
 -- ---------------------------------------------------------------------------
--- 5. Saving the answer
+-- 6. Saving the answer
 -- ---------------------------------------------------------------------------
 
--- p_payload is the exact text the web server signed, with CHAT_SIGNING_SECRET
--- and the Standard Webhooks scheme the ingest service uses. The message id is
--- part of what is signed, so a signature can't be moved to another message,
--- and an answer can only be saved once.
+-- The signature is valid for 5 minutes, so a slow second try still counts.
 create function public.chat_finish(p_message_id uuid, p_timestamp bigint, p_payload text, p_signature text)
 returns void
 language plpgsql
@@ -322,27 +415,11 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_secret text;
-  v_expected text;
   v_event private.chat_events;
   v_answer jsonb;
   v_neurons numeric;
 begin
-  select s.decrypted_secret into v_secret from vault.decrypted_secrets as s where s.name = 'chat_signing_secret';
-  if v_secret is null then
-    raise exception 'chat_signing_secret is missing from Vault. See docs/setup.md.' using errcode = '55000';
-  end if;
-
-  v_expected := private.standard_webhook_headers(p_message_id::text, p_timestamp, p_payload, v_secret)
-    ->> 'webhook-signature';
-  -- Hashing both sides first means the time a comparison takes says nothing
-  -- about how much of a guessed signature was right.
-  if p_signature is null or p_payload is null or v_expected is null
-    or extensions.digest(p_signature, 'sha256') <> extensions.digest(v_expected, 'sha256')
-    or abs(extract(epoch from now()) - p_timestamp) > 300
-  then
-    raise exception 'Only the web server can save an answer.' using errcode = '42501';
-  end if;
+  perform private.check_chat_signature('chat_finish', p_message_id, p_timestamp, p_payload, p_signature, 300);
 
   -- Whoever gets the row first saves the answer. A second call finds nothing.
   update private.chat_events as e
@@ -387,13 +464,15 @@ $$;
 comment on function public.chat_finish(uuid, bigint, text, text) is
   'Saves an answer and its real usage, once, and only when our web server signed it.';
 
-revoke all on function public.chat_begin(uuid, uuid, text) from public, anon, service_role;
+revoke all on function public.chat_begin(uuid, bigint, text, text) from public, anon, service_role;
+revoke all on function public.chat_reserve(uuid, bigint, text, text) from public, anon, service_role;
 revoke all on function public.chat_finish(uuid, bigint, text, text) from public, anon, service_role;
-grant execute on function public.chat_begin(uuid, uuid, text) to authenticated;
+grant execute on function public.chat_begin(uuid, bigint, text, text) to authenticated;
+grant execute on function public.chat_reserve(uuid, bigint, text, text) to authenticated;
 grant execute on function public.chat_finish(uuid, bigint, text, text) to authenticated;
 
 -- ---------------------------------------------------------------------------
--- 6. Cleaning up
+-- 7. Cleaning up
 -- ---------------------------------------------------------------------------
 
 create function private.clean_up_chats()

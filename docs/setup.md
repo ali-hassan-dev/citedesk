@@ -176,33 +176,39 @@ build. The rule is in `scripts/vercel-ignore-build.sh`, and both
 
 ### 8. Chat: Cloudflare Workers AI
 
-1. Create a free account at dash.cloudflare.com. If it asks for a payment
-   card or a paid plan, stop: this project uses no service that needs one.
+The order matters: the database and the secrets come before the code that needs
+them. If a secret is missing, the Playground says "The chat isn't set up yet."
+and nothing is used.
+
+1. Create a free account at dash.cloudflare.com. No payment card is needed. If
+   it asks for one, or for a paid plan, stop: this project uses no service that
+   needs one.
 2. Open **Workers AI**, then **Use REST API**. Choose **Create a Workers AI
    API Token**, check that it lists `Workers AI - Read` and `Workers AI -
    Edit`, and create it. Copy the token (it is shown once) and the **Account
    ID** from the same page.
-3. Make a second signing secret, only for chat:
+3. Push the chat migration: `pnpm exec supabase db push --remote` (add
+   `--dry-run` first to see what it will apply).
+4. Make a second signing secret, only for chat:
 
    ```sh
    node -e "console.log('whsec_' + require('crypto').randomBytes(32).toString('base64'))"
    ```
 
-4. In Supabase, push the chat migration (`pnpm exec supabase db push
-   --remote`), then store the secret in Vault (SQL Editor, don't save the
-   query as a snippet):
+5. In Supabase, store it in Vault (SQL Editor, don't save the query as a
+   snippet):
 
    ```sql
    select vault.create_secret('whsec_...', 'chat_signing_secret');
    ```
 
-5. In the `citedesk-ai` Vercel project, add for Production and Preview, then
-   redeploy:
+6. In the `citedesk-ai` Vercel project, add for Production and Preview:
    - `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` from step 8.2
-   - `CHAT_SIGNING_SECRET` = the secret from step 8.3
-6. Ask a question in the Playground, reload the page, and check that the
-   answer is still there. If it is missing, check that the secret in Vercel
-   and the one in Vault are the same.
+   - `CHAT_SIGNING_SECRET` = the secret from step 8.4
+7. Deploy the code (merge the pull request, or redeploy).
+8. Ask a question in the Playground, reload the page, and check that the
+   answer is still there. If every question ends in "Something went wrong",
+   the secret in Vercel and the one in Vault are probably not the same.
 
 **Another model:** `CHAT_MODEL` picks the first choice from
 `apps/web/src/lib/chat/models.ts`. Blank is the default. `claude-haiku-5-5`

@@ -15,7 +15,8 @@ make that hard:
   replaced by "I'm not sure" a second later has already been believed.
 - Chats are saved through database functions that run as the signed-in
   person. Someone could call them by hand, save an answer the bot never gave,
-  or report so much use that the demo stops for everyone.
+  or use up the day's budget without asking anything, so that the demo stops
+  for everyone.
 
 ## Decision
 
@@ -65,18 +66,33 @@ Sections and questions are wrapped in tags and can't close them. The
 instructions say that both are data. Links and pictures the model writes are
 never rendered, so a planted document can't make the page load an address.
 
-### Only our server can save an answer
+### Only our server can write chats
 
-- `chat_begin` checks every limit, reserves a fixed 50 neurons, saves the
-  question and returns a message id.
-- `chat_finish` saves the answer and what it really used. It accepts one
-  request per message id, signed by the web app with `CHAT_SIGNING_SECRET`
-  and at most 5 minutes old. The database checks the signature with the same
-  secret from Vault.
+Three database functions write chats:
 
-A member who calls `chat_finish` by hand is refused. The web app still holds
-no Supabase secret key. If an answer breaks off and its use is unknown, the
-reserved amount stays counted.
+- `chat_begin` checks every limit, reserves enough of the day's budget for the
+  model that is about to be called, and saves the question.
+- `chat_reserve` raises that amount when the backup model has to step in,
+  because it can use three times as much. If the budget has no room, the
+  backup isn't called.
+- `chat_finish` saves the answer and what it really used, which replaces the
+  reservation.
+
+They run as the signed-in person, so each of them only accepts a request that
+the web app signed with `CHAT_SIGNING_SECRET`. The database checks the
+signature with the same secret from Vault. The web app still holds no Supabase
+secret key, and no signature ever reaches the browser. A signature for
+`chat_begin`:
+
+- names the person, the workspace, the chat, the question and the amount to
+  reserve, so none of them can be changed and a colleague can't use it;
+- is valid for 60 seconds;
+- works once: it contains the id of the answer, and the database refuses an id
+  it has seen, even after the chat was deleted.
+
+The function's name is signed too, so a signature for one can't be used for
+another. When a call breaks off and nobody knows what it used, it counts as the
+most it could have used.
 
 ### Every refusal has a reason
 
@@ -107,7 +123,8 @@ model's first line decides the rest. How well that works is measured by the
 | A higher score floor | 0.60 refuses 3 of 70 questions that have an answer, and still lets 3 of the 10 it should refuse through. |
 | Ask a second model to check each answer | Doubles the cost and the wait, and the checker can be wrong too. |
 | Show the text at once and replace it if it fails | The reader has already seen the wrong answer. |
-| Give the web app the database's secret key to save chats | One leaked key would open every workspace. A signature only allows saving one answer, once. |
+| Give the web app the database's secret key to save chats | One leaked key would open every workspace. The signing secret only allows writing chats, for the person who is signed in. |
+| Reserve enough for the backup from the start | Three times as much would be held for every question, for a model that is rarely called. |
 
 ## Consequences
 
@@ -115,10 +132,17 @@ model's first line decides the rest. How well that works is measured by the
   first token.
 - The figure check can't prove an answer is right. "30 days" passes if the
   source says 30 of something else. The answer test checks key facts too.
-- Someone can call `chat_begin` by hand and never finish. Each call then holds
-  50 neurons for the day without using any. The limit of 60 questions a day
-  caps that at 3,000 per person, so three accounts could stop the demo until
-  00:00 UTC. We accept that for a demo: giving reservations back would let
-  broken answers go uncounted.
-- `CHAT_SIGNING_SECRET` must be the same in Vercel and in Vault. If they
-  differ, answers still appear, but they aren't saved.
+- **Known limit: the model sometimes says it doesn't know, and then adds
+  something related.** Gemma did that on 2 of the 15 blind questions it should
+  have refused, for example: "I have no information about the packed weight for
+  the Hollowfell 3. Trail weight for the Hollowfell 3 is 3.6 kg [1]." What it adds
+  is true and has its source, so the checks let it through, but the page shows
+  an answer and not "I'm not sure". 13 of 15 is the mark we set, and nothing was
+  changed after seeing these two.
+- Holding budget without asking anything is no longer possible, but asking real
+  questions still uses it. One person can ask 60 a day, about 900 neurons at
+  the average of 15. Someone who fills a workspace with long documents could
+  bring a question up to about 60, so a few such accounts could still use
+  up a day in a few hours. The chat then says so, and nothing is billed.
+- `CHAT_SIGNING_SECRET` must be the same in Vercel and in Vault. If it is
+  missing or they differ, no question can start, and no neuron is used.

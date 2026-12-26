@@ -275,12 +275,15 @@ isOneToOne: false
 { Args: { "p_token": string }; Returns: string
                            },
 "chat_begin":
-{ Args: { "p_conversation_id": string,"p_question": string,"p_workspace_id": string }; Returns: {
-              "conversation_id": string,"message_id": string,"outcome": string
+{ Args: { "p_message_id": string,"p_payload": string,"p_signature": string,"p_timestamp": number }; Returns: {
+              "conversation_id": string,"outcome": string
             }[]
                            },
 "chat_finish":
 { Args: { "p_message_id": string,"p_payload": string,"p_signature": string,"p_timestamp": number }; Returns: undefined
+                           },
+"chat_reserve":
+{ Args: { "p_message_id": string,"p_payload": string,"p_signature": string,"p_timestamp": number }; Returns: boolean
                            },
 "create_workspace":
 { Args: { "p_name": string }; Returns: {

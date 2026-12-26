@@ -1,9 +1,9 @@
 -- Chat: who can see a chat, the limits, the day's budget, and that only our
--- web server can save an answer, once.
+-- web server can ask a question, reserve budget and save an answer.
 -- Workspace A: Ava (owner), Cal (admin), Dee (agent). Workspace B: Ben (owner).
 
 begin;
-select plan(57);
+select plan(82);
 
 select tests.seed_two_workspaces();
 
@@ -16,37 +16,75 @@ delete from private.chat_events;
 create temporary table asked (name text primary key, conversation_id uuid, message_id uuid, outcome text) on commit drop;
 grant all on asked to authenticated;
 
--- Asks a question as the current user and remembers the ids under a name.
-create function pg_temp.ask(p_name text, p_question text, p_conversation uuid default null, p_workspace uuid default null)
-returns text
-language sql
-as $$
-  insert into asked (name, conversation_id, message_id, outcome)
-  select p_name, b.conversation_id, b.message_id, b.outcome
-  from public.chat_begin(coalesce(p_workspace, tests.id('workspace_a')), p_conversation, p_question) as b
-  returning outcome;
-$$;
-grant execute on function pg_temp.ask(text, text, uuid, uuid) to authenticated;
-
 create function pg_temp.message(p_name text) returns uuid language sql as $$
   select a.message_id from asked as a where a.name = p_name;
 $$;
 create function pg_temp.conversation(p_name text) returns uuid language sql as $$
   select a.conversation_id from asked as a where a.name = p_name;
 $$;
-grant execute on function pg_temp.message(text) to authenticated;
-grant execute on function pg_temp.conversation(text) to authenticated;
+create function pg_temp.seconds_ago(p_age integer) returns bigint language sql as $$
+  select extract(epoch from now())::bigint - p_age;
+$$;
 
 -- Signs the way the web server does. Runs as the database owner, because a
 -- member can't call the signing function: that is one of the tests below.
-create function pg_temp.sign(p_message uuid, p_payload text, p_timestamp bigint, p_secret text)
+create function pg_temp.sign(
+  p_function text, p_message uuid, p_payload text, p_timestamp bigint default pg_temp.seconds_ago(0),
+  p_secret text default 'whsec_Y2l0ZWRlc2sgcGd0YXAgY2hhdCB0ZXN0Li4uLi4uLi4='
+)
 returns text
 language sql
 security definer
 as $$
-  select private.standard_webhook_headers(p_message::text, p_timestamp, p_payload, p_secret) ->> 'webhook-signature';
+  select private.standard_webhook_headers(p_function || ':' || p_message, p_timestamp, p_payload, p_secret)
+    ->> 'webhook-signature';
 $$;
-grant execute on function pg_temp.sign(uuid, text, bigint, text) to authenticated;
+
+-- The text the web server signs for a question from the current user.
+create function pg_temp.question(
+  p_question text, p_conversation uuid default null, p_workspace uuid default null, p_reserve numeric default 50
+)
+returns text
+language sql
+as $$
+  select jsonb_build_object(
+    'user_id', auth.uid(), 'workspace_id', coalesce(p_workspace, tests.id('workspace_a')),
+    'conversation_id', p_conversation, 'question', p_question, 'reserve', p_reserve
+  )::text;
+$$;
+
+-- Asks a question with a correct signature, as the current user, and
+-- remembers the ids under a name.
+create function pg_temp.ask(
+  p_name text, p_question text, p_conversation uuid default null, p_workspace uuid default null, p_age integer default 0
+)
+returns text
+language plpgsql
+as $$
+declare
+  v_id uuid := gen_random_uuid();
+  v_payload text := pg_temp.question(p_question, p_conversation, p_workspace);
+begin
+  insert into asked (name, conversation_id, message_id, outcome)
+  select p_name, b.conversation_id, v_id, b.outcome
+  from public.chat_begin(
+    v_id, pg_temp.seconds_ago(p_age), v_payload,
+    pg_temp.sign('chat_begin', v_id, v_payload, pg_temp.seconds_ago(p_age))
+  ) as b;
+  return (select a.outcome from asked as a where a.name = p_name);
+end;
+$$;
+
+-- Reserves more with a correct signature.
+create function pg_temp.reserve(p_name text, p_neurons numeric)
+returns boolean
+language sql
+as $$
+  select public.chat_reserve(
+    pg_temp.message(p_name), pg_temp.seconds_ago(0), jsonb_build_object('reserve', p_neurons)::text,
+    pg_temp.sign('chat_reserve', pg_temp.message(p_name), jsonb_build_object('reserve', p_neurons)::text)
+  );
+$$;
 
 -- Saves an answer with a correct signature, as the current user.
 create function pg_temp.finish(p_name text, p_payload text, p_age integer default 0)
@@ -54,18 +92,22 @@ returns void
 language sql
 as $$
   select public.chat_finish(
-    pg_temp.message(p_name),
-    extract(epoch from now())::bigint - p_age,
-    p_payload,
-    pg_temp.sign(pg_temp.message(p_name), p_payload, extract(epoch from now())::bigint - p_age,
-      'whsec_Y2l0ZWRlc2sgcGd0YXAgY2hhdCB0ZXN0Li4uLi4uLi4=')
+    pg_temp.message(p_name), pg_temp.seconds_ago(p_age), p_payload,
+    pg_temp.sign('chat_finish', pg_temp.message(p_name), p_payload, pg_temp.seconds_ago(p_age))
   );
 $$;
-grant execute on function pg_temp.finish(text, text, integer) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Asking
 -- ---------------------------------------------------------------------------
+
+select tests.authenticate_as(tests.id('ava'));
+select throws_ok(
+  $$select pg_temp.ask('no secret', 'Hello?')$$,
+  '55000', 'chat_signing_secret is missing from Vault. See docs/setup.md.', 'without the secret nobody can ask anything'
+);
+select tests.clear_authentication();
+select vault.create_secret('whsec_Y2l0ZWRlc2sgcGd0YXAgY2hhdCB0ZXN0Li4uLi4uLi4=', 'chat_signing_secret');
 
 select tests.authenticate_as(tests.id('ava'));
 
@@ -87,26 +129,26 @@ select is(
 );
 
 select throws_ok(
-  $$select * from public.chat_begin(tests.id('workspace_a'), null, '   ')$$,
+  $$select pg_temp.ask('empty', '   ')$$,
   'P0001', 'A question can be 1 to 500 characters.', 'an empty question is refused'
 );
 select throws_ok(
-  $$select * from public.chat_begin(tests.id('workspace_a'), null, repeat('x', 501))$$,
+  $$select pg_temp.ask('long', repeat('x', 501))$$,
   'P0001', 'A question can be 1 to 500 characters.', 'a question over 500 characters is refused'
 );
 select throws_ok(
-  $$select * from public.chat_begin(tests.id('workspace_b'), null, 'Hello?')$$,
+  $$select pg_temp.ask('elsewhere', 'Hello?', null, tests.id('workspace_b'))$$,
   'P0001', 'Workspace not found.', 'nobody can ask in a workspace they are not in'
 );
 select throws_ok(
-  $$select * from public.chat_begin(tests.id('workspace_a'), gen_random_uuid(), 'Hello?')$$,
+  $$select pg_temp.ask('no chat', 'Hello?', gen_random_uuid())$$,
   'P0001', 'This chat no longer exists. Start a new one.', 'a chat that does not exist is refused'
 );
 
 select tests.authenticate_as(tests.id('dee'));
 select is(pg_temp.ask('dee', 'Do you ship abroad?'), 'go', 'agents can use the Playground too');
 select throws_ok(
-  $$select * from public.chat_begin(tests.id('workspace_a'), pg_temp.conversation('first'), 'Hello?')$$,
+  $$select pg_temp.ask('not theirs', 'Hello?', pg_temp.conversation('first'))$$,
   'P0001', 'This chat no longer exists. Start a new one.', 'nobody can write in a colleague''s chat'
 );
 
@@ -149,13 +191,114 @@ select throws_ok(
 
 select tests.authenticate_as_anon();
 select throws_ok(
-  $$select * from public.chat_begin(tests.id('workspace_a'), null, 'Hello?')$$,
+  $$select * from public.chat_begin(gen_random_uuid(), 1, '{}', 'v1,x')$$,
   '42501', null, 'visitors cannot ask questions in the Playground'
 );
 select throws_ok(
   $$select public.chat_finish(gen_random_uuid(), 1, '{}', 'v1,x')$$,
   '42501', null, 'visitors cannot save answers'
 );
+select throws_ok(
+  $$select public.chat_reserve(gen_random_uuid(), 1, '{}', 'v1,x')$$,
+  '42501', null, 'visitors cannot reserve budget'
+);
+
+-- ---------------------------------------------------------------------------
+-- Only our web server starts a question
+-- ---------------------------------------------------------------------------
+
+-- What Ava could try by hand. The id and the text of one real request, kept
+-- so the same signature can be used twice.
+select tests.authenticate_as(tests.id('ava'));
+create temporary table request on commit drop as
+select gen_random_uuid() as id, pg_temp.question('Do you sell tents?') as payload;
+grant all on request to authenticated;
+select tests.clear_authentication();
+create temporary table before on commit drop as
+select d.neurons, d.questions from private.chat_usage_days as d;
+select tests.authenticate_as(tests.id('ava'));
+
+select throws_ok(
+  $$select public.chat_begin(r.id, pg_temp.seconds_ago(0), r.payload, 'v1,made-up') from request as r$$,
+  '42501', 'Only the web server can do this.', 'a member calling chat_begin by hand is refused'
+);
+select throws_ok(
+  $$select public.chat_begin(r.id, pg_temp.seconds_ago(0), r.payload, null) from request as r$$,
+  '42501', 'Only the web server can do this.', 'so is a question with no signature'
+);
+select throws_ok(
+  $$select public.chat_begin(r.id, pg_temp.seconds_ago(0), r.payload,
+    pg_temp.sign('chat_begin', r.id, r.payload, pg_temp.seconds_ago(0), 'whsec_d3Jvbmc=')) from request as r$$,
+  '42501', 'Only the web server can do this.', 'and one signed with another secret'
+);
+select throws_ok(
+  $$select public.chat_begin(r.id, pg_temp.seconds_ago(0), replace(r.payload, '"reserve": 50', '"reserve": 999'),
+    pg_temp.sign('chat_begin', r.id, r.payload)) from request as r$$,
+  '42501', 'Only the web server can do this.', 'the amount to reserve cannot be changed after signing'
+);
+select throws_ok(
+  $$select public.chat_begin(r.id, pg_temp.seconds_ago(0),
+    replace(r.payload, tests.id('workspace_a')::text, tests.id('workspace_b')::text),
+    pg_temp.sign('chat_begin', r.id, r.payload)) from request as r$$,
+  '42501', 'Only the web server can do this.', 'nor the workspace'
+);
+select throws_ok(
+  $$select public.chat_begin(gen_random_uuid(), pg_temp.seconds_ago(0), r.payload,
+    pg_temp.sign('chat_begin', r.id, r.payload)) from request as r$$,
+  '42501', 'Only the web server can do this.', 'nor the message id'
+);
+select throws_ok(
+  $$select public.chat_begin(r.id, pg_temp.seconds_ago(0), r.payload,
+    pg_temp.sign('chat_finish', r.id, r.payload)) from request as r$$,
+  '42501', 'Only the web server can do this.', 'a signature for one function does not work for another'
+);
+select throws_ok(
+  $$select pg_temp.ask('too old', 'Hello?', null, null, 61)$$,
+  '42501', 'Only the web server can do this.', 'a signature older than 60 seconds is refused'
+);
+select throws_ok(
+  $$select public.chat_begin(r.id, pg_temp.seconds_ago(0), replace(r.payload, '"reserve": 50', '"reserve": 1001'),
+    pg_temp.sign('chat_begin', r.id, replace(r.payload, '"reserve": 50', '"reserve": 1001'))) from request as r$$,
+  '22023', null, 'even our own server cannot reserve a huge part of the day at once'
+);
+select tests.authenticate_as(tests.id('cal'));
+select throws_ok(
+  $$select public.chat_begin(r.id, pg_temp.seconds_ago(0), r.payload,
+    pg_temp.sign('chat_begin', r.id, r.payload)) from request as r$$,
+  '42501', 'Only the web server can do this.', 'a signature made for one person does not work for a colleague'
+);
+select tests.clear_authentication();
+select results_eq(
+  $$select d.neurons, d.questions from private.chat_usage_days as d$$, $$select * from before$$,
+  'after all of that nothing is reserved or counted'
+);
+
+select tests.authenticate_as(tests.id('ava'));
+select lives_ok(
+  $$select public.chat_begin(r.id, pg_temp.seconds_ago(0), r.payload,
+    pg_temp.sign('chat_begin', r.id, r.payload)) from request as r$$,
+  'the real request works'
+);
+select throws_ok(
+  $$select public.chat_begin(r.id, pg_temp.seconds_ago(0), r.payload,
+    pg_temp.sign('chat_begin', r.id, r.payload)) from request as r$$,
+  '55000', 'This question was already asked.', 'and the same signature works only once'
+);
+delete from public.conversations as c
+where c.id = (select m.conversation_id from public.messages as m where m.id = (select r.id from request as r));
+select throws_ok(
+  $$select public.chat_begin(r.id, pg_temp.seconds_ago(0), r.payload,
+    pg_temp.sign('chat_begin', r.id, r.payload)) from request as r$$,
+  '55000', 'This question was already asked.', 'also after the chat was deleted'
+);
+select tests.clear_authentication();
+select results_eq(
+  $$select d.neurons, d.questions from private.chat_usage_days as d$$, $$select b.neurons + 50, b.questions + 1 from before as b$$,
+  'it was reserved and counted once'
+);
+-- Start the rest of the file from the numbers it had before.
+delete from private.chat_events as e where e.message_id = (select r.id from request as r);
+update private.chat_usage_days as d set neurons = b.neurons, questions = b.questions from before as b;
 
 -- ---------------------------------------------------------------------------
 -- Only our web server saves answers
@@ -163,47 +306,36 @@ select throws_ok(
 
 select tests.authenticate_as(tests.id('ava'));
 select throws_ok(
-  $$select pg_temp.finish('first', '{"status": "answered", "content": "Yes."}')$$,
-  '55000', 'chat_signing_secret is missing from Vault. See docs/setup.md.', 'without the secret nothing can be saved'
-);
-
-select tests.clear_authentication();
-select vault.create_secret('whsec_Y2l0ZWRlc2sgcGd0YXAgY2hhdCB0ZXN0Li4uLi4uLi4=', 'chat_signing_secret');
-select tests.authenticate_as(tests.id('ava'));
-
-select throws_ok(
-  $$select public.chat_finish(pg_temp.message('first'), extract(epoch from now())::bigint,
+  $$select public.chat_finish(pg_temp.message('first'), pg_temp.seconds_ago(0),
     '{"status": "answered", "content": "Refunds are double.", "neurons": 8000}', 'v1,made-up')$$,
-  '42501', 'Only the web server can save an answer.', 'a member calling chat_finish by hand is refused'
+  '42501', 'Only the web server can do this.', 'a member calling chat_finish by hand is refused'
 );
 select throws_ok(
-  $$select public.chat_finish(pg_temp.message('first'), extract(epoch from now())::bigint, '{"status": "answered"}', null)$$,
-  '42501', 'Only the web server can save an answer.', 'so is a call with no signature'
+  $$select public.chat_finish(pg_temp.message('first'), pg_temp.seconds_ago(0), '{"status": "answered"}', null)$$,
+  '42501', 'Only the web server can do this.', 'so is a call with no signature'
 );
 select throws_ok(
   $$select public.chat_finish(pg_temp.message('first'), null, '{"status": "answered"}', 'v1,x')$$,
-  '42501', 'Only the web server can save an answer.', 'and one with no time'
+  '42501', 'Only the web server can do this.', 'and one with no time'
 );
 select throws_ok(
-  $$select public.chat_finish(pg_temp.message('first'), extract(epoch from now())::bigint, '{"status": "answered"}',
-    pg_temp.sign(pg_temp.message('first'), '{"status": "answered"}', extract(epoch from now())::bigint, 'whsec_d3Jvbmc='))$$,
-  '42501', 'Only the web server can save an answer.', 'a signature made with another secret is refused'
+  $$select public.chat_finish(pg_temp.message('first'), pg_temp.seconds_ago(0), '{"status": "answered"}',
+    pg_temp.sign('chat_finish', pg_temp.message('first'), '{"status": "answered"}', pg_temp.seconds_ago(0), 'whsec_d3Jvbmc='))$$,
+  '42501', 'Only the web server can do this.', 'a signature made with another secret is refused'
 );
 select throws_ok(
-  $$select public.chat_finish(pg_temp.message('first'), extract(epoch from now())::bigint, '{"status": "answered", "neurons": 0}',
-    pg_temp.sign(pg_temp.message('first'), '{"status": "answered"}', extract(epoch from now())::bigint,
-      'whsec_Y2l0ZWRlc2sgcGd0YXAgY2hhdCB0ZXN0Li4uLi4uLi4='))$$,
-  '42501', 'Only the web server can save an answer.', 'changing a signed answer is refused'
+  $$select public.chat_finish(pg_temp.message('first'), pg_temp.seconds_ago(0), '{"status": "answered", "neurons": 0}',
+    pg_temp.sign('chat_finish', pg_temp.message('first'), '{"status": "answered"}'))$$,
+  '42501', 'Only the web server can do this.', 'changing a signed answer is refused'
 );
 select throws_ok(
-  $$select public.chat_finish(pg_temp.message('second'), extract(epoch from now())::bigint, '{"status": "answered"}',
-    pg_temp.sign(pg_temp.message('first'), '{"status": "answered"}', extract(epoch from now())::bigint,
-      'whsec_Y2l0ZWRlc2sgcGd0YXAgY2hhdCB0ZXN0Li4uLi4uLi4='))$$,
-  '42501', 'Only the web server can save an answer.', 'a signature cannot be moved to another message'
+  $$select public.chat_finish(pg_temp.message('second'), pg_temp.seconds_ago(0), '{"status": "answered"}',
+    pg_temp.sign('chat_finish', pg_temp.message('first'), '{"status": "answered"}'))$$,
+  '42501', 'Only the web server can do this.', 'a signature cannot be moved to another message'
 );
 select throws_ok(
   $$select pg_temp.finish('first', '{"status": "answered"}', 301)$$,
-  '42501', 'Only the web server can save an answer.', 'a signature older than 5 minutes is refused'
+  '42501', 'Only the web server can do this.', 'a signature older than 5 minutes is refused'
 );
 select is(
   (select m.status from public.messages as m where m.id = pg_temp.message('first')),
@@ -255,6 +387,32 @@ select is(
   'the reason for a refusal is saved'
 );
 
+-- A model that needs more than is reserved: the backup.
+select tests.authenticate_as(tests.id('dee'));
+select throws_ok(
+  $$select public.chat_reserve(pg_temp.message('dee'), pg_temp.seconds_ago(0), '{"reserve": 1000}', 'v1,made-up')$$,
+  '42501', 'Only the web server can do this.', 'a member calling chat_reserve by hand is refused'
+);
+select is(pg_temp.reserve('dee', 220), true, 'our web server can reserve more for the backup model');
+select is(pg_temp.reserve('dee', 220), true, 'asking for the same again is fine');
+select is(pg_temp.reserve('dee', 60), true, 'and so is asking for less');
+select tests.clear_authentication();
+select is(
+  (select d.neurons from private.chat_usage_days as d), 281.500::numeric,
+  'it counts once, on top of nothing: 50 became 220'
+);
+update private.chat_usage_days set neurons = 7900;
+select tests.authenticate_as(tests.id('dee'));
+select is(pg_temp.reserve('dee', 321), false, 'more than the day has left is refused');
+select is(pg_temp.reserve('dee', 320), true, 'exactly what is left is fine');
+select tests.authenticate_as(tests.id('ava'));
+select throws_ok(
+  $$select pg_temp.reserve('first', 220)$$,
+  '55000', 'This answer was already saved.', 'a finished answer cannot reserve anything'
+);
+select tests.clear_authentication();
+select is((select d.neurons from private.chat_usage_days as d), 8000.000::numeric, 'the day never goes over its budget');
+
 update private.chat_usage_days set neurons = 7950;
 select tests.authenticate_as(tests.id('ava'));
 select is(pg_temp.ask('last', 'Is there still room?'), 'go', 'a question that just fits the budget may go ahead');
@@ -284,7 +442,7 @@ from generate_series(1, 19);
 select tests.authenticate_as(tests.id('ava'));
 select is(pg_temp.ask('twentieth', 'Question 20?'), 'go', 'the 20th question in an hour is fine');
 select throws_ok(
-  $$select * from public.chat_begin(tests.id('workspace_a'), null, 'Question 21?')$$,
+  $$select pg_temp.ask('21', 'Question 21?')$$,
   'P0001', 'You can ask 20 questions an hour. Try again later.', 'the 21st is refused'
 );
 
@@ -296,7 +454,7 @@ select gen_random_uuid(), tests.id('ava'), gen_random_uuid(), (now() at time zon
 from generate_series(1, 60);
 select tests.authenticate_as(tests.id('ava'));
 select throws_ok(
-  $$select * from public.chat_begin(tests.id('workspace_a'), null, 'Question 61?')$$,
+  $$select pg_temp.ask('61', 'Question 61?')$$,
   'P0001', 'You can ask 60 questions a day. The count starts again at 00:00 UTC.',
   'a person can ask 60 questions a day, all workspaces together'
 );
@@ -315,7 +473,7 @@ select gen_random_uuid(), gen_random_uuid(), tests.id('workspace_a'), (now() at 
 from generate_series(1, 100);
 select tests.authenticate_as(tests.id('ava'));
 select throws_ok(
-  $$select * from public.chat_begin(tests.id('workspace_a'), null, 'Question 101?')$$,
+  $$select pg_temp.ask('101', 'Question 101?')$$,
   'P0001', 'This workspace has asked its 100 questions for today. The count starts again at 00:00 UTC.',
   'a workspace can ask 100 questions a day'
 );
