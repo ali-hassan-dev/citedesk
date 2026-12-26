@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import platform
 import statistics
 import sys
@@ -49,7 +50,8 @@ from ingest.embeddings import OnnxEmbedder
 from ingest.extract import extract
 from ingest.model_files import find_model_dir
 
-DEFAULT_DATABASE_URL = "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+# Windows sometimes reserves the local database's port. EVAL_DATABASE_URL names another way in.
+DEFAULT_DATABASE_URL = os.environ.get("EVAL_DATABASE_URL", "postgresql://postgres:postgres@127.0.0.1:54322/postgres")
 BASELINE_FILE = Path(__file__).resolve().parent / "baseline.json"
 # Quality may drop at most this much (2 points out of 100) below the baseline.
 ALLOWED_DROP = 0.02
