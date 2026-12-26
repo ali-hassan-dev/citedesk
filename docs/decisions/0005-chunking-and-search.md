@@ -114,7 +114,7 @@ To be plain about the limits of this:
 | Meaning only (B) | Simplest, and as good on everyday questions, but ranks part and order numbers lower. Customers paste those. |
 | All words, equal weight (the plan) | 84% hit@5 vs 92% for meaning alone on the tuning set. |
 | All words, down-weighted (A) | Ranked paraphrases worse on the tuning set, and lost to C on the held-out set. |
-| A re-ranking model | Another model and more CPU on every search. Worth trying in Stage 4 if the bot's answers need it. |
+| A re-ranking model | Another model on every search. Tried in Stage 4 and it didn't help: see the end of this page. |
 | Fixed-size chunks | Cut answers in half and lose the heading that says what a passage is about. |
 
 ## Consequences
@@ -151,3 +151,34 @@ at rank 11 and three aren't in the top 20 at all, so reading further down
 wouldn't help much.
 
 The Search page shows the same 8, so it still shows what the bot reads.
+
+**A reranker didn't help.** A reranker reads the question and a section
+together, which is slower but more careful than comparing two embeddings. We
+let Cloudflare's `bge-reranker-base` reorder the top 20 on the same 70
+questions. The rule, set before the run: keep it only if it finds at least 2
+more right sections among the 8.
+
+| Sections the bot reads | Search order (hit / MRR) | Reranked (hit / MRR) |
+| --- | ---: | ---: |
+| 5 | 62 of 70 / 0.78 | 61 of 70 / 0.74 |
+| **8** | **65 of 70 / 0.78** | 65 of 70 / 0.74 |
+| 10 | 66 of 70 / 0.78 | 66 of 70 / 0.74 |
+
+It found no more sections and put the right one lower on average, mostly for
+codes and typos. It would also add a network call and about 0.7 neurons to
+every question. So search stays as it is, and the embedding order decides.
+
+**The blind result.** A separate agent, which never saw a score, wrote new
+questions, 30 of them with an answer. With every setting fixed, they were
+searched for the first time on 26 December 2026. The mark set beforehand was
+26 of 30.
+
+| Sections the bot reads | Paraphrase (20) | Follow-up (10) | All (30) |
+| --- | ---: | ---: | ---: |
+| 5 | 16 | 10 | 26 |
+| **8 (the app)** | **18** | **10** | **28** |
+| 10 | 18 | 10 | 28 |
+
+Both misses are paraphrases, still the weakest kind. Follow-up questions were
+searched in a version completed by hand, so this measures search alone. If
+search changes again, write new blind questions first: these are used.

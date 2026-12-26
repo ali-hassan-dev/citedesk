@@ -90,7 +90,7 @@ flowchart LR
         Q --> X[Exact terms: codes, order and part numbers, quoted phrases]
         M --> RRF[Merge with reciprocal rank fusion, exact terms at half weight]
         X --> RRF
-        RRF --> T[Top 5, with highlighted snippets and scores]
+        RRF --> T[Top 8, with highlighted snippets and scores]
     end
     DB --> M
     DB --> X
@@ -98,9 +98,9 @@ flowchart LR
 
 Long documents are indexed in batches, and a new index replaces the old one in a single step, so search never sees a half-built document. If the model can't be reached, search falls back to matching the question's words, and the page says so. Why it works this way: [decision 0004](docs/decisions/0004-embedding-model.md) (the model) and [decision 0005](docs/decisions/0005-chunking-and-search.md) (splitting and search).
 
-The Search page shows what the bot will see: the top 5 sections, with matched words highlighted and each score labelled. Here a part number lifts the section that lists it:
+The Search page shows what the bot will see: the top 8 sections, with matched words highlighted and each score labelled. Here a part number lifts the section that lists it:
 
-![The Search page: a question with part number RB2-PL-03, and the top 5 sections with highlighted words and their meaning, keyword and combined scores](docs/screenshots/stage-3-search.jpg)
+![The Search page: a question with part number RB2-PL-03, and the top 8 sections with highlighted words and their meaning, keyword and combined scores](docs/screenshots/stage-4-search.jpg)
 
 A long document shows its progress live while it is indexed (slowed down a little, so each step can be read):
 
@@ -122,14 +122,16 @@ On the live site, a public page is Ready with its own title, and the private add
 
 ## Retrieval quality
 
-Measured by the [retrieval eval](services/ingest/evals/README.md) on the help centre of a made-up outdoor shop: 19 documents, 126 sections. Each cell is **hit@5 / MRR**: hit@5 is how often the section that answers the question is in the top 5, and MRR is 1 when it comes first, 0.5 when second, and so on.
+Measured by the [retrieval eval](services/ingest/evals/README.md) on the help centre of a made-up outdoor shop: 19 documents, 126 sections. Each cell is **hit@8 / MRR**: hit@8 is how often the section that answers the question is among the 8 the bot reads, and MRR is 1 when it comes first, 0.5 when second, and so on.
 
-| Questions | Paraphrase | Exact term | Typo | Multi-section | All |
-|---|---:|---:|---:|---:|---:|
-| Tuning set, 50 questions: the search settings were chosen on these | 87% / 0.79 | 100% / 0.97 | 90% / 0.82 | 90% / 0.60 | 92% / 0.81 |
-| Held-out set, 20 questions: written afterwards by an agent that never saw a score, used once | 60% / 0.38 | 100% / 1.00 | n/a | n/a | 80% / 0.69 |
+| Questions | Paraphrase | Follow-up | Exact term | Typo | Multi-section | All |
+|---|---:|---:|---:|---:|---:|---:|
+| **Blind set, 30 questions**: written by an agent that never saw a score, searched after every setting was fixed | 90% / 0.53 | 100% / 0.82 | n/a | n/a | n/a | **93% / 0.63** |
+| Tuning set, 70 questions: the search settings were chosen on these | 88% / 0.63 | n/a | 100% / 0.98 | 90% / 0.82 | 90% / 0.60 | 93% / 0.78 |
 
-The held-out paraphrases are the weak spot: 4 of 10 miss the top 5. On a laptop CPU (Intel i7-10810U, one thread), indexing takes 50 ms of CPU per section on average, and a search takes 16 ms to embed the question plus 4.5 ms in Postgres (p50; 5.3 ms at p95). On the live site, four help articles took 66 ms of CPU per section, reading the files included. The full report, with every comparison, is in [evals/results/stage-3.md](services/ingest/evals/results/stage-3.md). CI runs the eval on every pull request and fails if either score drops more than 2 points.
+On the blind set, search found the right section for 28 of 30 questions; the mark set beforehand was 26. Both misses are everyday rewordings. Follow-up questions were searched in a version completed by the person who wrote them; the bot does that step with its chat model. Stage 3 read only 5 sections, which would have found 26. A reranking model was tried too and didn't help ([decision 0005](docs/decisions/0005-chunking-and-search.md)).
+
+On a laptop CPU (Intel i7-10810U, one thread), indexing takes 53 ms of CPU per section on average, and a search takes 16 ms to embed the question plus 9.7 ms in Postgres (p50; 14.3 ms at p95). On the live site, four help articles took 66 ms of CPU per section, reading the files included. The full report, with every comparison, is in [evals/results/stage-4-retrieval.md](services/ingest/evals/results/stage-4-retrieval.md). CI runs the eval on every pull request and fails if either score drops more than 2 points.
 
 ## Decisions
 
