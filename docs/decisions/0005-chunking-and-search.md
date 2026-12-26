@@ -179,6 +179,11 @@ searched for the first time on 26 December 2026. The mark set beforehand was
 | **8 (the app)** | **18** | **10** | **28** |
 | 10 | 18 | 10 | 28 |
 
-Both misses are paraphrases, still the weakest kind. Follow-up questions were
+On GitHub's machines the same run finds 27, not 28. One paraphrase has its
+section in 8th place by a margin of 0.0004, and the int8 model rounds slightly
+differently on another processor. So read the result as 27 or 28. The check
+in CI allows one question fewer than the baseline for this reason.
+
+The misses are paraphrases, still the weakest kind. Follow-up questions were
 searched in a version completed by hand, so this measures search alone. If
 search changes again, write new blind questions first: these are used.
