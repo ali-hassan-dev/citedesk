@@ -9,6 +9,7 @@ import { createServer } from "node:http";
 
 const PORT = 4020;
 const FIRST_CHOICE = "@cf/google/gemma-4-26b-a4b-it";
+const BACKUP = "@cf/mistralai/mistral-small-3.1-24b-instruct";
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** The number of the first section that contains a text, or null. */
@@ -47,6 +48,12 @@ const server = createServer(async (request, response) => {
   if (newest.includes("retired") && body.model === FIRST_CHOICE) {
     response.writeHead(410, { "content-type": "application/json" });
     return response.end(JSON.stringify({ errors: [{ code: 5028, message: "This model was retired" }] }));
+  }
+
+  // Like the real Mistral, the backup refuses the thinking setting.
+  if (body.model === BACKUP && body.chat_template_kwargs) {
+    response.writeHead(400, { "content-type": "application/json" });
+    return response.end(JSON.stringify({ errors: [{ code: 8007, message: "chat_template is not supported" }] }));
   }
 
   const usage = { prompt_tokens: 900, completion_tokens: 40, total_tokens: 940, completion_tokens_details: { reasoning_tokens: 0 } };

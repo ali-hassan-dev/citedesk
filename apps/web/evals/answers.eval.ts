@@ -128,10 +128,10 @@ it(`asks ${info.label} the ${set} questions`, async () => {
 
   await Promise.all(
     Array.from({ length: AT_ONCE }, async () => {
-      while (left.length > 0 && failures < 5 && reserve()) {
+      while (left.length > 0 && failures < 5 && reserve(info)) {
         const question = left.shift()!;
         const given = await answer(question);
-        book(info.provider === "cloudflare" ? given.neurons : 0);
+        book(info, info.provider === "cloudflare" ? given.neurons : 0);
         // A broken connection says nothing about the model's answers. Not
         // saved, so the next run asks again.
         if (given.reason === "model_error" || given.reason === "budget") {

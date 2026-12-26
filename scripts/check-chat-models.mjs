@@ -31,7 +31,8 @@ async function problemWith(model) {
         messages: [{ role: "user", content: "Reply with one word: ready" }],
         max_completion_tokens: 20,
         temperature: 0,
-        chat_template_kwargs: { enable_thinking: false },
+        // Mistral can't think, and refuses this setting.
+        ...(model.canThink && { chat_template_kwargs: { enable_thinking: false } }),
       }),
       signal: AbortSignal.timeout(30_000),
     });

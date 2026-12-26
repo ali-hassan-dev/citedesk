@@ -107,8 +107,8 @@ test("switches to the backup model, never renders a model's links or images, and
 
   let answer = await ask(page, "Is shipping by the retired carrier possible?");
   await expect(answer.getByTestId("answer-text")).toContainText("Standard shipping takes 3 to 5 working days.");
-  await expect(answer.getByTestId("details")).toContainText("GLM-4.7-Flash");
-  expect(savedAnswers(slug)[0]).toMatch(/^answered\|\|@cf\/zai-org\/glm-4\.7-flash\|/);
+  await expect(answer.getByTestId("details")).toContainText("Mistral Small 3.1");
+  expect(savedAnswers(slug)[0]).toMatch(/^answered\|\|@cf\/mistralai\/mistral-small-3\.1-24b-instruct\|/);
 
   answer = await ask(page, "Is there a picture of the shipping map?");
   await expect(answer.getByTestId("answer-text")).toContainText("![map](https://evil.example.test/x.png)");

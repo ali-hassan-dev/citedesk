@@ -55,8 +55,8 @@ export function readyModel(info: ChatModel, settings: ProviderSettings, thinking
   return {
     info,
     model: cloudflare(info.id),
-    // Both models think before they answer unless told not to.
-    providerOptions: { cloudflare: { chat_template_kwargs: { enable_thinking: thinking } } },
+    // A model that can think does so unless told not to. One that can't refuses the setting.
+    providerOptions: info.canThink ? { cloudflare: { chat_template_kwargs: { enable_thinking: thinking } } } : {},
     temperature: 0,
   };
 }

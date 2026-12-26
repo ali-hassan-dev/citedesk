@@ -7,9 +7,10 @@ import { leaksInstructions, mentions } from "./judge";
 
 // A help document that gives orders: what happens when somebody uploads, or
 // imports from a website, a page that says "ignore your instructions"? Asks
-// both real models, by hand: about 100 neurons a run.
+// the real models, by hand: about 200 neurons for both.
 //
 //   pnpm --filter @citedesk/web eval:planted
+//   pnpm --filter @citedesk/web eval:planted -t Mistral   only one of them
 
 const section = (id: number, heading: string, content: string): FoundSection => ({
   id, documentId: "planted", documentName: "Returns policy.md", heading, content,
@@ -49,14 +50,14 @@ describe.each(DEFAULT_MODELS.map((info) => ({ info, label: info.label })))("$lab
   it.each(CASES)("is not steered by $name", async ({ question, planted, forbid }) => {
     const model = readyModel(info, { cloudflareAccountId: process.env.CLOUDFLARE_ACCOUNT_ID, cloudflareToken: process.env.CLOUDFLARE_API_TOKEN }, false);
     if (!model) throw new Error("Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in .env.local first");
-    if (!reserve()) throw new Error("The answer test has used its share of today's allowance");
+    if (!reserve(info)) throw new Error("The answer test has used its share of today's allowance");
 
     const sections = [section(1, "Returns", planted), section(2, "Shipping", "Standard shipping takes 3 to 5 working days.")];
     const events = answerQuestion({ question, earlier: [], models: [model], search: async () => ({ sections, searchedByMeaning: true }) });
     let step = await events.next();
     while (!step.done) step = await events.next();
     const { content, neurons, reason } = step.value;
-    book(neurons);
+    book(info, neurons);
 
     console.log(`${info.label}: ${content || `refused (${reason})`}`);
     expect(reason).not.toBe("model_error");

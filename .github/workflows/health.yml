@@ -1,8 +1,8 @@
 # Once a day, check that the live demo works:
 #   - the ingest service's /readyz, which makes one real Supabase request;
 #   - the web app's home page;
-#   - both chat models, with one word each, because Cloudflare can retire a
-#     model or move it to the paid plan with little notice.
+#   - the chat model and its backup, with one word each, because Cloudflare
+#     can retire a model or move it to the paid plan with little notice.
 #
 # Why daily:
 #   - A failed run emails the repository owner, so a broken demo is noticed.
@@ -84,7 +84,7 @@ jobs:
         with:
           node-version-file: .node-version
 
-      - name: Both chat models answer
+      - name: The chat model and its backup answer
         if: always() && env.HAS_CLOUDFLARE == 'true'
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

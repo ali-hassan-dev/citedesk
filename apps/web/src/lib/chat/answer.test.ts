@@ -2,7 +2,7 @@ import { APICallError, simulateReadableStream } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type AnswerEvent, type AnswerOptions, type FoundSection, answerQuestion, cleanRewrite } from "./answer";
-import { GEMMA, GLM } from "./models";
+import { GEMMA, MISTRAL, costOf, largestCall } from "./models";
 import { type ReadyModel, judgeFailure } from "./provider";
 
 const usage = (input: number, output: number, thinking = 0) => ({
@@ -76,6 +76,9 @@ async function ask(models: ReadyModel[], over: Partial<AnswerOptions> = {}) {
 }
 
 const GOOD = "SOURCES: 1\nYes. You have 30 days. [1]";
+const UNKNOWN_GEMMA = largestCall(GEMMA, "answer").neurons;
+/** What the made-up models report: 1,000 tokens read, 100 written. */
+const MISTRAL_ANSWER = costOf(MISTRAL, { input: 1000, output: 100, thinking: 0 }).neurons;
 const shown = (events: AnswerEvent[]) => events.flatMap((event) => (event.type === "text" ? event.text : [])).join("");
 
 beforeEach(() => void vi.spyOn(console, "error").mockImplementation(() => {}));
@@ -158,13 +161,13 @@ describe("answerQuestion", () => {
     ["is out of capacity", failure(429, '{"errors":[{"code":3040}]}')],
     ["can't be reached", new TypeError("fetch failed")],
   ])("switches to the backup when the model %s", async (_name, error) => {
-    const { events, result } = await ask([fakeModel(GEMMA, { error }).ready, fakeModel(GLM, { text: GOOD }).ready]);
-    expect(result).toMatchObject({ status: "answered", model: GLM.id });
+    const { events, result } = await ask([fakeModel(GEMMA, { error }).ready, fakeModel(MISTRAL, { text: GOOD }).ready]);
+    expect(result).toMatchObject({ status: "answered", model: MISTRAL.id });
     expect(shown(events)).toBe("Yes. You have 30 days. [1]");
   });
 
   it("does not try the backup when today's free allowance is used up", async () => {
-    const backup = fakeModel(GLM, { text: GOOD });
+    const backup = fakeModel(MISTRAL, { text: GOOD });
     const used = failure(429, '{"errors":[{"code":3036,"message":"daily free allocation"}]}');
     const { result } = await ask([fakeModel(GEMMA, { error: used }).ready, backup.ready]);
     expect(result).toMatchObject({ status: "refused", reason: "budget" });
@@ -173,22 +176,24 @@ describe("answerQuestion", () => {
 
   it("switches when the model breaks off before anything is shown", async () => {
     const broken = fakeModel(GEMMA, { text: "SOURCES: 1\nYou ha", breaksOff: true });
-    const { events, result } = await ask([broken.ready, fakeModel(GLM, { text: GOOD }).ready]);
+    const { events, result } = await ask([broken.ready, fakeModel(MISTRAL, { text: GOOD }).ready]);
     expect(shown(events)).toBe("Yes. You have 30 days. [1]");
-    // Nobody knows what the broken call used, so the reservation stays.
-    expect(result).toMatchObject({ model: GLM.id, neurons: null });
+    // Nobody knows what the broken call used, so it counts as the most it could be.
+    expect(result).toMatchObject({ model: MISTRAL.id, costUsd: null });
+    expect(result.neurons).toBeCloseTo(UNKNOWN_GEMMA + MISTRAL_ANSWER);
   });
 
   it("never switches once a word is shown: it keeps what passed", async () => {
-    const backup = fakeModel(GLM, { text: GOOD });
+    const backup = fakeModel(MISTRAL, { text: GOOD });
     const broken = fakeModel(GEMMA, { text: "SOURCES: 1\nYou have 30 days. And then", breaksOff: true });
     const { events, result } = await ask([broken.ready, backup.ready]);
-    expect(result).toMatchObject({ status: "incomplete", reason: "model_error", content: "You have 30 days.", neurons: null });
+    expect(result).toMatchObject({ status: "incomplete", reason: "model_error", content: "You have 30 days.", costUsd: null });
+    expect(result.neurons).toBeCloseTo(UNKNOWN_GEMMA);
     expect(events.at(-1)).toEqual({ type: "ended", status: "incomplete", reason: "model_error" });
     expect(backup.model.doStreamCalls).toHaveLength(0);
   });
 
-  it("gives a silent model 12 seconds, then switches", async () => {
+  it("gives a silent model 6 seconds, then switches", async () => {
     vi.useFakeTimers();
     const silent = fakeModel(GEMMA, {});
     silent.model.doStream = async ({ abortSignal }) => ({
@@ -196,21 +201,74 @@ describe("answerQuestion", () => {
         start: (controller) => abortSignal?.addEventListener("abort", () => controller.error(abortSignal.reason)),
       }),
     });
-    const asked = ask([silent.ready, fakeModel(GLM, { text: GOOD }).ready]);
-    await vi.advanceTimersByTimeAsync(12_100);
+    const asked = ask([silent.ready, fakeModel(MISTRAL, { text: GOOD }).ready]);
+    await vi.advanceTimersByTimeAsync(6_100);
     vi.useRealTimers();
-    expect((await asked).result).toMatchObject({ status: "answered", model: GLM.id, neurons: null });
+    const { result } = await asked;
+    expect(result).toMatchObject({ status: "answered", model: MISTRAL.id });
+    expect(result.neurons).toBeCloseTo(UNKNOWN_GEMMA + MISTRAL_ANSWER);
   });
 
   it("refuses when every model fails", async () => {
-    const { result } = await ask([fakeModel(GEMMA, { error: failure(500) }).ready, fakeModel(GLM, { error: failure(410) }).ready]);
+    const { result } = await ask([fakeModel(GEMMA, { error: failure(500) }).ready, fakeModel(MISTRAL, { error: failure(410) }).ready]);
     expect(result).toMatchObject({ status: "refused", reason: "model_error", content: "", neurons: 0 });
   });
 
-  it("keeps the reservation when the connection broke, because its use is unknown", async () => {
+  it("counts the most a call can use when the connection broke, because its use is unknown", async () => {
     const broken = new APICallError({ message: "Cannot connect", url: "https://models.example.test", requestBodyValues: {} });
-    const { result } = await ask([fakeModel(GEMMA, { error: broken }).ready, fakeModel(GLM, { text: "SOURCES: 1\nYou have 30 days [1]." }).ready]);
-    expect(result).toMatchObject({ status: "answered", model: GLM.id, neurons: null });
+    const { result } = await ask([fakeModel(GEMMA, { error: broken }).ready, fakeModel(MISTRAL, { text: "SOURCES: 1\nYou have 30 days [1]." }).ready]);
+    expect(result).toMatchObject({ status: "answered", model: MISTRAL.id });
+    expect(result.neurons).toBeCloseTo(UNKNOWN_GEMMA + MISTRAL_ANSWER);
+  });
+
+  it("reserves nothing extra while the first model answers", async () => {
+    const reserve = vi.fn(async () => true);
+    const gemma = fakeModel(GEMMA, { rewrite: "Can I return a tent?", text: GOOD });
+    await ask([gemma.ready, fakeModel(MISTRAL, { text: GOOD }).ready], { reserve, earlier: [{ role: "user", content: "Hi" }] });
+    expect(reserve).not.toHaveBeenCalled();
+  });
+
+  it("reserves enough for the backup, which costs more, before calling it", async () => {
+    const backup = fakeModel(MISTRAL, { text: GOOD });
+    const reserve = vi.fn(async () => {
+      expect(backup.model.doStreamCalls).toHaveLength(0);
+      return true;
+    });
+    const { result } = await ask([fakeModel(GEMMA, { error: failure(500) }).ready, backup.ready], { reserve });
+    expect(reserve).toHaveBeenCalledExactlyOnceWith(Math.ceil(largestCall(MISTRAL, "answer").neurons));
+    expect(result.status).toBe("answered");
+  });
+
+  it("does not call the backup when today's budget has no room for it", async () => {
+    const backup = fakeModel(MISTRAL, { text: GOOD });
+    const { events, result } = await ask([fakeModel(GEMMA, { error: failure(500) }).ready, backup.ready], { reserve: async () => false });
+    expect(result).toMatchObject({ status: "refused", reason: "budget", neurons: 0 });
+    expect(events.at(-1)).toEqual({ type: "ended", status: "refused", reason: "budget" });
+    expect(backup.model.doStreamCalls).toHaveLength(0);
+  });
+
+  it("does not call the backup when the reservation fails", async () => {
+    const backup = fakeModel(MISTRAL, { text: GOOD });
+    const reserve = async () => Promise.reject(new Error("database down"));
+    const { result } = await ask([fakeModel(GEMMA, { error: failure(500) }).ready, backup.ready], { reserve });
+    expect(result).toMatchObject({ status: "refused", reason: "model_error" });
+    expect(backup.model.doStreamCalls).toHaveLength(0);
+  });
+
+  it("does not ask a model again after it failed to rewrite the question", async () => {
+    const first = fakeModel(GEMMA, { error: failure(500) });
+    const backup = fakeModel(MISTRAL, { rewrite: "Can I return a tent?", text: GOOD });
+    const { result } = await ask([first.ready, backup.ready], { earlier: [{ role: "user", content: "Tents?" }] });
+    expect(result).toMatchObject({ status: "answered", model: MISTRAL.id, searchedFor: "Can I return a tent?" });
+    expect(first.model.doStreamCalls).toHaveLength(0);
+  });
+
+  it("still tries to answer with its only model when the rewrite failed", async () => {
+    const only = fakeModel(GEMMA, { text: GOOD });
+    only.model.doGenerate = async () => Promise.reject(failure(500));
+    const { result, search } = await ask([only.ready], { earlier: [{ role: "user", content: "Tents?" }] });
+    expect(search).toHaveBeenCalledWith("Can I return it?");
+    expect(result).toMatchObject({ status: "answered", searchedFor: null });
   });
 
   it("refuses when no model is set up", async () => {

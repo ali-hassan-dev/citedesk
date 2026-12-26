@@ -54,7 +54,7 @@ export const REFUSAL_TEXT: Record<RefusalReason, string> = {
   failed_check: NOT_SURE,
   too_long: "I'm not sure how to answer that briefly. Try asking about one part of it.",
   budget: "The demo has used up today's free AI allowance. It starts again at 00:00 UTC.",
-  model_error: "I can't answer right now. Please try again in a few minutes.",
+  model_error: "The assistant is busy, try again in a minute.",
 };
 
 export const STOPPED_TEXT: Record<RefusalReason, string> = {

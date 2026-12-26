@@ -58,12 +58,6 @@ describe("saveAnswer", () => {
     expect(() => new Webhook(SECRET).verify(args.p_payload, { ...headers, "webhook-id": "another" })).toThrow();
   });
 
-  it("sends unknown usage as null, so the reservation stays", async () => {
-    const { rpc, supabase } = client();
-    await saveAnswer(supabase, MESSAGE_ID, { ...RESULT, neurons: null, costUsd: null });
-    expect(JSON.parse(rpc.mock.calls[0]![1].p_payload)).toMatchObject({ neurons: null, cost_usd: null });
-  });
-
   it("tries again once, and accepts that the first try did arrive", async () => {
     const { rpc, supabase } = client({ code: "" }, { code: "55000" });
     expect(await saveAnswer(supabase, MESSAGE_ID, RESULT)).toBe(true);

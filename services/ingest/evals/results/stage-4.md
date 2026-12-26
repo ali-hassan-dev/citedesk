@@ -42,18 +42,18 @@ Used to compare models and choose settings, so these numbers look better than a 
 
 ## Cost and speed
 
-The first word is measured on the server, from the question's arrival to the first checked sentence. The test asks four questions at a time and waits up to four times longer than the app, which gives up on a model after 12 seconds without a word and asks the backup. Cloudflare counts thinking as tokens written.
+The first word is measured on the server, from the question's arrival to the first checked sentence. The test asks four questions at a time and waits several times longer than the app, which gives up on a model after 6 seconds without a word and asks the backup. Cloudflare counts thinking as tokens written.
 
-| Model | Questions | Neurons per question | Neurons per answer | Tokens written | List price per 1,000 questions | First word p50 | First word p95 | First word after 12 s | Failed calls |
+| Model | Questions | Neurons per question | Neurons per answer | Tokens written | List price per 1,000 questions | First word p50 | First word p95 | First word after 6 s | Failed calls |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Gemma 4 26B, thinking off | blind | 15.1 | 15.7 | 28 | $0.17 | 1.4 s | 2.0 s | 0 | 0 |
-| GLM-4.7-Flash, thinking off | blind | 9.7 | 10.3 | 45 | $0.11 | 25.5 s | 51.4 s | 28 | 2 |
+| GLM-4.7-Flash, thinking off | blind | 9.7 | 10.3 | 45 | $0.11 | 25.5 s | 51.4 s | 31 | 2 |
 | Gemma 4 26B, thinking off | tuning | 14.8 | 15.1 | 42 | $0.16 | 1.1 s | 1.8 s | 0 | 0 |
-| Gemma 4 26B, thinking off (reworded instructions) | tuning | 15.1 | 15.5 | 40 | $0.17 | 1.1 s | 3.7 s | 0 | 0 |
+| Gemma 4 26B, thinking off (reworded instructions) | tuning | 15.1 | 15.5 | 40 | $0.17 | 1.1 s | 3.7 s | 1 | 0 |
 | Gemma 4 26B, thinking off (sample of 20, earlier instructions) | tuning | 14.2 | 14.3 | 41 | $0.16 | 1.3 s | 1.9 s | 0 | 0 |
-| Gemma 4 26B, thinking on (sample of 20, earlier instructions) | tuning | 38.6 | 38.0 | 939 | $0.42 | 13.2 s | 41.2 s | 10 | 7 |
+| Gemma 4 26B, thinking on (sample of 20, earlier instructions) | tuning | 38.6 | 38.0 | 939 | $0.42 | 13.2 s | 41.2 s | 16 | 7 |
 | GLM-4.7-Flash, thinking off | tuning | 9.9 | 9.9 | 59 | $0.11 | 25.2 s | 56.0 s | 21 | 7 |
-| GLM-4.7-Flash, thinking off (sample of 20, earlier instructions) | tuning | 9.2 | 9.4 | 48 | $0.10 | 29.3 s | 48.9 s | 11 | 1 |
+| GLM-4.7-Flash, thinking off (sample of 20, earlier instructions) | tuning | 9.2 | 9.4 | 48 | $0.10 | 29.3 s | 48.9 s | 14 | 1 |
 | Mistral Small 3.1, thinking off | tuning | 46.8 | 46.9 | 41 | $0.51 | 1.3 s | 1.9 s | 0 | 0 |
 
 ## What went wrong on the blind questions
