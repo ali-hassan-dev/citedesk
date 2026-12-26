@@ -1,23 +1,25 @@
 """Tries a reranking model on the tuning questions: does reading fewer, better
 ordered sections beat reading more of them?
 
-    uv run --env-file ../../.env.local python -m evals.rerank
+    uv run python -m evals.rerank
 
 A reranker reads the question and one section together and scores how well
 they fit, which is slower but more careful than comparing two embeddings. The
 app's search finds 20 sections, Cloudflare's hosted reranker puts them in a
 new order, and this prints how often the right one ends up near the top.
 
-It needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN, so it is run by hand
-and never in CI. One run uses about 60 of the 10,000 free neurons a day. It
+It needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in .env.local, so it
+is run by hand and never in CI. One run uses about 60 of the 10,000 free neurons a day. It
 never touches the blind questions.
 """
 
 from __future__ import annotations
 
 import os
+import re
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 import httpx
 
@@ -29,6 +31,17 @@ from ingest.model_files import find_model_dir
 RERANKER = "@cf/baai/bge-reranker-base"
 NEURONS_PER_MILLION_TOKENS = 283
 POOL = 20
+ENV_FILE = Path(__file__).resolve().parents[3] / ".env.local"
+
+
+def setting(name: str) -> str | None:
+    """From the environment, or from .env.local. Only the web app's tools read
+    that file as a whole: `uv run --env-file` stops at values with spaces."""
+    if value := os.environ.get(name):
+        return value
+    text = ENV_FILE.read_text(encoding="utf-8") if ENV_FILE.exists() else ""
+    found = re.search(rf"^{name}=(\S+)$", text, re.MULTILINE)
+    return found[1] if found else None
 
 
 def reorder(results: Sequence[str], response: object) -> list[str]:
@@ -59,7 +72,7 @@ def row(label: str, summaries: dict[str, Summary]) -> str:
 
 
 def main() -> int:
-    account, token = os.environ.get("CLOUDFLARE_ACCOUNT_ID"), os.environ.get("CLOUDFLARE_API_TOKEN")
+    account, token = setting("CLOUDFLARE_ACCOUNT_ID"), setting("CLOUDFLARE_API_TOKEN")
     if not account or not token:
         print("Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in .env.local first.", file=sys.stderr)
         return 1
