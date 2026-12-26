@@ -3,7 +3,7 @@
 -- Workspace A: Ava (owner), Cal (admin), Dee (agent). Workspace B: Ben (owner).
 
 begin;
-select plan(82);
+select plan(97);
 
 select tests.seed_two_workspaces();
 
@@ -455,7 +455,7 @@ from generate_series(1, 60);
 select tests.authenticate_as(tests.id('ava'));
 select throws_ok(
   $$select pg_temp.ask('61', 'Question 61?')$$,
-  'P0001', 'You can ask 60 questions a day. The count starts again at 00:00 UTC.',
+  'P0001', 'You can ask 60 questions a day.',
   'a person can ask 60 questions a day, all workspaces together'
 );
 select tests.authenticate_as(tests.id('cal'));
@@ -474,12 +474,119 @@ from generate_series(1, 100);
 select tests.authenticate_as(tests.id('ava'));
 select throws_ok(
   $$select pg_temp.ask('101', 'Question 101?')$$,
-  'P0001', 'This workspace has asked its 100 questions for today. The count starts again at 00:00 UTC.',
+  'P0001', 'This workspace has asked its 100 questions for today.',
   'a workspace can ask 100 questions a day'
 );
 select tests.authenticate_as(tests.id('ben'));
 select is(
   pg_temp.ask('ben', 'And us?', null, tests.id('workspace_b')), 'go', 'which does not stop another workspace'
+);
+
+-- ---------------------------------------------------------------------------
+-- One person's share of the day's budget
+-- ---------------------------------------------------------------------------
+
+-- What a refused question says, and the time that comes with it.
+create function pg_temp.refusal(p_question text, p_workspace uuid default null)
+returns text[]
+language plpgsql
+as $$
+declare
+  v_message text;
+  v_detail text;
+begin
+  perform pg_temp.ask('refused', p_question, null, p_workspace);
+  return null;
+exception when raise_exception then
+  get stacked diagnostics v_message = message_text, v_detail = pg_exception_detail;
+  return array[v_message, v_detail];
+end;
+$$;
+
+-- Ava used 500 neurons in her own workspace and 450 in another one.
+select tests.clear_authentication();
+select is(private.chat_person_daily_neurons(), 1000::numeric, 'one person can use 1,000 neurons a day');
+delete from private.chat_events;
+update private.chat_usage_days set neurons = 950;
+insert into public.workspace_members (workspace_id, user_id, role)
+values (tests.id('workspace_b'), tests.id('ava'), 'agent');
+insert into private.chat_events (message_id, user_id, workspace_id, day, neurons, created_at, finished_at)
+values
+  (gen_random_uuid(), tests.id('ava'), tests.id('workspace_a'), (now() at time zone 'utc')::date, 500, now() - interval '2 hours', now()),
+  (gen_random_uuid(), tests.id('ava'), tests.id('workspace_b'), (now() at time zone 'utc')::date, 450, now() - interval '2 hours', now());
+
+select tests.authenticate_as(tests.id('ava'));
+select is(
+  pg_temp.ask('share', 'Is there room?', null, tests.id('workspace_b')), 'go',
+  'a question that just fits the person''s share may go ahead'
+);
+select is(
+  pg_temp.refusal('And now?'),
+  array['Your last questions are still being answered. Try again in a minute.', ''],
+  'what an open question holds counts too, in every workspace, and the person is told to wait for it'
+);
+select is(
+  pg_temp.reserve('share', 220), true,
+  'a question that has started can still switch to the backup, although that passes the person''s share'
+);
+select tests.clear_authentication();
+update private.chat_usage_days set neurons = 8000;
+select tests.authenticate_as(tests.id('ava'));
+select is(pg_temp.reserve('share', 221), false, 'but never past the 8,000 for everyone');
+select lives_ok(
+  $$select pg_temp.finish('share', '{"status": "answered", "content": "Yes.", "neurons": 50}')$$,
+  'the answer is saved with what it really used'
+);
+select is(
+  pg_temp.refusal('One more?', tests.id('workspace_a')),
+  array[
+    'You have used your share of today''s free AI allowance.',
+    to_char((now() at time zone 'utc')::date + 1, 'YYYY-MM-DD') || 'T00:00:00Z'
+  ],
+  'with 1,000 used in two workspaces the next question is refused in the first, until 00:00 UTC'
+);
+select is(
+  (pg_temp.refusal('One more?', tests.id('workspace_b')))[1],
+  'You have used your share of today''s free AI allowance.',
+  'and in the second'
+);
+select tests.clear_authentication();
+select is(
+  (select count(*) from private.chat_events as e where e.user_id = tests.id('ava')), 3::bigint,
+  'refused questions are not counted'
+);
+update private.chat_usage_days set neurons = 1000;
+select tests.authenticate_as(tests.id('cal'));
+select is(pg_temp.ask('colleague', 'May I?'), 'go', 'one person''s share does not stop a colleague');
+select tests.authenticate_as(tests.id('ben'));
+select is(
+  pg_temp.ask('other', 'And I?', null, tests.id('workspace_b')), 'go', 'nor people in the other workspace'
+);
+
+-- An answer that got lost keeps its reservation. Waiting a minute won't help.
+select tests.clear_authentication();
+update private.chat_events set finished_at = null, created_at = now() - interval '3 minutes'
+where message_id = pg_temp.message('share');
+select tests.authenticate_as(tests.id('ava'));
+select is(
+  (pg_temp.refusal('One more?'))[1], 'You have used your share of today''s free AI allowance.',
+  'a question that was never finished stays counted'
+);
+
+-- The share starts again at 00:00 UTC, wherever the person or the database is.
+select tests.clear_authentication();
+update private.chat_events set day = day - 1 where user_id = tests.id('ava');
+select tests.authenticate_as(tests.id('ava'));
+set local timezone to 'Pacific/Kiritimati'; -- 14 hours ahead
+select is(pg_temp.ask('ahead', 'A new day?'), 'go', 'yesterday''s neurons don''t count today');
+set local timezone to 'Etc/GMT+12'; -- 12 hours behind
+select is(pg_temp.ask('behind', 'Still a new day?'), 'go', 'in any time zone');
+select tests.clear_authentication();
+set local timezone to 'UTC';
+select is(
+  (select array_agg(distinct e.day) from private.chat_events as e
+    where e.message_id in (pg_temp.message('ahead'), pg_temp.message('behind'))),
+  array[current_date], 'because a day is a day in UTC'
 );
 
 -- ---------------------------------------------------------------------------

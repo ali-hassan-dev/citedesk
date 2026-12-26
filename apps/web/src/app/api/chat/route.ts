@@ -20,8 +20,8 @@ import { chatRequestSchema, firstError } from "@/lib/validation";
 /** Seconds. The slowest path (two rewrites, two silent models) stays under it. */
 export const maxDuration = 90;
 
-const refusal = (message: string, status: number) =>
-  new Response(message, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
+const refusal = (message: string, status: number, headers: Record<string, string> = {}) =>
+  new Response(message, { status, headers: { "content-type": "text/plain; charset=utf-8", ...headers } });
 
 export async function POST(request: Request): Promise<Response> {
   const startedAt = performance.now();
@@ -48,7 +48,12 @@ export async function POST(request: Request): Promise<Response> {
     // Checks every limit, reserves part of today's budget, saves the question.
     const reserve = neuronsToReserve(models[0].info);
     const { data, error } = await beginQuestion(supabase, { userId: user.id, workspaceId, conversationId, question, reserve });
-    if (isFriendlyDatabaseError(error)) return refusal(error.message, 429);
+    if (isFriendlyDatabaseError(error)) {
+      // A daily limit comes with the time it starts again. The page shows
+      // that in the person's own time zone, which the server doesn't know.
+      const again: Record<string, string> = error.details ? { "retry-after": new Date(error.details).toUTCString() } : {};
+      return refusal(error.message, 429, again);
+    }
     if (error) throw error;
     const { chatId, answerId, outcome } = data;
 

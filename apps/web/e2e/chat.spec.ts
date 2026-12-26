@@ -136,6 +136,30 @@ test("an answer is saved and counted when the tab is closed half-way", async ({ 
   await expect.poll(() => savedAnswers(slug)[0], { timeout: 30_000 }).toMatch(/^answered\|\|@cf\/google\/gemma-4-26b-a4b-it\|\d/);
 });
 
+test.describe("in Karachi", () => {
+  test.use({ timezoneId: "Asia/Karachi" });
+
+  test("someone who used their share for today is told when they can ask again, in their own time", async ({ page }) => {
+    const email = uniqueEmail("share");
+    await signIn(page, email);
+    const slug = await createWorkspace(page, "Busy Day Co");
+    // Used in another workspace, because the share is for all of them together.
+    sql(`
+      insert into private.chat_events (message_id, user_id, workspace_id, day, neurons, finished_at)
+      select gen_random_uuid(), u.id, gen_random_uuid(), (now() at time zone 'utc')::date, 950, now()
+      from auth.users as u where u.email = ${literal(email)};
+    `);
+    await page.goto(`/app/${slug}/playground`);
+    await page.getByLabel("Question").fill("How long does shipping take?");
+    await page.getByRole("button", { name: "Ask", exact: true }).click();
+    // 00:00 UTC is 5 in the morning in Karachi.
+    await expect(page.getByRole("alert").filter({ hasText: "share" })).toHaveText(
+      /^You have used your share of today's free AI allowance\. You can ask again (today|tomorrow) at 5:00\sAM, your time\.$/,
+    );
+    expect(savedAnswers(slug)).toEqual([]);
+  });
+});
+
 test("the chat route refuses people who are not signed in, and bad requests", async ({ request }) => {
   const question = { workspaceId: "00000000-0000-4000-8000-000000000000", conversationId: null, question: "Hello?" };
   expect((await request.post("/api/chat", { data: question })).status()).toBe(403);

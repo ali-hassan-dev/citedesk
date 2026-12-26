@@ -136,13 +136,16 @@ model's first line decides the rest. How well that works is measured by the
   something related.** Gemma did that on 2 of the 15 blind questions it should
   have refused, for example: "I have no information about the packed weight for
   the Hollowfell 3. Trail weight for the Hollowfell 3 is 3.6 kg [1]." What it adds
-  is true and has its source, so the checks let it through, but the page shows
-  an answer and not "I'm not sure". 13 of 15 is the mark we set, and nothing was
+  is in the cited section, so the checks let it through, but the page shows an
+  answer and not "I'm not sure". 13 of 15 is the mark we set, and nothing was
   changed after seeing these two.
-- Holding budget without asking anything is no longer possible, but asking real
-  questions still uses it. One person can ask 60 a day, about 900 neurons at
-  the average of 15. Someone who fills a workspace with long documents could
-  bring a question up to about 60, so a few such accounts could still use
-  up a day in a few hours. The chat then says so, and nothing is billed.
+- Holding budget without asking anything is no longer possible, but real
+  questions still use it, and very long documents make them cost more. So one
+  person can use 1,000 of the day's 8,000 neurons, all their workspaces
+  together, next to the limit of 60 questions. It takes about 8 accounts to
+  use up a day. The chat then says so, and nothing is billed.
+- That share is only checked when a question starts. Someone near the end of
+  it can go over it when the backup steps in, instead of losing an answer
+  half-way. The 8,000 for everyone is checked every time.
 - `CHAT_SIGNING_SECRET` must be the same in Vercel and in Vault. If it is
   missing or they differ, no question can start, and no neuron is used.

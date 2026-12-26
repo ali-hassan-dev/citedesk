@@ -76,6 +76,17 @@ export const REASON_LABELS: Record<RefusalReason, string> = {
   model_error: "No AI model could be reached",
 };
 
+/**
+ * "You can ask again tomorrow at 5:00 AM, your time." Made in the browser,
+ * because only the browser knows the person's time zone.
+ */
+export function askAgainText(at: Date, now: Date = new Date(), timeZone?: string): string {
+  const day = new Intl.DateTimeFormat("en", { dateStyle: "short", timeZone });
+  const time = new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit", timeZone });
+  // Every daily count starts again within 24 hours, so there are only two answers.
+  return `You can ask again ${day.format(at) === day.format(now) ? "today" : "tomorrow"} at ${time.format(at)}, your time.`;
+}
+
 export function stepText(step: Step | null): string {
   if (step?.step === "rewriting") return "Reading the chat";
   if (step?.step === "reading") return `Reading ${step.sections} ${step.sections === 1 ? "section" : "sections"}`;

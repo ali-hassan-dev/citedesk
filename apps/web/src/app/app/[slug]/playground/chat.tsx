@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { buttonClass, cardClass, inputClass } from "@/components/ui";
-import { type ChatMessage, type Step, stepText, textOf } from "@/lib/chat/messages";
+import { type ChatMessage, type Step, askAgainText, stepText, textOf } from "@/lib/chat/messages";
 import { MAX_QUESTION_CHARACTERS } from "@/lib/validation";
 import { Answer } from "./answer";
 
@@ -45,6 +45,7 @@ function ChatWindow({ workspaceId, slug, chatId, initialMessages, onNewChat }: C
           const newest = messages.at(-1);
           return { body: { ...body, question: newest ? textOf(newest) : "" } };
         },
+        fetch: fetchAnswer,
       }),
   );
   const { messages, sendMessage, status, error, clearError } = useChat<ChatMessage>({
@@ -152,6 +153,14 @@ function ChatWindow({ workspaceId, slug, chatId, initialMessages, onNewChat }: C
     </section>
   );
 }
+
+/** A refusal because of a daily limit says when that limit ends. Add it in the person's own time. */
+const fetchAnswer: typeof fetch = async (input, init) => {
+  const response = await fetch(input, init);
+  const again = response.ok ? null : response.headers.get("retry-after");
+  if (!again) return response;
+  throw new Error(`${await response.text()} ${askAgainText(new Date(again))}`);
+};
 
 /** True once the answer shows something: a sentence, or that there is none. */
 function hasContent(message: ChatMessage | undefined): boolean {

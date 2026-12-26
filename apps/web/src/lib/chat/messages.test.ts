@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { splitCitations, stepText } from "./messages";
+import { askAgainText, splitCitations, stepText } from "./messages";
 
 describe("splitCitations", () => {
   it("separates text and source numbers", () => {
@@ -21,6 +21,21 @@ describe("splitCitations", () => {
     expect(splitCitations("**Go** to [us](https://x.test) ![i](https://x.test/i.png)", 1)).toEqual([
       { type: "text", text: "Go to [us](https://x.test) ![i](https://x.test/i.png)" },
     ]);
+  });
+});
+
+describe("askAgainText", () => {
+  const MIDNIGHT_UTC = new Date("2026-12-27T00:00:00Z");
+  // Intl puts a narrow space before AM and PM.
+  const text = (now: string, timeZone: string) => askAgainText(MIDNIGHT_UTC, new Date(now), timeZone).replace(/\s/g, " ");
+
+  it("gives the time where the person is", () => {
+    expect(text("2026-12-26T13:00:00Z", "Asia/Karachi")).toBe("You can ask again tomorrow at 5:00 AM, your time.");
+    expect(text("2026-12-26T13:00:00Z", "America/New_York")).toBe("You can ask again today at 7:00 PM, your time.");
+    expect(text("2026-12-26T13:00:00Z", "Asia/Kolkata")).toBe("You can ask again tomorrow at 5:30 AM, your time.");
+  });
+  it("says today once it is past midnight there", () => {
+    expect(text("2026-12-26T20:00:00Z", "Asia/Karachi")).toBe("You can ask again today at 5:00 AM, your time.");
   });
 });
 

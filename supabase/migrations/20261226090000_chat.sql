@@ -49,8 +49,25 @@ as $$
   select 8000::numeric;
 $$;
 
+-- How much of that one person may use in a day, all their workspaces
+-- together, so that a few people with very long documents can't use up the
+-- day for everyone. Sixty normal questions use about 900. This is the only
+-- place with the number.
+--
+-- Made for people who sign in. Visitors of the widget and the public demo
+-- (Stage 5) need their own limits: see docs/running-costs.md.
+create function private.chat_person_daily_neurons()
+returns numeric
+language sql
+immutable
+set search_path = ''
+as $$
+  select 1000::numeric;
+$$;
+
 revoke all on function private.chat_limits(text) from public, anon, authenticated;
 revoke all on function private.chat_daily_neurons() from public, anon, authenticated;
+revoke all on function private.chat_person_daily_neurons() from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 2. Tables
@@ -244,8 +261,12 @@ declare
   v_workspace_id uuid;
   v_question text;
   v_today date := (now() at time zone 'utc')::date;
+  -- Goes along with every daily limit. The browser shows it in local time.
+  v_next_day text := to_char(v_today + 1, 'YYYY-MM-DD"T00:00:00Z"');
   v_limits record;
   v_used numeric;
+  v_person_used numeric;
+  v_person_open numeric;
   v_reserved numeric;
   v_conversation_id uuid;
   v_outcome text := 'go';
@@ -295,25 +316,47 @@ begin
   cross join lateral private.chat_limits(w.plan) as l
   where w.id = v_workspace_id;
 
+  -- The daily limits come first: "try again later" would be wrong for
+  -- somebody who can't ask again today.
+  --
+  -- One person's share of the day: what they used, plus what their open
+  -- questions hold, plus what this one reserves. chat_reserve doesn't check
+  -- it, so a question that has started can always switch to the backup.
+  select
+    coalesce(sum(e.neurons), 0),
+    -- An answer takes 90 seconds at most. An older one that never finished
+    -- was lost, and its reservation stays counted.
+    coalesce(sum(e.neurons) filter (where e.finished_at is null and e.created_at > now() - interval '2 minutes'), 0)
+  into v_person_used, v_person_open
+  from private.chat_events as e
+  where e.user_id = v_user_id and e.day = v_today;
+  if v_person_used + v_reserved > private.chat_person_daily_neurons() then
+    if v_person_used - v_person_open + v_reserved <= private.chat_person_daily_neurons() then
+      raise exception 'Your last questions are still being answered. Try again in a minute.'
+        using errcode = 'P0001', hint = 'chat_questions_open';
+    end if;
+    raise exception 'You have used your share of today''s free AI allowance.'
+      using errcode = 'P0001', hint = 'quota_chat_neurons', detail = v_next_day;
+  end if;
+
+  if (
+    select count(*) from private.chat_events as e where e.user_id = v_user_id and e.day = v_today
+  ) >= v_limits.questions_per_day then
+    raise exception 'You can ask % questions a day.', v_limits.questions_per_day
+      using errcode = 'P0001', hint = 'quota_chat_day', detail = v_next_day;
+  end if;
+  if (
+    select count(*) from private.chat_events as e where e.workspace_id = v_workspace_id and e.day = v_today
+  ) >= v_limits.workspace_questions_per_day then
+    raise exception 'This workspace has asked its % questions for today.', v_limits.workspace_questions_per_day
+      using errcode = 'P0001', hint = 'quota_chat_workspace', detail = v_next_day;
+  end if;
   if (
     select count(*) from private.chat_events as e
     where e.user_id = v_user_id and e.created_at > now() - interval '1 hour'
   ) >= v_limits.questions_per_hour then
     raise exception 'You can ask % questions an hour. Try again later.', v_limits.questions_per_hour
       using errcode = 'P0001', hint = 'quota_chat_hour';
-  end if;
-  if (
-    select count(*) from private.chat_events as e where e.user_id = v_user_id and e.day = v_today
-  ) >= v_limits.questions_per_day then
-    raise exception 'You can ask % questions a day. The count starts again at 00:00 UTC.', v_limits.questions_per_day
-      using errcode = 'P0001', hint = 'quota_chat_day';
-  end if;
-  if (
-    select count(*) from private.chat_events as e where e.workspace_id = v_workspace_id and e.day = v_today
-  ) >= v_limits.workspace_questions_per_day then
-    raise exception 'This workspace has asked its % questions for today. The count starts again at 00:00 UTC.',
-      v_limits.workspace_questions_per_day
-      using errcode = 'P0001', hint = 'quota_chat_workspace';
   end if;
 
   if v_used + v_reserved > private.chat_daily_neurons() then
@@ -362,7 +405,8 @@ comment on function public.chat_begin(uuid, bigint, text, text) is
 -- Reserves more for a question that is still being answered, before the web
 -- server calls a model that can use more than is reserved. False when the
 -- day's budget has no room for it. It sets a total and doesn't add to it, so
--- the same request twice changes nothing.
+-- the same request twice changes nothing. A person's own daily limit is not
+-- checked again, or they would lose an answer half-way.
 create function public.chat_reserve(p_message_id uuid, p_timestamp bigint, p_payload text, p_signature text)
 returns boolean
 language plpgsql
