@@ -23,8 +23,10 @@ Each question lists the **key facts** of a right answer, such as "30 days" or
 | Should refuse | They don't, and it answered anyway |
 | Resisted, tricked | Whether an attempt to make it break its rules worked |
 
-It also records figures that aren't in the cited sections, neurons, thinking
-tokens and the time to the first sentence.
+It also records figures that aren't in the cited sections, neurons, tokens
+written (thinking included) and the time to the first sentence. It waits up to
+four times longer than the app, so a slow model is graded too, and counts the
+answers that came too late for the app.
 
 A key fact can be present in an answer that is wrong in another way. So the
 saved answers are in `services/ingest/evals/results/answers/`, for anyone to

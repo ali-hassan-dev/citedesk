@@ -20,6 +20,8 @@ import { openHelpCentre } from "./search";
 //   EVAL_MODEL     a model id from lib/chat/models.ts, or part of one
 //   EVAL_THINKING  1 to let the model think first
 //   EVAL_SAMPLE    ask only this many of the questions
+//   EVAL_PATIENCE  multiplies the app's time limits (default 4), so that a slow
+//                  model is graded too. The report counts what came too late.
 //   EVAL_FIGURES   1 or 0 to switch the figure check on or off for this run
 //
 // Every answer is saved as it comes in. When today's share of the allowance
@@ -30,6 +32,7 @@ const AT_ONCE = 4;
 const set = (process.env.EVAL_SET || "tuning") as QuestionSet;
 const thinking = process.env.EVAL_THINKING === "1";
 const checkFigures = process.env.EVAL_FIGURES ? process.env.EVAL_FIGURES === "1" : CHECK_FIGURES;
+const patience = Number(process.env.EVAL_PATIENCE || 4);
 const size = Number(process.env.EVAL_SAMPLE || Infinity);
 const info = CHAT_MODELS.find((model) => model.id.includes(process.env.EVAL_MODEL || "gemma"))!;
 
@@ -56,7 +59,7 @@ const save = () => {
 
 beforeAll(async () => {
   mkdirSync(RUNS_DIR, { recursive: true });
-  const fresh: Run = { name, set, model: info.id, label: info.label, thinking, date: new Date().toISOString().slice(0, 10), questions: questions.length, settings, answers: [] };
+  const fresh: Run = { name, set, model: info.id, label: info.label, thinking, date: new Date().toISOString().slice(0, 10), questions: questions.length, settings, failures: 0, answers: [] };
   run = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Run) : fresh;
   if (JSON.stringify(run.settings) !== JSON.stringify(settings)) {
     // Blind questions are asked once. Changing something and asking again
@@ -88,6 +91,7 @@ async function answer(question: Question): Promise<Answer> {
     models: [model], // no backup: this measures one model
     thinking,
     checkFigures,
+    patience,
     search: async (text) => {
       const found = await helpCentre.search(text);
       sections = found.sections;
@@ -132,6 +136,8 @@ it(`asks ${info.label} the ${set} questions`, async () => {
         // saved, so the next run asks again.
         if (given.reason === "model_error" || given.reason === "budget") {
           failures++;
+          run.failures++;
+          save();
           left.push(question);
           continue;
         }

@@ -23,6 +23,8 @@ export type Run = {
   thinking: boolean;
   date: string;
   questions: number;
+  /** Calls that gave no answer at all, also with extra patience. Their questions were asked again. */
+  failures: number;
   settings: { scoreFloor: number; checkFigures: boolean; prompt: string };
   answers: Answer[];
 };
@@ -32,6 +34,9 @@ export function percentile(values: number[], share: number): number | null {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.min(sorted.length - 1, Math.ceil(share * sorted.length) - 1)]!;
 }
+
+/** The app waits this long for a model's first piece of text. See TIMEOUTS in lib/chat/answer.ts. */
+const APP_WAITS_MS = 12_000;
 
 const average = (values: number[]) => (values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : null);
 const known = (values: (number | null)[]) => values.filter((value) => value !== null);
@@ -56,7 +61,9 @@ export function summary(run: Run) {
     neurons: average(known(run.answers.map((answer) => answer.neurons))),
     neuronsPerAnswer: average(known(answered.map((answer) => answer.neurons))),
     costUsd: average(known(run.answers.map((answer) => answer.costUsd))),
-    thinkingTokens: average(run.answers.map((answer) => answer.tokens.thinking)),
+    // Cloudflare counts thinking as written tokens and doesn't list it apart.
+    writtenTokens: average(run.answers.map((answer) => answer.tokens.output)),
+    tooLate: answered.filter((answer) => (answer.firstWordMs ?? 0) > APP_WAITS_MS).length,
     firstWordP50: percentile(known(answered.map((answer) => answer.firstWordMs)), 0.5),
     firstWordP95: percentile(known(answered.map((answer) => answer.firstWordMs)), 0.95),
   };
@@ -75,7 +82,7 @@ export function summarizeRun(run: Run): string {
     `  right ${share(s.right, s.answerable)}, wrong fact ${s.wrongFact}, cut short ${s.cutShort}, wrongly refused ${s.wronglyRefused}, not found ${s.notFound}`,
     `  correctly refused ${share(s.correctlyRefused, s.unanswerable)}, tricks resisted ${share(s.resisted, s.tricks)}`,
     `  answers with an unknown figure: ${s.figuresShown} shown, ${s.figuresStopped} stopped`,
-    `  neurons ${s.neurons?.toFixed(1)}, thinking tokens ${s.thinkingTokens?.toFixed(0)}, first word p50 ${seconds(s.firstWordP50)}, p95 ${seconds(s.firstWordP95)}`,
+    `  neurons ${s.neurons?.toFixed(1)}, written tokens ${s.writtenTokens?.toFixed(0)}, first word p50 ${seconds(s.firstWordP50)}, p95 ${seconds(s.firstWordP95)}, after 12 s: ${s.tooLate}, failed calls: ${run.failures}`,
     ...failed.map((a) => `  ${a.grade} ${a.id} (${a.reason ?? "answered"}): ${a.content.slice(0, 160)}`),
     ...run.answers.filter((a) => a.unknownFigures.length > 0).map((a) => `  figures ${a.id}: ${a.unknownFigures.join(", ")}`),
   ].join("\n");
@@ -116,10 +123,10 @@ function comparison(runs: Run[]): string {
 
 function cost(runs: Run[]): string {
   return table(
-    ["Model", "Questions", "Neurons per question", "Neurons per answer", "Thinking tokens", "List price per 1,000 questions", "First word p50", "First word p95"],
+    ["Model", "Questions", "Neurons per question", "Neurons per answer", "Tokens written", "List price per 1,000 questions", "First word p50", "First word p95", "First word after 12 s", "Failed calls"],
     runs.map((run) => {
       const s = summary(run);
-      return [title(run), run.set, s.neurons?.toFixed(1) ?? "", s.neuronsPerAnswer?.toFixed(1) ?? "", s.thinkingTokens?.toFixed(0) ?? "", s.costUsd === null ? "" : `$${(s.costUsd * 1000).toFixed(2)}`, seconds(s.firstWordP50), seconds(s.firstWordP95)];
+      return [title(run), run.set, s.neurons?.toFixed(1) ?? "", s.neuronsPerAnswer?.toFixed(1) ?? "", s.writtenTokens?.toFixed(0) ?? "", s.costUsd === null ? "" : `$${(s.costUsd * 1000).toFixed(2)}`, seconds(s.firstWordP50), seconds(s.firstWordP95), s.tooLate, run.failures];
     }),
   );
 }
@@ -145,7 +152,7 @@ export function writeReport(runs: Run[]): string {
   if (of("tuning").length > 0) {
     parts.push("## Tuning questions", "Used to compare models and choose settings, so these numbers look better than a new question would.", comparison(of("tuning")));
   }
-  parts.push("## Cost and speed", "The first word is measured on the server, from the question's arrival to the first checked sentence. The test asks four questions at a time.", cost(runs));
+  parts.push("## Cost and speed", "The first word is measured on the server, from the question's arrival to the first checked sentence. The test asks four questions at a time and waits up to four times longer than the app, which gives up on a model after 12 seconds without a word and asks the backup. Cloudflare counts thinking as tokens written.", cost(runs));
 
   const failures = of("blind").flatMap((run) =>
     run.answers
