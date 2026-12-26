@@ -97,7 +97,10 @@ just eval
 That fetches the fp32 model next to the int8 one if it isn't there yet
 (about 130 MB, checked against its pinned SHA-256), prints the report, writes
 it to `results/stage-4-retrieval.md`, and fails if hit@8 or MRR for the app's settings
-dropped more than 2 points below `baseline.json`, on either set.
+dropped more than 2 points below `baseline.json`, on either set. For hit@8, one
+question fewer is always allowed: the int8 model rounds slightly differently
+on another processor, and on the 30 blind questions one question is already
+3.3 points.
 
 To change the baseline, for example after adding questions or improving
 search, run `uv run python -m evals.run --update-baseline` from

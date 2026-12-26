@@ -11,6 +11,7 @@ import pytest
 from evals.corpus import BLIND_FILE, HOLDOUT_FILE, Question, contains, load_questions, pdf_from_source
 from evals.metrics import HIT_AT, Score, percentile, rank_of, score, summarize
 from evals.rerank import reorder
+from evals.run import HIT_METRIC, allowed_drop
 from ingest.extract import extract
 
 SOURCE = """title: Tent care manual
@@ -180,3 +181,20 @@ def test_percentiles_pick_a_measured_value() -> None:
     assert percentile(values, 0.95) == 95
     assert percentile([7.0], 0.95) == 7
     assert percentile([], 0.5) == 0
+
+
+@pytest.mark.parametrize(
+    ("metric", "questions", "baseline", "now", "passes"),
+    [
+        (HIT_METRIC, 30, 28 / 30, 27 / 30, True),  # one question on the edge, on another processor
+        (HIT_METRIC, 30, 28 / 30, 26 / 30, False),
+        (HIT_METRIC, 70, 65 / 70, 64 / 70, True),
+        (HIT_METRIC, 70, 65 / 70, 63 / 70, False),
+        ("mrr", 30, 0.631, 0.612, True),
+        ("mrr", 30, 0.631, 0.605, False),
+    ],
+)
+def test_the_check_allows_one_question_on_the_edge(
+    metric: str, questions: int, baseline: float, now: float, passes: bool
+) -> None:
+    assert (now >= baseline - allowed_drop(metric, questions)) is passes

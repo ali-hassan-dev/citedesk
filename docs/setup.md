@@ -212,7 +212,8 @@ In Settings, Branches, the rule for `main` requires: `hygiene`, `web`,
 `db`, `python (3.14)`, `python (3.15)`, `retrieval` and `e2e`.
 
 `retrieval` runs the search eval and fails when quality drops more than 2
-points below `services/ingest/evals/baseline.json`.
+points (for hit@8, or more than one question) below
+`services/ingest/evals/baseline.json`.
 
 ## Restoring a backup
 
