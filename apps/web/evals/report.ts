@@ -21,6 +21,8 @@ export type Run = {
   model: string;
   label: string;
   thinking: boolean;
+  /** Set by hand on a run that is kept for comparison, for example "first instructions". */
+  note?: string;
   date: string;
   questions: number;
   /** Calls that gave no answer at all, also with extra patience. Their questions were asked again. */
@@ -71,7 +73,8 @@ export function summary(run: Run) {
 
 const seconds = (ms: number | null) => (ms === null ? "" : `${(ms / 1000).toFixed(1)} s`);
 const share = (part: number, whole: number) => (whole === 0 ? "" : `${part} of ${whole} (${Math.round((part / whole) * 100)}%)`);
-const title = (run: Run) => `${run.label}, thinking ${run.thinking ? "on" : "off"}`;
+const title = (run: Run) =>
+  `${run.label}, thinking ${run.thinking ? "on" : "off"}${run.note ? ` (${run.note})` : ""}`;
 
 /** One run in a few lines, for the console. */
 export function summarizeRun(run: Run): string {
