@@ -23,6 +23,34 @@ Every answer shows where it came from, it says "I'm not sure" instead of guessin
 | 9 | MCP server over the knowledge base | Planned |
 | 10 | Graded quality run, demo reset, Lighthouse, full README and demo video | Planned |
 
+## How an answer is made
+
+In the Playground, every member of a workspace can test the bot. Nobody else sees their chats.
+
+```mermaid
+flowchart TD
+    Q[Question] --> L{Within the limits?}
+    L -- no --> LM[Friendly message]
+    L -- yes --> R[Follow-up? Rewrite it as a complete question]
+    R --> S[Search: the 8 best sections]
+    S --> C1{Best match at least 0.50, or an exact code?}
+    C1 -- no --> N["I'm not sure"]
+    C1 -- yes --> M[The model names its sources first]
+    M --> C2{Real sections named?}
+    C2 -- no --> N
+    C2 -- yes --> F[Hold each sentence, check its figures, then show it]
+    F --> A[Answer with sources you can open]
+    A --> D[(Saved with a signature: only our server can save an answer)]
+    N --> D
+```
+
+- **Nothing is shown and then taken back.** The model has to name its sources before it writes, and every sentence is checked before it appears.
+- **Every number is checked.** A price, date or code that isn't in the cited sections stops the answer there.
+- **If the model fails,** a second one takes over, as long as nothing is on the page yet.
+- **Text in documents can't give orders.** Sections are marked as data, and links or pictures the model writes are never rendered.
+
+Why it works this way: [decision 0007](docs/decisions/0007-chat-model.md) (the model) and [decision 0008](docs/decisions/0008-refusal-and-citations.md) (refusing, sources and saving).
+
 ## How an upload works
 
 Owners and admins add PDF, Markdown and text files on the Documents page. The browser sends each file straight to Supabase Storage, a small Python service checks it, and the page shows every status change live: Uploading, Waiting, Indexing, then Ready, or Failed with a plain reason.
