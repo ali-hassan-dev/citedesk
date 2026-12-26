@@ -103,9 +103,12 @@ as much as Gemma, which matters little for a model that only answers when the
 first one fails.
 
 **When it steps in.** On the blind questions, 95% of Gemma's answers began within
-2.0 s. Of the 184 answers it gave in all our runs without thinking, one took
-longer than 6 s (6.9 s). So after 6 silent seconds, asking Mistral is the faster
-way to an answer. A model that failed isn't asked again for the same question.
+2.0 s. In its four saved runs without thinking, 1 of 184 answers took longer
+than 6 s (6.9 s). Those runs are the blind questions (32 answers), the tuning
+questions (67), the tuning questions with reworded instructions (67), and the
+first sample of 20 (18). Refusals aren't counted, because they have no first
+sentence. So after 6 silent seconds, asking Mistral is the faster way to an
+answer. A model that failed isn't asked again for the same question.
 
 **What it reserves.** Before a model is called, the most it can use is held
 back from the day's budget: 73 neurons for Gemma, 226 for Mistral, worked out
