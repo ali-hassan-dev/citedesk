@@ -43,7 +43,33 @@ Written down before the first run:
 
 ## Evidence
 
-Not measured yet. The tables will be in `services/ingest/evals/results/stage-4.md`.
+Measured on 26 December 2026 with 20 of the tuning questions, 18 of which have
+an answer. This is a small sample, and the full comparison follows.
+
+| | Gemma, thinking off | Gemma, thinking on | GLM, thinking off |
+| --- | ---: | ---: | ---: |
+| Right | 17 of 18 | 15 of 17 | 17 of 18 |
+| Unanswerable questions refused | 2 of 2 | 2 of 2 | 2 of 2 |
+| Neurons per question | 14.2 | 38.6 | 9.2 |
+| First sentence, p50 | 1.3 s | 13.2 s | 29.3 s |
+| First sentence after 12 s, when the app gives up | 0 | 10 | 11 |
+
+- **Thinking is really off.** For one short question, Gemma wrote 13 tokens with
+  it off, and 269 with it on, of which most were reasoning. When the setting is
+  left out, it is on.
+- **Thinking didn't help Gemma.** It cost nearly three times as much, took ten
+  times as long, and one answer ran into the output limit. One question of the
+  20 is missing because the day's share was used up.
+- **GLM is as good, cheaper, and slow.** Of ten direct calls, without our
+  code, nine were answered after 0.5 to 34 seconds, and one got nothing in 90.
+  With thinking on, three calls got no answer in 60 to 90 seconds. We measure
+  it again on other days, because this could be a busy spell at Cloudflare. If
+  it stays like this, it can't be the backup: the app waits 12 seconds.
+- **Our cost table is right.** Cloudflare reports the neurons of each call, and
+  they match what we calculate from its price list.
+
+The answers are in `services/ingest/evals/results/answers/`, and the tables in
+[results/stage-4.md](../../services/ingest/evals/results/stage-4.md).
 
 ## What leaves our service
 

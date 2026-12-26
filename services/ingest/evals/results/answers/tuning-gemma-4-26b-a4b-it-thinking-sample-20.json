@@ -1,0 +1,474 @@
+{
+ "name": "tuning-gemma-4-26b-a4b-it-thinking-sample-20",
+ "set": "tuning",
+ "model": "@cf/google/gemma-4-26b-a4b-it",
+ "label": "Gemma 4 26B",
+ "thinking": true,
+ "date": "2026-12-26",
+ "questions": 20,
+ "settings": {
+  "scoreFloor": 0.5,
+  "checkFigures": false,
+  "prompt": "2c3cd437170e"
+ },
+ "failures": 7,
+ "answers": [
+  {
+   "id": "para-01",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Refunds are processed within 5 business days of the parcel reaching our returns centre [1]. After that, your bank may take another 3 to 7 business days to show the money in your account [1].",
+   "searchedFor": null,
+   "sources": [
+    "returns.md > Returns and Refunds > Refunds"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1161,
+    "output": 873,
+    "thinking": 0
+   },
+   "neurons": 34.36398,
+   "costUsd": 0.00037800378,
+   "bestSimilarity": 0.743141104247724,
+   "firstWordMs": 17939,
+   "totalMs": 18467
+  },
+  {
+   "id": "para-05",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Every Thursday, Northgate and Riverside stay open until 8 pm [1].",
+   "searchedFor": null,
+   "sources": [
+    "store-locations.md > Store Locations and Opening Hours > Opening hours"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1199,
+    "output": 647,
+    "thinking": 0
+   },
+   "neurons": 28.54574,
+   "costUsd": 0.00031400314,
+   "bestSimilarity": 0.650792220887876,
+   "firstWordMs": 13148,
+   "totalMs": 13151
+  },
+  {
+   "id": "para-09",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Please wait 48 hours before contacting us, as parcels marked as delivered sometimes turn up a day later [1]. In the meantime, check with your neighbours and any building reception, look in any safe place you have told the carrier about, and check the delivery photo if the tracking page shows one [1]. If it still has not turned up, contact us with your order number to open an investigation with the carrier, which takes up to 7 business days [1]. If they cannot find it, we will send a replacement or a full refund, whichever you prefer [1].",
+   "searchedFor": null,
+   "sources": [
+    "order-tracking.md > Order Tracking and Changes > Missing or late parcels"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1414,
+    "output": 979,
+    "thinking": 0
+   },
+   "neurons": 39.554941,
+   "costUsd": 0.000435104351,
+   "bestSimilarity": 0.693910435980155,
+   "firstWordMs": 20726,
+   "totalMs": 22660
+  },
+  {
+   "id": "para-13",
+   "type": "paraphrase",
+   "grade": "wrongly_refused",
+   "status": "refused",
+   "reason": "too_long",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1428,
+    "output": 2500,
+    "thinking": 0
+   },
+   "neurons": 81.164448,
+   "costUsd": 0.000892808928,
+   "bestSimilarity": 0.685749219877913,
+   "firstWordMs": null,
+   "totalMs": 50529
+  },
+  {
+   "id": "exact-02",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "The Emberline AX-3 boils a litre of water in about three and a half minutes [1].",
+   "searchedFor": null,
+   "sources": [
+    "stoves-fuel.md > Stoves and Fuel > Our stoves"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1564,
+    "output": 482,
+    "thinking": 0
+   },
+   "neurons": 27.36391,
+   "costUsd": 0.00030100301,
+   "bestSimilarity": 0.767732893107741,
+   "firstWordMs": 9069,
+   "totalMs": 9070
+  },
+  {
+   "id": "exact-06",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "The Bulky Item Surcharge is $19 [1].",
+   "searchedFor": null,
+   "sources": [
+    "shipping.md > Delivery and Shipping > Large and heavy items"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1531,
+    "output": 484,
+    "thinking": 0
+   },
+   "neurons": 27.118453,
+   "costUsd": 0.00029830298300000005,
+   "bestSimilarity": 0.824683610904516,
+   "firstWordMs": 9333,
+   "totalMs": 9333
+  },
+  {
+   "id": "exact-10",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Your Click and Collect order is held for 7 days [1]. After that, we cancel it and refund you in full [1].",
+   "searchedFor": null,
+   "sources": [
+    "store-locations.md > Store Locations and Opening Hours > Click and Collect"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1211,
+    "output": 615,
+    "thinking": 0
+   },
+   "neurons": 27.782096,
+   "costUsd": 0.000305603056,
+   "bestSimilarity": 0.8602774439898,
+   "firstWordMs": 13947,
+   "totalMs": 14263
+  },
+  {
+   "id": "exact-14",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "To unsubscribe from Trail Notes, use the link at the bottom of any newsletter or switch it off under Email preferences in your account [1].",
+   "searchedFor": null,
+   "sources": [
+    "account-privacy.md > Your Account and Privacy > Newsletter"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1246,
+    "output": 665,
+    "thinking": 0
+   },
+   "neurons": 29.463931,
+   "costUsd": 0.000324103241,
+   "bestSimilarity": 0.840997474127674,
+   "firstWordMs": 13231,
+   "totalMs": 13231
+  },
+  {
+   "id": "typo-03",
+   "type": "typo",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "The label costs $6.50, which is deducted from your refund [1]. Some Trail Points members get their labels free [1].",
+   "searchedFor": null,
+   "sources": [
+    "returns.md > Returns and Refunds > How to send a return"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1455,
+    "output": 778,
+    "thinking": 0
+   },
+   "neurons": 34.445799,
+   "costUsd": 0.00037890378900000003,
+   "bestSimilarity": 0.645576221287453,
+   "firstWordMs": 15011,
+   "totalMs": 15226
+  },
+  {
+   "id": "typo-07",
+   "type": "typo",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "The Cancel order button stays in your account for the same first hour [1]. Once the order is being picked, it cannot be cancelled [1].",
+   "searchedFor": null,
+   "sources": [
+    "order-tracking.md > Order Tracking and Changes > Cancelling an order"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1472,
+    "output": 817,
+    "thinking": 0
+   },
+   "neurons": 35.663993,
+   "costUsd": 0.000392303923,
+   "bestSimilarity": 0.695683869535562,
+   "firstWordMs": 15505,
+   "totalMs": 15782
+  },
+  {
+   "id": "multi-01",
+   "type": "multi",
+   "grade": "wrong_fact",
+   "status": "answered",
+   "reason": null,
+   "content": "An exchange for a different colour is often faster and cheaper than returning the item and placing a new order [1]. Exchanges cost nothing, as a free exchange label is sent by email and nothing is deducted from what you paid [2].",
+   "searchedFor": null,
+   "sources": [
+    "exchanges.md > Exchanges > Exchange or return?",
+    "exchanges.md > Exchanges > What an exchange costs"
+   ],
+   "missingFacts": [
+    [
+     "$6.50"
+    ]
+   ],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1217,
+    "output": 748,
+    "thinking": 0
+   },
+   "neurons": 31.463951,
+   "costUsd": 0.00034610346100000006,
+   "bestSimilarity": 0.764786375385177,
+   "firstWordMs": 15240,
+   "totalMs": 15783
+  },
+  {
+   "id": "multi-05",
+   "type": "multi",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "We cannot send gas canisters abroad because air transport and customs rules stop us sending some products to other countries [1]. Gas canisters are classed as dangerous goods because they hold pressurised flammable gas and are not allowed on aircraft [2].",
+   "searchedFor": null,
+   "sources": [
+    "international-shipping.md > International Shipping > What we cannot ship abroad",
+    "stoves-fuel.md > Stoves and Fuel > Why fuel ships by ground only"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1178,
+    "output": 1188,
+    "thinking": 0
+   },
+   "neurons": 43.109522,
+   "costUsd": 0.000474204742,
+   "bestSimilarity": 0.698366259722744,
+   "firstWordMs": 8840,
+   "totalMs": 9008
+  },
+  {
+   "id": "multi-09",
+   "type": "multi",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "You can change the delivery address within one hour of placing your order [2]. To reset your password, choose Forgot password on the sign-in page and enter your email address to receive a reset link that works for 30 minutes [1].",
+   "searchedFor": null,
+   "sources": [
+    "account-privacy.md > Your Account and Privacy > Resetting your password",
+    "order-tracking.md > Order Tracking and Changes > Changing an order"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1250,
+    "output": 1667,
+    "thinking": 0
+   },
+   "neurons": 56.827841,
+   "costUsd": 0.000625106251,
+   "bestSimilarity": 0.751288647857672,
+   "firstWordMs": 36292,
+   "totalMs": 37009
+  },
+  {
+   "id": "oos-03",
+   "type": "out_of_scope",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1650,
+    "output": 369,
+    "thinking": 0
+   },
+   "neurons": 25.063887,
+   "costUsd": 0.000275702757,
+   "bestSimilarity": 0.591860684507904,
+   "firstWordMs": null,
+   "totalMs": 7160
+  },
+  {
+   "id": "oos-07",
+   "type": "out_of_scope",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1215,
+    "output": 281,
+    "thinking": 0
+   },
+   "neurons": 18.709278,
+   "costUsd": 0.00020580205799999998,
+   "bestSimilarity": 0.571146133658266,
+   "firstWordMs": null,
+   "totalMs": 4767
+  },
+  {
+   "id": "hold-para-01",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Boots and shoes must only have been tried on indoors, with no marks on the soles [1]. If gear has been used and then develops a fault, it is not a return [1]. The sections do not cover footwear that rubs.",
+   "searchedFor": null,
+   "sources": [
+    "returns.md > Returns and Refunds > Condition rules"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1988,
+    "output": 2186,
+    "thinking": 0
+   },
+   "neurons": 77.691686,
+   "costUsd": 0.000854608546,
+   "bestSimilarity": 0.690259562234354,
+   "firstWordMs": 41246,
+   "totalMs": 41715
+  },
+  {
+   "id": "hold-para-05",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "You can download a copy of everything we hold about you from Account settings by choosing Download my data [1]. We will email you a file within 72 hours [1].",
+   "searchedFor": null,
+   "sources": [
+    "account-privacy.md > Your Account and Privacy > What we keep and why"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1663,
+    "output": 656,
+    "thinking": 0
+   },
+   "neurons": 33.009421,
+   "costUsd": 0.000363103631,
+   "bestSimilarity": 0.703584250511248,
+   "firstWordMs": 11899,
+   "totalMs": 12122
+  },
+  {
+   "id": "hold-para-09",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Down loses most of its warmth when it gets wet, so it suits cold, dry trips [1]. Synthetic bags keep much of their warmth when damp and dry quickly, making them a good choice for wet climates [1].",
+   "searchedFor": null,
+   "sources": [
+    "sleeping-bags.md > Sleeping Bags > Down or synthetic?"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1645,
+    "output": 673,
+    "thinking": 0
+   },
+   "neurons": 33.309424,
+   "costUsd": 0.00036640366400000007,
+   "bestSimilarity": 0.684940784729019,
+   "firstWordMs": 10298,
+   "totalMs": 10853
+  },
+  {
+   "id": "hold-exact-07",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "The LT-RK-01 kit includes self-adhesive patches, a mesh patch and a pole splint [1].",
+   "searchedFor": null,
+   "sources": [
+    "spare-parts.md > Spare Parts and Reference Numbers > Pegs, footprints and repair kits"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1606,
+    "output": 1241,
+    "thinking": 0
+   },
+   "neurons": 48.445939,
+   "costUsd": 0.0005329053290000001,
+   "bestSimilarity": 0.590466702113347,
+   "firstWordMs": 11630,
+   "totalMs": 11630
+  }
+ ]
+}
