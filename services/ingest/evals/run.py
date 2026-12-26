@@ -2,7 +2,8 @@
 
     uv run python -m evals.run                  # print the results
     uv run python -m evals.run --check          # also fail if quality dropped
-    uv run python -m evals.run --results evals/results/stage-3.md
+    uv run python -m evals.run --tuning-only    # leave the blind questions alone
+    uv run python -m evals.run --results evals/results/stage-4-retrieval.md
 
 The help centre is indexed with the service's own code (extract, split,
 embed), stored in a throwaway workspace, and searched with the same database
@@ -20,6 +21,7 @@ import statistics
 import sys
 import time
 import uuid
+from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
@@ -31,15 +33,17 @@ import numpy as np
 from pg8000.native import Connection
 
 from evals.corpus import (
+    BLIND_FILE,
     HOLDOUT_FILE,
     IN_SCOPE_TYPES,
+    UNANSWERABLE_TYPES,
     Document,
     Question,
     contains,
     load_documents,
     load_questions,
 )
-from evals.metrics import Score, Summary, percentile, score, summarize
+from evals.metrics import HIT_AT, Score, Summary, percentile, score, summarize
 from ingest.chunking import Section, section_text, split_sections
 from ingest.embeddings import OnnxEmbedder
 from ingest.extract import extract
@@ -49,6 +53,7 @@ DEFAULT_DATABASE_URL = "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
 BASELINE_FILE = Path(__file__).resolve().parent / "baseline.json"
 # Quality may drop at most this much (2 points out of 100) below the baseline.
 ALLOWED_DROP = 0.02
+HIT_METRIC = f"hit_at_{HIT_AT}"
 RESULTS = 10
 SEARCH_ROUNDS = 3
 
@@ -56,7 +61,16 @@ SEARCH_ROUNDS = 3
 CANDIDATES = 40
 RRF_K = 60
 
-TYPE_LABELS = {"paraphrase": "Paraphrase", "exact": "Exact term", "typo": "Typo", "multi": "Multi-section"}
+# How many sections the bot could read. HIT_AT is what it does read.
+SECTIONS_COMPARED = (5, 8, 10)
+
+TYPE_LABELS = {
+    "paraphrase": "Paraphrase",
+    "exact": "Exact term",
+    "typo": "Typo",
+    "multi": "Multi-section",
+    "follow_up": "Follow-up",
+}
 
 
 @dataclass(frozen=True)
@@ -69,15 +83,21 @@ class Setting:
     rrf_k: int = RRF_K
 
 
-# The settings compared on the held-out questions. A and C were tuned on the
-# tuning questions only; the held-out questions were written afterwards by
-# someone who never saw a score, and decided between them in one run.
+# A, B and C were compared in Stage 3 on 20 questions held out for that. C won,
+# see results/stage-3.md. Those questions are tuning questions now.
 PLANNED = Setting("Planned: all words, equal weight, k = 60", "words")
 CANDIDATE_A = Setting("A: all words at weight 0.3, k = 10", "words", keyword_weight=0.3, rrf_k=10)
 CANDIDATE_B = Setting("B: meaning only", "none")
 CANDIDATE_C = Setting("C: exact terms at weight 0.5, k = 60", "exact", keyword_weight=0.5)
-CANDIDATES_COMPARED = (CANDIDATE_A, CANDIDATE_B, CANDIDATE_C)
 APP = CANDIDATE_C
+
+
+def allowed_drop(metric: str, questions: int) -> float:
+    """For hits, at least one question. The int8 model rounds a little
+    differently on another processor, so a section on the edge can be 8th on
+    one machine and 9th on the next. On a small set one question is more than
+    2 points, and the check would fail for nothing."""
+    return max(ALLOWED_DROP, 1.01 / questions) if metric == HIT_METRIC else ALLOWED_DROP
 
 
 # ---------------------------------------------------------------------------
@@ -276,6 +296,7 @@ class Database:
         keyword_weight: float = 1.0,
         rrf_k: int = RRF_K,
         candidates: int = CANDIDATES,
+        limit: int = RESULTS,
     ) -> tuple[list[Hit], float]:
         """The app's search function with every setting exposed. Returns the hits and the time taken in ms."""
         started = time.perf_counter()
@@ -290,7 +311,7 @@ class Database:
             ws=workspace_id,
             embedding=None if embedding is None else vector_text(embedding),
             text=text,
-            k=RESULTS,
+            k=limit,
             model=model,
             keywords=keywords,
             keyword_weight=keyword_weight,
@@ -326,15 +347,28 @@ class Eval:
     queries: dict[tuple[str, bool], list[list[float]]]
     query_cpu_ms: list[float]
     database: Database
-    # Ids of the held-out questions; the rest are the tuning questions.
-    held_out: frozenset[str]
+    # Ids of the blind questions; the rest are the tuning questions.
+    blind: frozenset[str]
     # Database space each stored section took, indexes included.
     bytes_per_section: float
 
-    def summary(self, searcher: Searcher, *, held_out: bool = False) -> dict[str, Summary]:
-        chosen = [(i, q) for i, q in enumerate(self.questions) if (q.id in self.held_out) == held_out]
-        scores = [score(q, searcher(i, q)) if q.expect else Score(hit=False, reciprocal_rank=0.0) for i, q in chosen]
+    def chosen(self, *, blind: bool) -> list[tuple[int, Question]]:
+        return [(i, q) for i, q in enumerate(self.questions) if (q.id in self.blind) == blind]
+
+    def summary(self, searcher: Searcher, *, blind: bool = False, hit_at: int = HIT_AT) -> dict[str, Summary]:
+        chosen = self.chosen(blind=blind)
+        scores = [
+            score(q, searcher(i, q), hit_at) if q.expect else Score(hit=False, reciprocal_rank=0.0) for i, q in chosen
+        ]
         return summarize([q for _, q in chosen], scores)
+
+    def tokens_read(self, sections: int) -> float:
+        """Tokens in the first `sections` results, on average over the tuning questions."""
+        size = {f"{s.heading}\n{s.content}": s.token_count for item in self.prepared for s in item.sections}
+        search = self.use(APP)
+        return statistics.fmean(
+            sum(size[text] for text in search(i, q)[:sections]) for i, q in self.chosen(blind=False)
+        )
 
     def use(self, setting: Setting, *, precision: str = "int8", instruction: bool = True) -> Searcher:
         return self.searcher(
@@ -362,7 +396,7 @@ class Eval:
                 self.workspaces[precision],
                 self.models[precision],
                 self.queries[(precision, instruction)][index] if meaning else None,
-                question.question if keywords else None,
+                question.search_text if keywords else None,
                 keywords=keyword_mode,
                 keyword_weight=keyword_weight,
                 rrf_k=rrf_k,
@@ -403,6 +437,12 @@ def check_phrases(questions: Sequence[Question], prepared: Sequence[IndexedDocum
 def comparisons(run: Eval) -> list[Comparison]:
     """Every comparison on the tuning questions. The settings were chosen here."""
     app = f"{APP.label} (the app)"
+    sections = Comparison(
+        "How many sections the bot reads",
+        "The same search, cut off at a different place. More sections find more answers, but every one is sent to "
+        "the chat model, which costs tokens. Tokens are the average for one question.",
+        [(sections_label(run, k), run.summary(run.use(APP), hit_at=k)) for k in SECTIONS_COMPARED],
+    )
     mode = Comparison(
         "Search mode",
         "Meaning search ranks sections by embedding similarity. Keyword search uses Postgres full-text search. "
@@ -454,7 +494,7 @@ def comparisons(run: Eval) -> list[Comparison]:
             ("Meaning only, halfvec + HNSW (the app)", run.summary(run.use(CANDIDATE_B))),
         ],
     )
-    tables = [mode, precision, instruction, words]
+    tables = [sections, mode, precision, instruction, words]
     if APP.keyword_mode != "none":
         tables.append(
             Comparison(
@@ -469,31 +509,38 @@ def comparisons(run: Eval) -> list[Comparison]:
     return [*tables, storage]
 
 
-def held_out_comparison(run: Eval) -> Comparison:
-    """The candidates on the held-out questions, which were never used to tune anything."""
+def sections_label(run: Eval, sections: int) -> str:
+    label = f"{sections} sections, about {run.tokens_read(sections):,.0f} tokens"
+    return f"{label} (the app)" if sections == HIT_AT else label
+
+
+def blind_comparison(run: Eval) -> Comparison:
+    """The app's setting on the blind questions, which were never used to choose it."""
     return Comparison(
-        "A, B and C, run once",
-        "The decision rule, set before these questions were first searched: a hybrid is kept only if its "
-        "hit@5 and MRR here are both at least those of meaning only (B). C is preferred over A, because A "
-        "already lost ranking quality on paraphrases in the tuning set.",
+        "The app's search, run once",
+        "Follow-up questions are searched with a version rewritten by the person who wrote them, so this table "
+        "tests search alone. The bot rewrites them with its chat model, which the answer test covers.",
         [
-            (f"{s.label} (the app)" if s == APP else s.label, run.summary(run.use(s), held_out=True))
-            for s in CANDIDATES_COMPARED
+            (
+                f"{sections} sections" + (" (the app)" if sections == HIT_AT else ""),
+                run.summary(run.use(APP), blind=True, hit_at=sections),
+            )
+            for sections in SECTIONS_COMPARED
         ],
     )
 
 
 def similarity_report(run: Eval) -> tuple[list[tuple[Question, float]], list[float]]:
-    """The best meaning match for each question, out of scope and in scope.
-    Stage 4 sets its "not sure, hand over to a person" threshold from these."""
+    """The best meaning match for each tuning question, out of scope and in
+    scope. The bot's "I'm not sure" line is set from these."""
     out_of_scope: list[tuple[Question, float]] = []
     in_scope: list[float] = []
-    for index, question in enumerate(run.questions):
+    for index, question in run.chosen(blind=False):
         hits, _ = run.database.search(
             run.workspaces["int8"], run.models["int8"], run.queries[("int8", True)][index], None
         )
         best = hits[0].similarity if hits and hits[0].similarity is not None else 0.0
-        if question.type == "out_of_scope":
+        if question.type in UNANSWERABLE_TYPES:
             out_of_scope.append((question, best))
         else:
             in_scope.append(best)
@@ -508,7 +555,7 @@ def search_times(run: Eval) -> list[float]:
                 run.workspaces["int8"],
                 run.models["int8"],
                 run.queries[("int8", True)][index],
-                None if APP.keyword_mode == "none" else question.question,
+                None if APP.keyword_mode == "none" else question.search_text,
                 keywords="words" if APP.keyword_mode == "none" else APP.keyword_mode,
                 keyword_weight=APP.keyword_weight,
                 rrf_k=APP.rrf_k,
@@ -525,16 +572,18 @@ def search_times(run: Eval) -> list[float]:
 def cell(summary: Summary) -> str:
     if summary.count == 0:
         return "n/a"
-    return f"{summary.hit_at_5:.0%} / {summary.mrr:.2f}"
+    return f"{summary.hit_rate:.0%} / {summary.mrr:.2f}"
 
 
 def table(comparison: Comparison) -> list[str]:
-    header = ["Setting", *(TYPE_LABELS[t] for t in IN_SCOPE_TYPES), "All"]
+    # Only the question types this set has.
+    types = [t for t in IN_SCOPE_TYPES if any(summaries[t].count for _, summaries in comparison.rows)]
+    header = ["Setting", *(TYPE_LABELS[t] for t in types), "All"]
     lines = [f"### {comparison.title}", "", comparison.note, ""]
     lines.append("| " + " | ".join(header) + " |")
     lines.append("|" + "|".join(["---"] + ["---:"] * (len(header) - 1)) + "|")
     for label, summaries in comparison.rows:
-        cells = [cell(summaries[t]) for t in (*IN_SCOPE_TYPES, "all")]
+        cells = [cell(summaries[t]) for t in (*types, "all")]
         lines.append("| " + " | ".join([label, *cells]) + " |")
     return [*lines, ""]
 
@@ -555,7 +604,7 @@ def machine() -> str:
 def report(
     run: Eval,
     tables: Sequence[Comparison],
-    held_out: Comparison,
+    blind: Comparison | None,
     out_of_scope: Sequence[tuple[Question, float]],
     in_scope: Sequence[float],
     times: Sequence[float],
@@ -563,16 +612,16 @@ def report(
     sections = [s for item in run.prepared for s in item.sections]
     tokens = [s.token_count for s in sections]
 
-    def counts(held: bool) -> str:
-        chosen = [q for q in run.questions if (q.id in run.held_out) == held]
-        found = {kind: sum(1 for q in chosen if q.type == kind) for kind in (*IN_SCOPE_TYPES, "out_of_scope")}
+    def counts(*, blind: bool) -> str:
+        found = Counter(q.type for _, q in run.chosen(blind=blind))
         parts = [f"{found[kind]} {TYPE_LABELS[kind].lower()}" for kind in IN_SCOPE_TYPES if found[kind]]
-        if found["out_of_scope"]:
-            parts.append(f"{found['out_of_scope']} that the help centre can't answer")
-        return f"{len(chosen)} ({', '.join(parts)})"
+        unanswerable = sum(found[kind] for kind in UNANSWERABLE_TYPES)
+        if unanswerable:
+            parts.append(f"{unanswerable} without an answer, which search isn't scored on")
+        return f"{found.total()} ({', '.join(parts)})"
 
     lines = [
-        "# Retrieval eval: Stage 3",
+        "# Retrieval eval: Stage 4",
         "",
         "Written by `just eval` (`services/ingest/evals/run.py`). Do not edit by hand.",
         "",
@@ -582,19 +631,25 @@ def report(
         f"({sum(1 for i in run.prepared if i.document.extension == 'pdf')} of them PDFs), "
         f"{len(sections)} sections, {statistics.fmean(tokens):.0f} tokens per section on average, "
         f"{max(tokens)} at most",
-        f"- Tuning questions: {counts(False)}. **Every setting below was chosen on these.**",
-        f"- Held-out questions: {counts(True)}, written afterwards by a separate agent that never saw a score, "
-        "and used once to decide between the final candidates.",
-        f"- The app's setting: {APP.label}",
+        f"- Tuning questions: {counts(blind=False)}. **Every setting below was chosen on these.** They include "
+        "the 20 questions held out in Stage 3, which have been used.",
+        *(
+            [
+                f"- Blind questions: {counts(blind=True)}, written by a separate agent that never saw a score. "
+                "The settings were fixed before these were first searched."
+            ]
+            if blind
+            else []
+        ),
+        f"- The app's setting: {APP.label}, {HIT_AT} sections",
         f"- Machine: {machine()}",
         "",
-        "Each cell is **hit@5 / MRR**. Hit@5: how often the section that answers the question is in the top 5. "
-        "MRR (mean reciprocal rank, top 10): 1 when that section comes first, 0.5 when second, and so on. "
-        "A multi-section question counts as a hit only when every section it needs is in the top 5.",
+        f"Each cell is **hit@{HIT_AT} / MRR**. Hit@{HIT_AT}: how often the section that answers the question is among "
+        f"the {HIT_AT} the bot reads. MRR (mean reciprocal rank, top {RESULTS}): 1 when that section comes first, 0.5 "
+        "when second, and so on. A multi-section question counts as a hit only when the bot reads every section it "
+        "needs. The tables that compare numbers of sections use that number instead.",
         "",
-        "## Quality on the held-out questions",
-        "",
-        *table(held_out),
+        *(["## Quality on the blind questions", "", *table(blind)] if blind else []),
         "## Quality on the tuning questions",
         "",
         "These are the numbers the settings were tuned on, so they flatter the chosen settings.",
@@ -624,8 +679,8 @@ def report(
         "",
         "## Questions the help centre can't answer",
         "",
-        "The best meaning match for each. Stage 4 decides when the bot says it isn't sure, and these "
-        "numbers set that line.",
+        "The best meaning match for each tuning question of this kind. These numbers set the line below which the "
+        "bot says it isn't sure without asking the chat model.",
         "",
         f"For comparison, the best match for the {len(in_scope)} answerable questions was "
         f"{min(in_scope):.2f} at the lowest, {statistics.median(in_scope):.2f} in the middle and "
@@ -644,11 +699,12 @@ def report(
 # ---------------------------------------------------------------------------
 
 
-def build(database: Database, model_dir: Path) -> Eval:
-    tuning, held_out = load_questions(), load_questions(HOLDOUT_FILE)
-    questions = tuning + held_out
+def build(database: Database, model_dir: Path, *, tuning_only: bool) -> Eval:
+    tuning = load_questions() + load_questions(HOLDOUT_FILE)
+    blind = [] if tuning_only else load_questions(BLIND_FILE)
+    questions = tuning + blind
     if len({q.id for q in questions}) != len(questions):
-        raise SystemExit("A held-out question has the same id as a tuning question")
+        raise SystemExit("Two questions have the same id")
     documents = load_documents()
     embedders = {p: OnnxEmbedder(model_dir, precision=p) for p in ("int8", "fp32")}
     cost = IndexingCost()
@@ -665,7 +721,7 @@ def build(database: Database, model_dir: Path) -> Eval:
             vectors = []
             for question in questions:
                 started = time.process_time()
-                vectors.append(embedder.embed_query(question.question, instruction=instruction))
+                vectors.append(embedder.embed_query(question.search_text, instruction=instruction))
                 if (precision, instruction) == ("int8", True):
                     query_cpu_ms.append((time.process_time() - started) * 1000)
             queries[(precision, instruction)] = vectors
@@ -673,9 +729,9 @@ def build(database: Database, model_dir: Path) -> Eval:
     models = {p: e.model_id for p, e in embedders.items()}
     workspaces = {p: database.store(prepared, models[p]) for p in embedders}
     bytes_per_section = database.bytes_per_section(list(workspaces.values()))
-    held_out_ids = frozenset(q.id for q in held_out)
+    blind_ids = frozenset(q.id for q in blind)
     return Eval(
-        questions, prepared, cost, models, workspaces, queries, query_cpu_ms, database, held_out_ids, bytes_per_section
+        questions, prepared, cost, models, workspaces, queries, query_cpu_ms, database, blind_ids, bytes_per_section
     )
 
 
@@ -684,21 +740,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--database-url", default=DEFAULT_DATABASE_URL)
     parser.add_argument("--model-dir", type=Path, default=None)
     parser.add_argument("--results", type=Path, help="write the Markdown report here")
-    parser.add_argument("--check", action="store_true", help="fail if hit@5 or MRR dropped below the baseline")
+    parser.add_argument("--check", action="store_true", help=f"fail if hit@{HIT_AT} or MRR dropped below the baseline")
+    parser.add_argument(
+        "--tuning-only", action="store_true", help="skip the blind questions. Use this while changing a setting"
+    )
     parser.add_argument("--update-baseline", action="store_true", help="save this run's numbers as the baseline")
     args = parser.parse_args(argv)
+    sets = ("tuning",) if args.tuning_only else ("tuning", "blind")
 
     database = Database(args.database_url)
     try:
-        run = build(database, args.model_dir or find_model_dir())
+        run = build(database, args.model_dir or find_model_dir(), tuning_only=args.tuning_only)
         tables = comparisons(run)
-        held_out = held_out_comparison(run)
+        blind = None if args.tuning_only else blind_comparison(run)
         out_of_scope, in_scope = similarity_report(run)
-        text = report(run, tables, held_out, out_of_scope, in_scope, search_times(run))
-        current = {
-            "tuning": run.summary(run.use(APP))["all"],
-            "held_out": run.summary(run.use(APP), held_out=True)["all"],
-        }
+        text = report(run, tables, blind, out_of_scope, in_scope, search_times(run))
+        current = {name: run.summary(run.use(APP), blind=name == "blind")["all"] for name in sets}
     finally:
         database.close()
 
@@ -708,10 +765,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         args.results.write_text(text, encoding="utf-8", newline="\n")
 
     numbers = {
-        name: {"hit_at_5": round(summary.hit_at_5, 4), "mrr": round(summary.mrr, 4)}
+        name: {HIT_METRIC: round(summary.hit_rate, 4), "mrr": round(summary.mrr, 4)}
         for name, summary in current.items()
     }
     if args.update_baseline:
+        if args.tuning_only:
+            raise SystemExit("The baseline needs both sets of questions, so run without --tuning-only")
         BASELINE_FILE.write_text(
             json.dumps({"setting": APP.label, **numbers}, indent=2) + "\n", encoding="utf-8", newline="\n"
         )
@@ -719,16 +778,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.check:
         baseline = json.loads(BASELINE_FILE.read_text(encoding="utf-8"))
         failures = [
-            f"{questions} {metric}: {numbers[questions][metric]:.3f} is more than {ALLOWED_DROP:.2f} "
+            f"{questions} {metric}: {numbers[questions][metric]:.3f} is more than "
+            f"{allowed_drop(metric, current[questions].count):.3f} "
             f"below the baseline {baseline[questions][metric]:.3f}"
-            for questions in ("tuning", "held_out")
-            for metric in ("hit_at_5", "mrr")
-            if numbers[questions][metric] < baseline[questions][metric] - ALLOWED_DROP
+            for questions in sets
+            for metric in (HIT_METRIC, "mrr")
+            if numbers[questions][metric] < baseline[questions][metric] - allowed_drop(metric, current[questions].count)
         ]
         if failures:
             print("Retrieval quality dropped:\n  " + "\n  ".join(failures), file=sys.stderr)
             return 1
-        print(f"Retrieval quality is within {ALLOWED_DROP:.2f} of the baseline: {numbers}")
+        print(f"Retrieval quality is close enough to the baseline: {numbers}")
     return 0
 
 

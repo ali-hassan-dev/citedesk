@@ -4,6 +4,13 @@
 const START = "\uE000";
 const STOP = "\uE001";
 
+/**
+ * How many sections a search returns, and how many the bot reads. Chosen with
+ * the retrieval eval, which counts the same number: HIT_AT in
+ * services/ingest/evals/metrics.py.
+ */
+export const SECTIONS_READ = 8;
+
 export type SnippetPart = { text: string; match: boolean };
 
 /**

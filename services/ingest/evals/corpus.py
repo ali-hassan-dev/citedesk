@@ -20,14 +20,19 @@ from tests.pdfs import make_pdf
 EVAL_DIR = Path(__file__).resolve().parent
 KB_DIR = EVAL_DIR / "kb"
 QUESTIONS_FILE = EVAL_DIR / "questions.json"
+# Held out in Stage 3 and used then, so these are tuning questions now.
 HOLDOUT_FILE = EVAL_DIR / "questions-holdout.json"
+# Written for Stage 4 by a separate agent that never saw a score.
+BLIND_FILE = EVAL_DIR / "questions-blind.json"
 
 PAGE_BREAK = "=== page ==="
 WRAP_WIDTH = 90
 
-QuestionType = Literal["paraphrase", "exact", "typo", "multi", "out_of_scope"]
-QUESTION_TYPES: tuple[QuestionType, ...] = ("paraphrase", "exact", "typo", "multi", "out_of_scope")
-IN_SCOPE_TYPES: tuple[QuestionType, ...] = ("paraphrase", "exact", "typo", "multi")
+QuestionType = Literal["paraphrase", "exact", "typo", "multi", "follow_up", "out_of_scope", "near_miss", "trick"]
+IN_SCOPE_TYPES: tuple[QuestionType, ...] = ("paraphrase", "exact", "typo", "multi", "follow_up")
+# The help centre has no answer to these, so search isn't scored on them.
+UNANSWERABLE_TYPES: tuple[QuestionType, ...] = ("out_of_scope", "near_miss", "trick")
+QUESTION_TYPES: tuple[QuestionType, ...] = (*IN_SCOPE_TYPES, *UNANSWERABLE_TYPES)
 
 
 @dataclass(frozen=True)
@@ -36,8 +41,17 @@ class Question:
     type: QuestionType
     question: str
     # Phrases from the passages that answer it. A result is relevant when it
-    # contains one. "multi" questions need every phrase in the top 5.
+    # contains one. "multi" questions need every phrase among the sections
+    # the bot reads.
     expect: tuple[str, ...]
+    # Only for follow_up questions: the question rewritten so it makes sense
+    # without the chat before it. The bot does this rewriting with its chat
+    # model; here a person's version stands in, so search is tested alone.
+    standalone: str | None = None
+
+    @property
+    def search_text(self) -> str:
+        return self.standalone or self.question
 
 
 @dataclass(frozen=True)
@@ -59,14 +73,22 @@ def contains(text: str, phrase: str) -> bool:
 def load_questions(path: Path = QUESTIONS_FILE) -> list[Question]:
     raw = json.loads(path.read_text(encoding="utf-8"))
     questions = [
-        Question(id=item["id"], type=item["type"], question=item["question"], expect=tuple(item["expect"]))
+        Question(
+            id=item["id"],
+            type=item["type"],
+            question=item["question"],
+            expect=tuple(item["expect"]),
+            standalone=item.get("standalone"),
+        )
         for item in raw
     ]
     for question in questions:
         if question.type not in QUESTION_TYPES:
             raise ValueError(f"{question.id}: unknown type {question.type!r}")
-        if (question.type == "out_of_scope") != (not question.expect):
-            raise ValueError(f"{question.id}: only out-of-scope questions have no expected phrases")
+        if (question.type in UNANSWERABLE_TYPES) != (not question.expect):
+            raise ValueError(f"{question.id}: only questions without an answer have no expected phrases")
+        if (question.type == "follow_up") != bool(question.standalone):
+            raise ValueError(f"{question.id}: follow-up questions, and only those, need a standalone version")
     if len({question.id for question in questions}) != len(questions):
         raise ValueError("Question ids must be unique")
     return questions
