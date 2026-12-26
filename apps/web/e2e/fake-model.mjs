@@ -70,8 +70,9 @@ const server = createServer(async (request, response) => {
 
   response.writeHead(200, { "content-type": "text/event-stream" });
   const send = (data) => response.write(`data: ${JSON.stringify({ ...base, object: "chat.completion.chunk", ...data })}\n\n`);
-  // "slowly" leaves time to close the tab in the middle of an answer.
-  const pause = newest.includes("slowly") ? 150 : 5;
+  // "slowly" leaves time to look at the database and close the tab in the
+  // middle of an answer, also on a busy computer.
+  const pause = newest.includes("slowly") ? 900 : 5;
   for (const piece of answerTo(prompt).match(/[\s\S]{1,8}/g)) {
     send({ choices: [{ index: 0, delta: { content: piece }, finish_reason: null }] });
     await wait(pause);
