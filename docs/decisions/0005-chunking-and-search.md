@@ -167,3 +167,18 @@ more right sections among the 8.
 It found no more sections and put the right one lower on average, mostly for
 codes and typos. It would also add a network call and about 0.7 neurons to
 every question. So search stays as it is, and the embedding order decides.
+
+**The blind result.** A separate agent, which never saw a score, wrote new
+questions, 30 of them with an answer. With every setting fixed, they were
+searched for the first time on 26 December 2026. The mark set beforehand was
+26 of 30.
+
+| Sections the bot reads | Paraphrase (20) | Follow-up (10) | All (30) |
+| --- | ---: | ---: | ---: |
+| 5 | 16 | 10 | 26 |
+| **8 (the app)** | **18** | **10** | **28** |
+| 10 | 18 | 10 | 28 |
+
+Both misses are paraphrases, still the weakest kind. Follow-up questions were
+searched in a version completed by hand, so this measures search alone. If
+search changes again, write new blind questions first: these are used.
