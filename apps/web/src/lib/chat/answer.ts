@@ -89,9 +89,15 @@ export type AnswerOptions = {
   models: ReadyModel[];
   checkFigures?: boolean;
   thinking?: boolean;
+  /** Multiplies every time limit. Only the answer test waits longer than people do. */
+  patience?: number;
   /** When the question arrived, in performance.now() time. */
   startedAt?: number;
 };
+
+function longer<Limits extends Record<string, number>>(limits: Limits, factor: number): Limits {
+  return Object.fromEntries(Object.entries(limits).map(([name, ms]) => [name, ms * factor])) as Limits;
+}
 
 /** Adds up tokens and cost over every call one question needs. */
 class Meter {
@@ -118,9 +124,12 @@ class Meter {
     this.usd += cost.usd;
   }
 
-  /** A failed call. When the provider refused it outright, it used nothing. */
+  /**
+   * A failed call. When the provider answered with an error, it used nothing.
+   * When the connection broke ("HTTP none"), nobody knows.
+   */
   addFailure(error: unknown): void {
-    if (describeFailure(error).startsWith("HTTP ")) return;
+    if (/^HTTP \d/.test(describeFailure(error))) return;
     this.complete = false;
   }
 }
@@ -132,7 +141,7 @@ type ModelUsage = {
 };
 
 export async function* answerQuestion(options: AnswerOptions): AsyncGenerator<AnswerEvent, AnswerResult> {
-  const { question, earlier, search, models, thinking = false, checkFigures = CHECK_FIGURES } = options;
+  const { question, earlier, search, models, thinking = false, checkFigures = CHECK_FIGURES, patience = 1 } = options;
   const startedAt = options.startedAt ?? performance.now();
   const elapsed = () => Math.round(performance.now() - startedAt);
   const meter = new Meter();
@@ -173,7 +182,7 @@ export async function* answerQuestion(options: AnswerOptions): AsyncGenerator<An
   let complete = question;
   if (earlier.length > 0) {
     yield { type: "step", step: "rewriting" };
-    const rewritten = await rewrite(question, earlier, models, thinking, meter);
+    const rewritten = await rewrite(question, earlier, models, { thinking, patience }, meter);
     if (rewritten === "budget") return yield* refuse("budget");
     if (rewritten && rewritten !== question) {
       complete = rewritten;
@@ -217,7 +226,7 @@ export async function* answerQuestion(options: AnswerOptions): AsyncGenerator<An
         temperature: candidate.temperature,
         providerOptions: candidate.providerOptions,
         maxRetries: 0,
-        timeout: TIMEOUTS.answer,
+        timeout: longer(TIMEOUTS.answer, patience),
         onError: () => {}, // handled below, without logging the prompt
       });
 
@@ -273,7 +282,7 @@ async function rewrite(
   question: string,
   earlier: EarlierMessage[],
   models: ReadyModel[],
-  thinking: boolean,
+  { thinking, patience }: { thinking: boolean; patience: number },
   meter: Meter,
 ): Promise<string | "budget" | null> {
   for (const candidate of models) {
@@ -286,7 +295,7 @@ async function rewrite(
         temperature: candidate.temperature,
         providerOptions: candidate.providerOptions,
         maxRetries: 0,
-        timeout: TIMEOUTS.rewrite,
+        timeout: longer(TIMEOUTS.rewrite, patience),
       });
       meter.add(candidate, usage);
       return finishReason === "stop" ? cleanRewrite(text) : null;

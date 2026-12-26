@@ -207,6 +207,12 @@ describe("answerQuestion", () => {
     expect(result).toMatchObject({ status: "refused", reason: "model_error", content: "", neurons: 0 });
   });
 
+  it("keeps the reservation when the connection broke, because its use is unknown", async () => {
+    const broken = new APICallError({ message: "Cannot connect", url: "https://models.example.test", requestBodyValues: {} });
+    const { result } = await ask([fakeModel(GEMMA, { error: broken }).ready, fakeModel(GLM, { text: "SOURCES: 1\nYou have 30 days [1]." }).ready]);
+    expect(result).toMatchObject({ status: "answered", model: GLM.id, neurons: null });
+  });
+
   it("refuses when no model is set up", async () => {
     expect((await ask([])).result).toMatchObject({ status: "refused", reason: "model_error" });
   });
