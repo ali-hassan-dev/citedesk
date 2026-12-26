@@ -86,7 +86,9 @@ slower machine can't push it over.
 | What happens at the limit | Calls fail and nothing is billed | We stop before it. If it happens anyway, people see the same message. |
 
 One person can ask 20 questions an hour and 60 a day across all their
-workspaces, and one workspace 100 a day. Each question reserves 50 neurons
+workspaces, and one workspace 100 a day. A question uses 15 on average
+([measured](../services/ingest/evals/results/stage-4.md)), so 8,000 is about 530
+questions a day. Each question reserves 50 neurons
 before the model is called, so many at once can't overshoot. The real use
 replaces that when the answer is saved.
 

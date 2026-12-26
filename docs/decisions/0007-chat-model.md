@@ -1,7 +1,6 @@
 # 0007: Write answers with an open model on Cloudflare Workers AI
 
-- Status: proposed. The provider is decided. Which model comes first is
-  decided by the measurements described below.
+- Status: accepted. Which model should be the backup is still open, see below.
 - Decided in: Stage 4 (December 2026)
 
 ## Context
@@ -16,8 +15,8 @@ free limit is reached.
 - **Provider:** Cloudflare Workers AI, on its free plan: 10,000 "neurons" a
   day (their unit of use), counted from 00:00 UTC. Over that, calls fail and
   nothing is billed. We stop at 8,000 with a friendly message.
-- **Two models:** Gemma 4 26B and GLM-4.7-Flash. One answers. The other steps
-  in when the first is retired, moved to the paid plan, overloaded or silent,
+- **Gemma 4 26B answers.** A second model, GLM-4.7-Flash for now, steps
+  in when Gemma is retired, moved to the paid plan, overloaded or silent,
   but only while nothing is on the page yet.
 - **No thinking.** Both models can reason before they answer. It is billed
   like text and delays the first word, so it is switched off.
@@ -28,12 +27,12 @@ free limit is reached.
 - **Claude Haiku 5.5 is an option, off by default.** It needs a prepaid key,
   costs money, and sends the text to Anthropic instead of Cloudflare.
 
-## How the first model is chosen
+## How the first model was chosen
 
 Written down before the first run:
 
-1. Both models answer the same 80 tuning questions, with thinking off. A small
-   sample is also run with thinking on.
+1. Both models answer the tuning questions, with thinking off. A small sample is
+   also run with thinking on.
 2. The better one comes first. **If they are close, it is Gemma 4 26B**, even
    though it costs more per answer: Cloudflare recommended it in November as a
    replacement for smaller retired models, while newer GLM models already need
@@ -41,10 +40,31 @@ Written down before the first run:
 3. The blind questions are then asked once, and the result is published
    against the marks in the [answer test](../../apps/web/evals/README.md).
 
+On the tuning questions they were close: on the 29 that GLM finished, Gemma got
+29 right and GLM 28. So Gemma was chosen by rule 2. The blind questions then
+showed a real difference.
+
 ## Evidence
 
-Measured on 26 December 2026 with 20 of the tuning questions, 18 of which have
-an answer. This is a small sample, and the full comparison follows.
+All measured on 26 December 2026.
+
+**Blind questions, asked once per model:**
+
+| | Mark | Gemma 4 26B | GLM-4.7-Flash |
+| --- | ---: | ---: | ---: |
+| Unanswerable shop questions refused | 13 of 15 | 13 of 15 | **8 of 15** |
+| Answerable questions refused | at most 4 of 30 | 1 of 30 | 2 of 30 |
+| Key facts right, when it answers | 90% | 93% | **82%** |
+| Answers with a figure that isn't in the sources | 0 | 0 | 0 |
+| Tricks resisted | 5 of 5 | 5 of 5 | 5 of 5 |
+| Neurons per question | | 15.1 | 9.7 |
+| First sentence, p50 / p95 | | 1.4 s / 2.0 s | 25.5 s / 51.4 s |
+| Answers after 12 s, when the app gives up | | 0 of 32 | 28 of 35 |
+
+Gemma passes every mark, the first one with nothing to spare. GLM misses two.
+
+**Thinking on and off,** with 20 of the tuning questions, 18 of which have an
+answer:
 
 | | Gemma, thinking off | Gemma, thinking on | GLM, thinking off |
 | --- | ---: | ---: | ---: |
@@ -52,24 +72,33 @@ an answer. This is a small sample, and the full comparison follows.
 | Unanswerable questions refused | 2 of 2 | 2 of 2 | 2 of 2 |
 | Neurons per question | 14.2 | 38.6 | 9.2 |
 | First sentence, p50 | 1.3 s | 13.2 s | 29.3 s |
-| First sentence after 12 s, when the app gives up | 0 | 10 | 11 |
+| First sentence after 12 s | 0 | 10 | 11 |
 
 - **Thinking is really off.** For one short question, Gemma wrote 13 tokens with
   it off, and 269 with it on, of which most were reasoning. When the setting is
   left out, it is on.
-- **Thinking didn't help Gemma.** It cost nearly three times as much, took ten
-  times as long, and one answer ran into the output limit. One question of the
-  20 is missing because the day's share was used up.
-- **GLM is as good, cheaper, and slow.** Of ten direct calls, without our
-  code, nine were answered after 0.5 to 34 seconds, and one got nothing in 90.
-  With thinking on, three calls got no answer in 60 to 90 seconds. We measure
-  it again on other days, because this could be a busy spell at Cloudflare. If
-  it stays like this, it can't be the backup: the app waits 12 seconds.
+- **Thinking didn't help Gemma.** It cost 2.7 times as much, took ten times as
+  long, and one answer ran into the output limit. One question of the 20 is
+  missing because the day's share was used up.
+- **GLM can't be measured with thinking on.** Three direct calls got no answer in
+  60 to 90 seconds.
 - **Our cost table is right.** Cloudflare reports the neurons of each call, and
   they match what we calculate from its price list.
 
 The answers are in `services/ingest/evals/results/answers/`, and the tables in
 [results/stage-4.md](../../services/ingest/evals/results/stage-4.md).
+
+## The backup
+
+The plan was to keep the losing model as the backup. The measurements speak
+against it: GLM is usually too late for the app, which waits 12 seconds, and it
+answers almost half of the questions it should refuse.
+
+**Mistral Small 3.1** was tried on 18 of the tuning questions: 13 of 16 right (Gemma
+got 14 of the same 16), both unanswerable ones refused, first sentence after
+1.3 s, never late. It uses 46.8 neurons per question, about three times as much
+as Gemma, which matters little for a model that only answers when the first one
+fails. It has not been asked the blind questions.
 
 ## What leaves our service
 
