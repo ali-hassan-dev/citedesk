@@ -19,10 +19,10 @@ import { AnswerReader, type RefusalReason, type Verdict } from "./reader";
 export const SCORE_FLOOR = 0.5;
 
 /**
- * The figure check only watches until its false alarms are measured on the
- * tuning questions. See docs/decisions/0008.
+ * Stops an answer at the first figure its sources don't contain. False alarms
+ * on the tuning questions are rare. The count is in docs/decisions/0008.
  */
-export const CHECK_FIGURES = false;
+export const CHECK_FIGURES = true;
 
 const LONGEST_QUESTION = 500;
 const OUTPUT_TOKENS = { answer: 500, rewrite: 120 };

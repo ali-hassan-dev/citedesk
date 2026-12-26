@@ -46,9 +46,10 @@ the bot says "I'm not sure". If a later one fails, the answer stops there and
 keeps what passed. An answer cut off by the output limit counts as a failure
 in the same way, because the missing part could be the one that matters.
 
-**The figure check only watches for now.** It records what it would have
-stopped. We switch it on (`CHECK_FIGURES` in `lib/chat/answer.ts`) after its
-false alarms are measured on the tuning questions.
+The check was switched on (`CHECK_FIGURES` in `lib/chat/answer.ts`) after its
+false alarms were measured. In 214 answers to the tuning questions it raised
+**one**: a correct price, from a section the model had read but not named as a
+source. That answer stops early instead of showing a price without a source.
 
 ### Our code builds the list of sources
 
@@ -114,5 +115,10 @@ model's first line decides the rest. How well that works is measured by the
   first token.
 - The figure check can't prove an answer is right. "30 days" passes if the
   source says 30 of something else. The answer test checks key facts too.
+- Someone can call `chat_begin` by hand and never finish. Each call then holds
+  50 neurons for the day without using any. The limit of 60 questions a day
+  caps that at 3,000 per person, so three accounts could stop the demo until
+  00:00 UTC. We accept that for a demo: giving reservations back would let
+  broken answers go uncounted.
 - `CHAT_SIGNING_SECRET` must be the same in Vercel and in Vault. If they
   differ, answers still appear, but they aren't saved.
