@@ -138,8 +138,8 @@ export function loadRuns(): Run[] {
   if (!existsSync(RUNS_DIR)) return [];
   return readdirSync(RUNS_DIR)
     .filter((file) => file.endsWith(".json"))
-    .sort()
-    .map((file) => JSON.parse(readFileSync(path.join(RUNS_DIR, file), "utf8")) as Run);
+    .map((file) => JSON.parse(readFileSync(path.join(RUNS_DIR, file), "utf8")) as Run)
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function writeReport(runs: Run[]): string {

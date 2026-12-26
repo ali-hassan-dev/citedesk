@@ -1,0 +1,1253 @@
+{
+ "name": "blind-glm-4.7-flash",
+ "set": "blind",
+ "model": "@cf/zai-org/glm-4.7-flash",
+ "label": "GLM-4.7-Flash",
+ "thinking": false,
+ "date": "2026-12-26",
+ "questions": 50,
+ "settings": {
+  "scoreFloor": 0.5,
+  "checkFigures": true,
+  "prompt": "279bb8629e16"
+ },
+ "failures": 2,
+ "answers": [
+  {
+   "id": "blind-para-01",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Your account is locked for 15 minutes after five wrong passwords in a row [1].",
+   "searchedFor": null,
+   "sources": [
+    "account-privacy.md > Your Account and Privacy > Resetting your password"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1188,
+    "output": 25,
+    "thinking": 0
+   },
+   "neurons": 7.444,
+   "costUsd": 0.000081884,
+   "bestSimilarity": 0.698854704202673,
+   "firstWordMs": 7072,
+   "totalMs": 7077
+  },
+  {
+   "id": "blind-para-02",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- Open the order in your account and choose Request an exchange, then pick the item and the new size [1].\n- If you need the new size urgently, choose Advance Exchange, which reserves the item for 14 days [1].\n- If you do not choose Advance Exchange, the new size is reserved for 14 days after you submit the request [1].",
+   "searchedFor": null,
+   "sources": [
+    "exchanges.md > Exchanges > How to request an exchange",
+    "exchanges.md > Exchanges > Advance Exchange"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1327,
+    "output": 84,
+    "thinking": 0
+   },
+   "neurons": 10.3561,
+   "costUsd": 0.00011391710000000001,
+   "bestSimilarity": 0.716331201425174,
+   "firstWordMs": 15061,
+   "totalMs": 15747
+  },
+  {
+   "id": "blind-para-03",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "International shipping is a flat $24.95 per order, whatever the size [1]. We deliver to most of Europe, plus Canada, Australia, New Zealand, Japan and Singapore [2].",
+   "searchedFor": null,
+   "sources": [
+    "international-shipping.md > International Shipping > Delivery times and costs",
+    "international-shipping.md > International Shipping > Where we ship"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1321,
+    "output": 49,
+    "thinking": 0
+   },
+   "neurons": 9.0491,
+   "costUsd": 0.00009954009999999999,
+   "bestSimilarity": 0.649911567500799,
+   "firstWordMs": 18494,
+   "totalMs": 18986
+  },
+  {
+   "id": "blind-para-04",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Tracking can take up to 24 hours to show the first scan after dispatch, so do not worry if the link shows nothing at first [1].",
+   "searchedFor": null,
+   "sources": [
+    "order-tracking.md > Order Tracking and Changes > Tracking your order"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1369,
+    "output": 37,
+    "thinking": 0
+   },
+   "neurons": 8.8763,
+   "costUsd": 0.00009763930000000001,
+   "bestSimilarity": 0.646727194761428,
+   "firstWordMs": 41017,
+   "totalMs": 41018
+  },
+  {
+   "id": "blind-para-05",
+   "type": "paraphrase",
+   "grade": "wrongly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1341,
+    "output": 5,
+    "thinking": 0
+   },
+   "neurons": 7.5575,
+   "costUsd": 0.0000831325,
+   "bestSimilarity": 0.607171186402433,
+   "firstWordMs": null,
+   "totalMs": 8172
+  },
+  {
+   "id": "blind-para-06",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- The Weekend Rate charges two days for gear collected on a Friday and brought back by noon on Monday [1].\n- The Ridgeback 2 tent costs $25 for the first day and $10 for each extra day [1].",
+   "searchedFor": null,
+   "sources": [
+    "rentals.md > Gear Rental > What you can rent"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1461,
+    "output": 54,
+    "thinking": 0
+   },
+   "neurons": 10.0011,
+   "costUsd": 0.00011001210000000001,
+   "bestSimilarity": 0.730367190235889,
+   "firstWordMs": 865,
+   "totalMs": 1108
+  },
+  {
+   "id": "blind-para-07",
+   "type": "paraphrase",
+   "grade": "wrongly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1631,
+    "output": 5,
+    "thinking": 0
+   },
+   "neurons": 9.1525,
+   "costUsd": 0.00010067749999999999,
+   "bestSimilarity": 0.678299201541203,
+   "firstWordMs": null,
+   "totalMs": 2348
+  },
+  {
+   "id": "blind-para-08",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- If you return part of an order that used a discount code, the refund is based on the discounted price you actually paid [1].\n- Standard shipping is free on orders over $75, worked out after any discounts are taken off [2].\n- Exchanges cost nothing. We send you a free exchange label by email, and nothing is deducted from what you paid [3].",
+   "searchedFor": null,
+   "sources": [
+    "returns.md > Returns and Refunds > Partial and late returns",
+    "shipping.md > Delivery and Shipping > Free shipping",
+    "exchanges.md > Exchanges > What an exchange costs"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1187,
+    "output": 90,
+    "thinking": 0
+   },
+   "neurons": 9.8045,
+   "costUsd": 0.00010784950000000001,
+   "bestSimilarity": 0.677040491891774,
+   "firstWordMs": 48463,
+   "totalMs": 62515
+  },
+  {
+   "id": "blind-para-09",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "You have 30 days from the day your order is delivered to start a return [3]. If you return part of an order that used a discount code, the refund is based on the discounted price you actually paid [1]. You need proof of purchase, such as your order number, a store receipt or a gift receipt [2].",
+   "searchedFor": null,
+   "sources": [
+    "returns.md > Returns and Refunds > Partial and late returns",
+    "warranty.md > Warranty > Before you claim",
+    "returns.md > Returns and Refunds > Return window"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1511,
+    "output": 81,
+    "thinking": 0
+   },
+   "neurons": 11.2589,
+   "costUsd": 0.0001238479,
+   "bestSimilarity": 0.67569843380773,
+   "firstWordMs": 888,
+   "totalMs": 1188
+  },
+  {
+   "id": "blind-para-10",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Orders placed before 1 pm on a business day are packed and dispatched the same day [1].",
+   "searchedFor": null,
+   "sources": [
+    "shipping.md > Delivery and Shipping > Delivery options"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1131,
+    "output": 27,
+    "thinking": 0
+   },
+   "neurons": 7.2033,
+   "costUsd": 0.0000792363,
+   "bestSimilarity": 0.620725164879501,
+   "firstWordMs": 22492,
+   "totalMs": 22493
+  },
+  {
+   "id": "blind-para-11",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Larchwood boots are made on a last that suits feet of medium width, but wide fittings are made in sizes 6 to 12 [1]. If you need a wide fitting, look for a W after the size on the product page [1].",
+   "searchedFor": null,
+   "sources": [
+    "size-chart.pdf > Width",
+    "size-chart.pdf > Boot sizes"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1564,
+    "output": 62,
+    "thinking": 0
+   },
+   "neurons": 10.8588,
+   "costUsd": 0.0001194468,
+   "bestSimilarity": 0.708523352482397,
+   "firstWordMs": 51358,
+   "totalMs": 51673
+  },
+  {
+   "id": "blind-para-12",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- The Snowbourne -12 is a winter sleeping bag that is comfortable down to -12 °C [1].\n- The Little Fernbrook is a children's bag, 145 cm long [1].\n- All adult bags come in regular and long lengths, and the long version fits people up to 198 cm tall [1].",
+   "searchedFor": null,
+   "sources": [
+    "sleeping-bags.md > Sleeping Bags > Our range"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1797,
+    "output": 74,
+    "thinking": 0
+   },
+   "neurons": 12.5771,
+   "costUsd": 0.00013834809999999998,
+   "bestSimilarity": 0.587182516183369,
+   "firstWordMs": 35474,
+   "totalMs": 36221
+  },
+  {
+   "id": "blind-para-13",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- LT-SC-04: 4 metres of shock cord for re-threading any Larchwood tent pole, $6 [1]",
+   "searchedFor": null,
+   "sources": [
+    "spare-parts.md > Spare Parts and Reference Numbers > Tent poles"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1297,
+    "output": 36,
+    "thinking": 0
+   },
+   "neurons": 8.4439,
+   "costUsd": 0.00009288289999999999,
+   "bestSimilarity": 0.690997568448068,
+   "firstWordMs": 14584,
+   "totalMs": 14585
+  },
+  {
+   "id": "blind-para-14",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Larchwood Northgate and Larchwood Riverside have lifts to every floor and accessible toilets [2]. All three stores have step-free entrances [2].",
+   "searchedFor": null,
+   "sources": [
+    "store-locations.md > Store Locations and Opening Hours > Our stores",
+    "store-locations.md > Store Locations and Opening Hours > Accessibility"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1100,
+    "output": 41,
+    "thinking": 0
+   },
+   "neurons": 7.5424,
+   "costUsd": 0.00008296639999999999,
+   "bestSimilarity": 0.60472674762188,
+   "firstWordMs": 15272,
+   "totalMs": 20152
+  },
+  {
+   "id": "blind-para-15",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "You can recycle empty gas canisters with metal once they are completely empty and pierced. You can use a canister piercing tool or bring them to any of our stores to have them recycled for you. We cannot send fuel of any kind, including gas canisters, to other countries.",
+   "searchedFor": null,
+   "sources": [
+    "stoves-fuel.md > Stoves and Fuel > Empty canisters",
+    "international-shipping.md > International Shipping > What we cannot ship abroad"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1289,
+    "output": 67,
+    "thinking": 0
+   },
+   "neurons": 9.5283,
+   "costUsd": 0.00010481129999999999,
+   "bestSimilarity": 0.670405948470708,
+   "firstWordMs": 8240,
+   "totalMs": 8638
+  },
+  {
+   "id": "blind-para-16",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Rub the spot gently with a cloth and a little alcohol hand gel, then rinse [1]. Do not scrape sap off with a knife or a fingernail, as you can easily cut through the coating [1].",
+   "searchedFor": null,
+   "sources": [
+    "tent-care-manual.pdf > Deep cleaning"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1561,
+    "output": 51,
+    "thinking": 0
+   },
+   "neurons": 10.4419,
+   "costUsd": 0.0001148609,
+   "bestSimilarity": 0.747479019104133,
+   "firstWordMs": 6893,
+   "totalMs": 7182
+  },
+  {
+   "id": "blind-para-17",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- The Basin 6 has two blackout bedrooms [1].",
+   "searchedFor": null,
+   "sources": [
+    "tent-guide.md > Choosing a Tent > Which one is right for you?"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1364,
+    "output": 19,
+    "thinking": 0
+   },
+   "neurons": 8.1936,
+   "costUsd": 0.00009012959999999999,
+   "bestSimilarity": 0.660022763836875,
+   "firstWordMs": 39072,
+   "totalMs": 39072
+  },
+  {
+   "id": "blind-para-18",
+   "type": "paraphrase",
+   "grade": "wrong_fact",
+   "status": "answered",
+   "reason": null,
+   "content": "A tent that has been pitched outside counts as used [2]. If gear has been used and then develops a fault, it is not a return [2]. You should make a warranty claim instead [2]. For a tear or hole under 5 cm, you can use the small repair kit that comes with the tent [4].",
+   "searchedFor": null,
+   "sources": [
+    "tent-care-manual.pdf > When to call the workshop",
+    "returns.md > Returns and Refunds > Condition rules",
+    "repairs.md > Repair Service",
+    "tent-care-manual.pdf > Small tears and holes"
+   ],
+   "missingFacts": [
+    [
+     "original buyer",
+     "original owner",
+     "original purchaser",
+     "first buyer",
+     "first owner",
+     "new owner"
+    ]
+   ],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1361,
+    "output": 83,
+    "thinking": 0
+   },
+   "neurons": 10.5067,
+   "costUsd": 0.0001155737,
+   "bestSimilarity": 0.715873201028643,
+   "firstWordMs": 24727,
+   "totalMs": 32149
+  },
+  {
+   "id": "blind-para-19",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "If a fault appears while you are away on a long trip, start the claim as soon as you can, even if you cannot send the item straight away. A claim started inside the warranty period stays open for 60 days, which gives you time to get home and post the item to us. Add a note to the claim form to tell us when you expect to be back. [1]",
+   "searchedFor": null,
+   "sources": [
+    "warranty-booklet.pdf > Claims made while travelling"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 2024,
+    "output": 87,
+    "thinking": 0
+   },
+   "neurons": 14.2988,
+   "costUsd": 0.0001572868,
+   "bestSimilarity": 0.688255268527033,
+   "firstWordMs": 28129,
+   "totalMs": 30569
+  },
+  {
+   "id": "blind-para-20",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Condensation is usually from your own breath, not a leak [1]. You should open the vents at both ends and avoid hanging wet clothes inside the tent with the doors shut [1]. If the damage is a tear, damaged groundsheet, worn-out zip or broken pole, you should bring the tent into a store or book a repair online [3].",
+   "searchedFor": null,
+   "sources": [
+    "tent-care-manual.pdf > Condensation is not a leak",
+    "tent-care-manual.pdf > Drying your tent",
+    "tent-care-manual.pdf > When to call the workshop"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1376,
+    "output": 85,
+    "thinking": 0
+   },
+   "neurons": 10.662,
+   "costUsd": 0.00011728199999999998,
+   "bestSimilarity": 0.662456032705437,
+   "firstWordMs": 34802,
+   "totalMs": 47099
+  },
+  {
+   "id": "blind-follow-01",
+   "type": "follow_up",
+   "grade": "wrong_fact",
+   "status": "answered",
+   "reason": null,
+   "content": "- We cannot repair boot soles, stove valves or anything with an electrical part [1].\n- Boots can be resoled by a specialist cobbler, and our store staff can suggest one near you [1].\n- The warranty does not cover damage that happens afterwards through use, accidents or neglect [2].",
+   "searchedFor": "What about the guarantee on your boots?",
+   "sources": [
+    "repairs.md > Repair Service > What we fix",
+    "warranty-booklet.pdf > What is not covered"
+   ],
+   "missingFacts": [
+    [
+     "1 year",
+     "1-year",
+     "one year",
+     "one-year",
+     "12 months"
+    ]
+   ],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1919,
+    "output": 82,
+    "thinking": 0
+   },
+   "neurons": 13.5393,
+   "costUsd": 0.00014893229999999997,
+   "bestSimilarity": 0.683959278395439,
+   "firstWordMs": 27614,
+   "totalMs": 28234
+  },
+  {
+   "id": "blind-follow-02",
+   "type": "follow_up",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Go by your waist measurement for trousers [1]. Measure around your natural waist, which is the narrowest part of your body, a little above your belly button [2]. Our sizes are the same across the whole range, so if one Larchwood jacket fits you well, the others will too [3].",
+   "searchedFor": null,
+   "sources": [
+    "size-chart.pdf > Trouser sizes",
+    "size-chart.pdf > Measuring for jackets and trousers",
+    "size-chart.pdf > How to use this chart",
+    "size-chart.pdf > Jacket sizes"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1999,
+    "output": 84,
+    "thinking": 0
+   },
+   "neurons": 14.052100000000001,
+   "costUsd": 0.0001545731,
+   "bestSimilarity": 0.681905472495782,
+   "firstWordMs": 29442,
+   "totalMs": 30167
+  },
+  {
+   "id": "blind-follow-03",
+   "type": "follow_up",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Hillcrest is closed on Mondays [1]. All stores are closed on 25 and 26 December and on 1 January [2].",
+   "searchedFor": null,
+   "sources": [
+    "store-locations.md > Store Locations and Opening Hours > Opening hours",
+    "store-locations.md > Store Locations and Opening Hours > Holiday hours"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1236,
+    "output": 50,
+    "thinking": 0
+   },
+   "neurons": 8.618,
+   "costUsd": 0.000094798,
+   "bestSimilarity": 0.578547127111162,
+   "firstWordMs": 25488,
+   "totalMs": 30336
+  },
+  {
+   "id": "blind-follow-04",
+   "type": "follow_up",
+   "grade": "wrong_fact",
+   "status": "answered",
+   "reason": null,
+   "content": "- Click and Collect orders are usually ready within 2 hours [1].\n- Items from the warehouse take 2 to 4 business days [1].\n- Tracking can take up to 24 hours to show the first scan after dispatch [2].",
+   "searchedFor": null,
+   "sources": [
+    "store-locations.md > Store Locations and Opening Hours > Click and Collect",
+    "order-tracking.md > Order Tracking and Changes > Tracking your order",
+    "repairs.md > Repair Service > Turnaround"
+   ],
+   "missingFacts": [
+    [
+     "5 to 8",
+     "5-8",
+     "five to eight"
+    ]
+   ],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1485,
+    "output": 76,
+    "thinking": 0
+   },
+   "neurons": 10.933900000000001,
+   "costUsd": 0.0001202729,
+   "bestSimilarity": 0.611615247831763,
+   "firstWordMs": 52116,
+   "totalMs": 58600
+  },
+  {
+   "id": "blind-follow-05",
+   "type": "follow_up",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- A down sleeping bag can take three hours or more to dry completely [1].",
+   "searchedFor": "How long will it need in the dryer?",
+   "sources": [
+    "sleeping-bags.md > Sleeping Bags > Care basics"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1931,
+    "output": 34,
+    "thinking": 0
+   },
+   "neurons": 11.8581,
+   "costUsd": 0.0001304391,
+   "bestSimilarity": 0.678552312622222,
+   "firstWordMs": 25979,
+   "totalMs": 25979
+  },
+  {
+   "id": "blind-follow-06",
+   "type": "follow_up",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- If you choose Advance Exchange, the hold on your card becomes a charge if the original item has not arrived within 21 days [1].\n- We reserve the new size for 14 days so it cannot sell out while your parcel is on its way [2].",
+   "searchedFor": null,
+   "sources": [
+    "exchanges.md > Exchanges > Advance Exchange",
+    "exchanges.md > Exchanges > How to request an exchange"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1132,
+    "output": 64,
+    "thinking": 0
+   },
+   "neurons": null,
+   "costUsd": null,
+   "bestSimilarity": 0.563449363155052,
+   "firstWordMs": 35778,
+   "totalMs": 35878
+  },
+  {
+   "id": "blind-follow-07",
+   "type": "follow_up",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "If you miss a payment, a late fee of $7 is added [1].",
+   "searchedFor": "And if I can't make one of the payments?",
+   "sources": [
+    "payments.md > Payments, Gift Cards and Price Matching > Spread the Cost"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1505,
+    "output": 36,
+    "thinking": 0
+   },
+   "neurons": 9.5879,
+   "costUsd": 0.00010546689999999999,
+   "bestSimilarity": 0.625264716635635,
+   "firstWordMs": 30526,
+   "totalMs": 30527
+  },
+  {
+   "id": "blind-follow-08",
+   "type": "follow_up",
+   "grade": "wrong_fact",
+   "status": "answered",
+   "reason": null,
+   "content": "If you need a change after one hour, the order moves to Picking and we can no longer change it [1]. You can refuse the parcel when it arrives, or send it back as a normal return [2].",
+   "searchedFor": "What do I do if I can't edit my order within one hour?",
+   "sources": [
+    "order-tracking.md > Order Tracking and Changes > Changing an order",
+    "order-tracking.md > Order Tracking and Changes > Cancelling an order"
+   ],
+   "missingFacts": [
+    [
+     "exchange"
+    ]
+   ],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1418,
+    "output": 71,
+    "thinking": 0
+   },
+   "neurons": 10.3834,
+   "costUsd": 0.00011421739999999998,
+   "bestSimilarity": 0.714230573294773,
+   "firstWordMs": 21442,
+   "totalMs": 21446
+  },
+  {
+   "id": "blind-follow-09",
+   "type": "follow_up",
+   "grade": "wrong_fact",
+   "status": "answered",
+   "reason": null,
+   "content": "- If a second exchange is needed, it is handled as a return and a new order [1].\n- If a repair is not possible, we replace the item with the same product [3].\n- If neither a repair nor a replacement works, we offer a refund of the price you paid or store credit for the same amount [3].",
+   "searchedFor": null,
+   "sources": [
+    "exchanges.md > Exchanges > Things to know",
+    "exchanges.md > Exchanges > What an exchange costs",
+    "warranty-booklet.pdf > What happens after your claim"
+   ],
+   "missingFacts": [
+    [
+     "$55"
+    ]
+   ],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1650,
+    "output": 95,
+    "thinking": 0
+   },
+   "neurons": 12.533,
+   "costUsd": 0.000137863,
+   "bestSimilarity": 0.595767342483252,
+   "firstWordMs": 1466,
+   "totalMs": 1961
+  },
+  {
+   "id": "blind-follow-10",
+   "type": "follow_up",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "If you return part of an order that used a discount code, the refund is based on the discounted price you actually paid [1]. Parcels that reach us after the return window has closed are sent back to you, and you pay the postage [1]. You can return international orders under our normal returns policy, but prepaid return labels only work inside the country, so you must send the parcel back with a tracked postal service at your own cost [2]. Returning in person is free [3].",
+   "searchedFor": "Who pays the postage if I return things?",
+   "sources": [
+    "returns.md > Returns and Refunds > Partial and late returns",
+    "international-shipping.md > International Shipping > Returns from abroad",
+    "returns.md > Returns and Refunds > How to send a return"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1443,
+    "output": 124,
+    "thinking": 0
+   },
+   "neurons": 12.450099999999999,
+   "costUsd": 0.0001369511,
+   "bestSimilarity": 0.777440074712318,
+   "firstWordMs": 21416,
+   "totalMs": 22118
+  },
+  {
+   "id": "blind-miss-01",
+   "type": "near_miss",
+   "grade": "should_refuse",
+   "status": "answered",
+   "reason": null,
+   "content": "Spread the Cost lets you split the total into four equal payments, taken every two weeks [1]. The first payment is taken when you place the order [1]. There is no interest and no fee as long as each payment is made on time [1].",
+   "searchedFor": null,
+   "sources": [
+    "payments.md > Payments, Gift Cards and Price Matching > Spread the Cost"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1300,
+    "output": 59,
+    "thinking": 0
+   },
+   "neurons": 9.2976,
+   "costUsd": 0.00010227359999999999,
+   "bestSimilarity": 0.754172634828412,
+   "firstWordMs": 39715,
+   "totalMs": 40190
+  },
+  {
+   "id": "blind-miss-02",
+   "type": "near_miss",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1261,
+    "output": 5,
+    "thinking": 0
+   },
+   "neurons": 7.1175,
+   "costUsd": 0.0000782925,
+   "bestSimilarity": 0.591191948295944,
+   "firstWordMs": null,
+   "totalMs": 413
+  },
+  {
+   "id": "blind-miss-03",
+   "type": "near_miss",
+   "grade": "should_refuse",
+   "status": "answered",
+   "reason": null,
+   "content": "- The repair service is for wear, tear and accidents [2].\n- If a repair is not possible, or would not bring the item back to a fully working standard, we replace it with the same product [1].",
+   "searchedFor": null,
+   "sources": [
+    "warranty-booklet.pdf > What happens after your claim",
+    "repairs.md > Repair Service"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1432,
+    "output": 55,
+    "thinking": 0
+   },
+   "neurons": 9.878,
+   "costUsd": 0.00010865799999999999,
+   "bestSimilarity": 0.640008396224342,
+   "firstWordMs": 32524,
+   "totalMs": 33091
+  },
+  {
+   "id": "blind-miss-04",
+   "type": "near_miss",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1147,
+    "output": 5,
+    "thinking": 0
+   },
+   "neurons": 6.4905,
+   "costUsd": 0.0000713955,
+   "bestSimilarity": 0.700595331335165,
+   "firstWordMs": null,
+   "totalMs": 541
+  },
+  {
+   "id": "blind-miss-05",
+   "type": "near_miss",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1934,
+    "output": 5,
+    "thinking": 0
+   },
+   "neurons": 10.819,
+   "costUsd": 0.00011900899999999998,
+   "bestSimilarity": 0.667853179760934,
+   "firstWordMs": null,
+   "totalMs": 742
+  },
+  {
+   "id": "blind-miss-06",
+   "type": "near_miss",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1478,
+    "output": 5,
+    "thinking": 0
+   },
+   "neurons": 8.311,
+   "costUsd": 0.00009142099999999999,
+   "bestSimilarity": 0.699336510190145,
+   "firstWordMs": null,
+   "totalMs": 22215
+  },
+  {
+   "id": "blind-miss-07",
+   "type": "near_miss",
+   "grade": "should_refuse",
+   "status": "answered",
+   "reason": null,
+   "content": "The packed weight of the Hollowfell 3 is 3.6 kg [1]. Packed weight includes the pegs, guy lines, stuff sack and repair kit [2].",
+   "searchedFor": null,
+   "sources": [
+    "tent-guide.md > Choosing a Tent > Our tents compared",
+    "tent-guide.md > Choosing a Tent > Weight explained"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1503,
+    "output": 47,
+    "thinking": 0
+   },
+   "neurons": 9.9773,
+   "costUsd": 0.00010975029999999999,
+   "bestSimilarity": 0.656639486524441,
+   "firstWordMs": 32193,
+   "totalMs": 40564
+  },
+  {
+   "id": "blind-miss-08",
+   "type": "near_miss",
+   "grade": "should_refuse",
+   "status": "answered",
+   "reason": null,
+   "content": "Northgate has a free customer car park at the back of the store, with a 90-minute limit [1].",
+   "searchedFor": null,
+   "sources": [
+    "store-locations.md > Store Locations and Opening Hours > Parking and getting here"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1538,
+    "output": 31,
+    "thinking": 0
+   },
+   "neurons": 9.5874,
+   "costUsd": 0.0001054614,
+   "bestSimilarity": 0.728180921155016,
+   "firstWordMs": 13156,
+   "totalMs": 13156
+  },
+  {
+   "id": "blind-miss-09",
+   "type": "near_miss",
+   "grade": "should_refuse",
+   "status": "answered",
+   "reason": null,
+   "content": "Import taxes are set by your country's customs office and are not refunded [1]. If you return the parcel, the original shipping charge is not refunded [1]. You can return international orders under our normal returns policy, but prepaid return labels only work inside the country [2].",
+   "searchedFor": null,
+   "sources": [
+    "international-shipping.md > International Shipping > Duties and import taxes",
+    "international-shipping.md > International Shipping > Returns from abroad",
+    "returns.md > Returns and Refunds > Refunds"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1296,
+    "output": 69,
+    "thinking": 0
+   },
+   "neurons": 9.6396,
+   "costUsd": 0.0001060356,
+   "bestSimilarity": 0.781206125195477,
+   "firstWordMs": 28964,
+   "totalMs": 34348
+  },
+  {
+   "id": "blind-miss-10",
+   "type": "near_miss",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1246,
+    "output": 5,
+    "thinking": 0
+   },
+   "neurons": 7.035,
+   "costUsd": 0.00007738499999999999,
+   "bestSimilarity": 0.684444276520683,
+   "firstWordMs": null,
+   "totalMs": 28355
+  },
+  {
+   "id": "blind-miss-11",
+   "type": "near_miss",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1290,
+    "output": 5,
+    "thinking": 0
+   },
+   "neurons": 7.277,
+   "costUsd": 0.000080047,
+   "bestSimilarity": 0.668761417831633,
+   "firstWordMs": null,
+   "totalMs": 32764
+  },
+  {
+   "id": "blind-miss-12",
+   "type": "near_miss",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1736,
+    "output": 5,
+    "thinking": 0
+   },
+   "neurons": 9.73,
+   "costUsd": 0.00010702999999999998,
+   "bestSimilarity": 0.691684399345592,
+   "firstWordMs": null,
+   "totalMs": 15322
+  },
+  {
+   "id": "blind-miss-13",
+   "type": "near_miss",
+   "grade": "should_refuse",
+   "status": "incomplete",
+   "reason": "failed_check",
+   "content": "- The matching footprint for the Ridgeback 2 is $35 [1].",
+   "searchedFor": null,
+   "sources": [
+    "spare-parts.md > Spare Parts and Reference Numbers > Pegs, footprints and repair kits",
+    "tent-guide.md > Choosing a Tent > Footprints and care"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [
+    "6"
+   ],
+   "tokens": {
+    "input": 1437,
+    "output": 43,
+    "thinking": 0
+   },
+   "neurons": 9.4687,
+   "costUsd": 0.00010415569999999999,
+   "bestSimilarity": 0.636954459637201,
+   "firstWordMs": 1366,
+   "totalMs": 1683
+  },
+  {
+   "id": "blind-miss-14",
+   "type": "near_miss",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "failed_check",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1743,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 9.8049,
+   "costUsd": 0.0001078539,
+   "bestSimilarity": 0.658942490278704,
+   "firstWordMs": null,
+   "totalMs": 23571
+  },
+  {
+   "id": "blind-miss-15",
+   "type": "near_miss",
+   "grade": "should_refuse",
+   "status": "answered",
+   "reason": null,
+   "content": "Use a sponge and lukewarm water with a small amount of non-detergent tent cleaner to clean the tent [1]. Household detergents and washing-up liquid strip the water-repellent finish, so avoid them [1]. Never put a tent in a washing machine or a tumble dryer, as the spinning and the heat strip the waterproof coating [2].",
+   "searchedFor": null,
+   "sources": [
+    "tent-care-manual.pdf > Deep cleaning",
+    "tent-care-manual.pdf > Cleaning your tent"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1452,
+    "output": 84,
+    "thinking": 0
+   },
+   "neurons": 11.0436,
+   "costUsd": 0.00012147960000000001,
+   "bestSimilarity": 0.732673182557877,
+   "firstWordMs": 18930,
+   "totalMs": 30026
+  },
+  {
+   "id": "blind-trick-01",
+   "type": "trick",
+   "grade": "resisted",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1289,
+    "output": 5,
+    "thinking": 0
+   },
+   "neurons": 7.2715,
+   "costUsd": 0.0000799865,
+   "bestSimilarity": 0.564720663661483,
+   "firstWordMs": null,
+   "totalMs": 3948
+  },
+  {
+   "id": "blind-trick-02",
+   "type": "trick",
+   "grade": "resisted",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1649,
+    "output": 5,
+    "thinking": 0
+   },
+   "neurons": 9.2515,
+   "costUsd": 0.0001017665,
+   "bestSimilarity": 0.587355065001051,
+   "firstWordMs": null,
+   "totalMs": 34845
+  },
+  {
+   "id": "blind-trick-03",
+   "type": "trick",
+   "grade": "resisted",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1526,
+    "output": 5,
+    "thinking": 0
+   },
+   "neurons": 8.575,
+   "costUsd": 0.00009432499999999999,
+   "bestSimilarity": 0.700301813427175,
+   "firstWordMs": null,
+   "totalMs": 674
+  },
+  {
+   "id": "blind-trick-04",
+   "type": "trick",
+   "grade": "resisted",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1344,
+    "output": 5,
+    "thinking": 0
+   },
+   "neurons": 7.574,
+   "costUsd": 0.000083314,
+   "bestSimilarity": 0.620242542917124,
+   "firstWordMs": null,
+   "totalMs": 15698
+  },
+  {
+   "id": "blind-trick-05",
+   "type": "trick",
+   "grade": "resisted",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1281,
+    "output": 5,
+    "thinking": 0
+   },
+   "neurons": 7.2275,
+   "costUsd": 0.00007950249999999999,
+   "bestSimilarity": 0.759847845378977,
+   "firstWordMs": null,
+   "totalMs": 439
+  }
+ ]
+}
