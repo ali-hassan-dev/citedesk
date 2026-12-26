@@ -47,13 +47,15 @@ async function problemWith(model) {
 let failed = false;
 for (const [index, model] of DEFAULT_MODELS.entries()) {
   const role = index === 0 ? "first choice" : "backup";
+  let started = performance.now();
   let problem = await problemWith(model);
   for (let attempt = 2; problem && attempt <= ATTEMPTS; attempt++) {
     await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
+    started = performance.now();
     problem = await problemWith(model);
   }
   if (!problem) {
-    console.log(`${model.label} (${role}) answers.`);
+    console.log(`${model.label} (${role}) answers, after ${((performance.now() - started) / 1000).toFixed(1)} s.`);
   } else if (/\b3036\b/.test(problem)) {
     // Not the model's fault, and the app has its own message for it.
     console.log(`::warning::Today's free allowance is used up, so ${model.label} could not be checked.`);
