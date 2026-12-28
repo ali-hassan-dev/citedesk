@@ -73,8 +73,11 @@ const server = createServer(async (request, response) => {
   // "slowly" leaves time to look at the database and close the tab in the
   // middle of an answer, also on a busy computer.
   const pause = newest.includes("slowly") ? 900 : 5;
-  for (const piece of answerTo(prompt).match(/[\s\S]{1,8}/g)) {
-    send({ choices: [{ index: 0, delta: { content: piece }, finish_reason: null }] });
+  // And like the real one, it sends single digits, as numbers instead of text.
+  const pieces = body.model === BACKUP ? /\d|\D{1,8}/g : /[\s\S]{1,8}/g;
+  for (const piece of answerTo(prompt).match(pieces)) {
+    const content = body.model === BACKUP && /^\d$/.test(piece) ? Number(piece) : piece;
+    send({ choices: [{ index: 0, delta: { content }, finish_reason: null }] });
     await wait(pause);
   }
   send({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] });

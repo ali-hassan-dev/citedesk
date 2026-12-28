@@ -30,6 +30,31 @@ export function readyModels(settings: ProviderSettings, options: { thinking?: bo
   return chooseModels(settings.chosenModel).flatMap((info) => readyModel(info, settings, options.thinking ?? false) ?? []);
 }
 
+/**
+ * Cloudflare streams Mistral's text piece by piece, and sends a piece that is a
+ * number without quotes: "content":2 instead of "content":"2". The AI SDK
+ * refuses that, so the quotes are put back, line by line.
+ */
+const fetchWithQuotes: typeof fetch = async (input, init) => {
+  const response = await fetch(input, init);
+  if (!response.body || !response.headers.get("content-type")?.includes("text/event-stream")) return response;
+  let unfinished = "";
+  const quote = (line: string) =>
+    line.replace(/("delta":\{[^{}]*?"content":)(-?\d[\d.eE+-]*|true|false)(?=[,}])/, '$1"$2"');
+  const lines = new TransformStream<string, string>({
+    transform(chunk, controller) {
+      const parts = (unfinished + chunk).split("\n");
+      unfinished = parts.pop()!;
+      for (const line of parts) controller.enqueue(`${quote(line)}\n`);
+    },
+    flush(controller) {
+      if (unfinished) controller.enqueue(quote(unfinished));
+    },
+  });
+  const body = response.body.pipeThrough(new TextDecoderStream()).pipeThrough(lines).pipeThrough(new TextEncoderStream());
+  return new Response(body, { status: response.status, headers: response.headers });
+};
+
 export function readyModel(info: ChatModel, settings: ProviderSettings, thinking: boolean): ReadyModel | null {
   if (info.provider === "anthropic") {
     if (!settings.anthropicKey) return null;
@@ -49,6 +74,7 @@ export function readyModel(info: ChatModel, settings: ProviderSettings, thinking
     baseURL: settings.baseUrl ?? `https://api.cloudflare.com/client/v4/accounts/${account}/ai/v1`,
     // Ask for the token counts at the end of the stream. The budget needs them.
     includeUsage: true,
+    fetch: fetchWithQuotes,
     // Cloudflare calls the output limit max_completion_tokens. max_tokens is deprecated.
     transformRequestBody: ({ max_tokens, ...body }) => ({ ...body, max_completion_tokens: max_tokens }),
   });
