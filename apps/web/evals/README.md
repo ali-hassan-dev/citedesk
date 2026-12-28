@@ -61,7 +61,8 @@ would do harm. Agreed on 26 December 2026, before Mistral Small 3.1 was asked:
 
 If it misses one, the chat goes live without a backup and says "The assistant
 is busy" when Gemma can't answer. The other results are published too, but
-don't decide.
+don't decide. It passed on 28 December 2026: the details are in
+[decision 0007](../../../docs/decisions/0007-chat-model.md).
 
 ## Running it
 

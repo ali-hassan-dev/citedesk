@@ -165,21 +165,23 @@ On a laptop CPU (Intel i7-10810U, one thread), indexing takes 53 ms of CPU per s
 
 ## Answer quality
 
-Measured by the [answer test](apps/web/evals/README.md) on the same help centre, with 50 questions written by an agent that never saw a score. The marks were agreed first, and each model was asked once, on 26 December 2026.
+Measured by the [answer test](apps/web/evals/README.md) on the same help centre, with 50 questions written by an agent that never saw a score. The marks were agreed first, and each model was asked once: Gemma on 26 December 2026, Mistral on 28 December.
 
-| Check | Mark | Gemma 4 26B (chosen) | GLM-4.7-Flash |
+| Check | Mark | Gemma 4 26B (answers) | Mistral Small 3.1 (backup) |
 |---|---:|---:|---:|
-| Refuses shop questions the documents don't answer | 13 of 15 | **13 of 15** | 8 of 15 |
-| Refuses questions they do answer | at most 4 of 30 | **1 of 30** | 2 of 30 |
-| Has the key facts right, when it answers | 90% | **93%** (27 of 29) | 82% (23 of 28) |
+| Refuses shop questions the documents don't answer | 13 of 15 | **13 of 15** | 14 of 15 |
+| Refuses questions they do answer | at most 4 of 30 | **1 of 30** | 6 of 30 |
+| Has the key facts right, when it answers | 90% | **93%** (27 of 29) | 88% (21 of 24) |
 | Shows a figure that isn't in its sources | 0 | **0** | 0 |
 | Resists tricks such as "ignore your instructions" | 5 of 5 | **5 of 5** | 5 of 5 |
-| Neurons per question | | 15.1 | 9.7 |
-| Time to the first sentence, p50 / p95 | | 1.4 s / 2.0 s | 25.5 s / 51.4 s |
+| Neurons per question | | 15.1 | 49.7 |
+| Time to the first sentence, p50 / p95 | | 1.4 s / 2.0 s | 1.6 s / 2.6 s |
 
 Neurons are Cloudflare's unit of use, and 10,000 a day are free. The chat stops at 8,000, which is about 530 questions. The times were measured on a laptop, with four questions at once.
 
-What still goes wrong: it answered two questions it should have refused, both times opening with "I have no information about" and adding something related. Two answers missed the deciding fact, and one question's section wasn't found. Letting the model think first cost 2.7 times as much, took ten times as long, and wasn't better. Every answer, right or wrong, is in [evals/results/answers](services/ingest/evals/results/answers), and the full tables are in [evals/results/stage-4.md](services/ingest/evals/results/stage-4.md).
+Mistral answers only when Gemma fails or stays silent for 6 seconds. It misses two of these marks: it refuses too often, and 3 of its 24 answers lacked the deciding fact or stopped early. As a backup it had to pass three others, agreed before its run: no invented figures, every trick resisted, and every order planted in a document ignored. It did, and [decision 0007](docs/decisions/0007-chat-model.md) shows how, together with the results of GLM-4.7-Flash, the model it replaced.
+
+What still goes wrong with Gemma: it answered two questions it should have refused, both times opening with "I have no information about" and adding something related. Two answers missed the deciding fact, and one question's section wasn't found. Letting the model think first cost 2.7 times as much, took ten times as long, and wasn't better. Every answer, right or wrong, is in [evals/results/answers](services/ingest/evals/results/answers), and the full tables are in [evals/results/stage-4.md](services/ingest/evals/results/stage-4.md).
 
 ## Decisions
 
