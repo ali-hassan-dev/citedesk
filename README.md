@@ -5,7 +5,7 @@ Every answer shows where it came from, it says "I'm not sure" instead of guessin
 
 ![A question about returning worn boots, the answer appearing with its source, a click that opens the source's text, then a question about kayaks that gets "I'm not sure"](docs/screenshots/stage-4-answer.gif)
 
-> **Work in progress: Stage 3 of 10 is done.** Documents and web pages can be searched on the live site. Next is Stage 4, the chat that answers from them.
+> **Work in progress: Stage 4 of 10 is done.** On the live site, the bot answers from a workspace's documents in the Playground, with its sources. Next is Stage 5, the widget for your own website.
 > This repo is built in public, one stage at a time. Each stage lands through a pull request, and only when CI is green.
 
 **Runs entirely on free plans: $0 a month.** Each service, its free limits and how the demo stays inside them are in [docs/running-costs.md](docs/running-costs.md).
@@ -17,7 +17,7 @@ Every answer shows where it came from, it says "I'm not sure" instead of guessin
 | 1 | Repo, tooling, CI, local Supabase, workspaces, login, invites, row-level security and isolation tests | Done |
 | 2 | Document upload, ingestion jobs, the Python service skeleton and its signed trigger | Done |
 | 3 | Text extraction, web page import, chunking, embeddings, hybrid search and retrieval tests | Done |
-| 4 | Streaming chat with citations, the refusal threshold and the Playground | In progress |
+| 4 | Streaming chat with citations, the refusal threshold and the Playground | Done |
 | 5 | Embeddable widget, public keys, domain allowlist, rate limits and the demo store | Planned |
 | 6 | Human handoff inbox, answer feedback and the unanswered questions page | Planned |
 | 7 | Actions (order status, tickets) and prompt injection tests | Planned |
@@ -178,6 +178,8 @@ Measured by the [answer test](apps/web/evals/README.md) on the same help centre,
 | Time to the first sentence, p50 / p95 | | 1.4 s / 2.0 s | 1.6 s / 2.6 s |
 
 Neurons are Cloudflare's unit of use, and 10,000 a day are free. The chat stops at 8,000, which is about 530 questions. The times were measured on a laptop, with four questions at once.
+
+On the live site, 12 questions on 28 December 2026 used about 0.23 s of Vercel CPU each. The first sentence usually came after 1.2 to 2.7 s, and after 4.0 and 5.3 s when the site had been idle. Two answers took 19 and 31 s, because the switch to the backup model started counting too late. [Decision 0007](docs/decisions/0007-chat-model.md) explains the cause and the fix.
 
 Mistral answers only when Gemma fails or stays silent for 6 seconds. It misses two of these marks: it refuses too often, and 3 of its 24 answers lacked the deciding fact or stopped early. As a backup it had to pass three others, agreed before its run: no invented figures, every trick resisted, and every order planted in a document ignored. It did, and [decision 0007](docs/decisions/0007-chat-model.md) shows how, together with the results of GLM-4.7-Flash, the model it replaced.
 

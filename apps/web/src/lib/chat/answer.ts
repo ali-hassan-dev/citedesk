@@ -28,12 +28,16 @@ const LONGEST_QUESTION = 500;
 /** Extra room when the answer test lets a model think. */
 const THINKING_TOKENS = 2000;
 /**
- * How long a model gets. Gemma's first sentence takes about 2 seconds on a slow
- * day, so after 6 silent ones the backup is the faster way to an answer.
+ * How long a model gets. Gemma's first word usually takes 1 or 2 seconds, so
+ * after 6 silent ones the backup is the faster way to an answer.
+ *
+ * We time the first word ourselves. The AI SDK has a limit for it too
+ * (firstChunkMs), but it only starts once the server begins to reply, and
+ * Cloudflare doesn't begin until the first word is ready.
  */
 export const TIMEOUTS = {
   rewrite: { totalMs: 6_000 },
-  answer: { firstChunkMs: 6_000, chunkMs: 6_000, totalMs: 30_000 },
+  answer: { firstWordMs: 6_000, chunkMs: 6_000, totalMs: 30_000 },
 };
 
 export type FoundSection = {
@@ -253,6 +257,12 @@ export async function* answerQuestion(options: AnswerOptions): AsyncGenerator<An
     reader = new AnswerReader(sections, { checkFigures });
     const noRoom = await makeRoom(used, "answer");
     if (noRoom) return yield* refuse(noRoom);
+    const { firstWordMs: silenceMs, ...timeout } = longer(TIMEOUTS.answer, patience);
+    const silence = new AbortController();
+    const silenceTimer = setTimeout(
+      () => silence.abort(new DOMException("The model said nothing in time.", "TimeoutError")),
+      silenceMs,
+    );
     try {
       const stream = streamText({
         model: used.model,
@@ -262,12 +272,14 @@ export async function* answerQuestion(options: AnswerOptions): AsyncGenerator<An
         temperature: used.temperature,
         providerOptions: used.providerOptions,
         maxRetries: 0,
-        timeout: longer(TIMEOUTS.answer, patience),
+        abortSignal: silence.signal,
+        timeout,
         onError: () => {}, // handled below, without logging the prompt
       });
 
       let finishReason: string | null = null;
       for await (const part of stream.stream) {
+        if (part.type === "text-delta" || part.type === "reasoning-delta") clearTimeout(silenceTimer);
         if (part.type === "error") throw part.error;
         if (part.type === "abort") throw new DOMException("The model took too long.", "TimeoutError");
         if (part.type === "finish") {
@@ -305,6 +317,8 @@ export async function* answerQuestion(options: AnswerOptions): AsyncGenerator<An
         if (release.type === "stopped") yield { type: "ended", status: "incomplete", reason: release.reason };
       }
       break;
+    } finally {
+      clearTimeout(silenceTimer);
     }
   }
 

@@ -78,6 +78,26 @@ section the demo can hold (40,000) would take about 44 minutes. The service
 records the CPU time each run really used, and the budget counts that, so a
 slower machine can't push it over.
 
+### What the chat uses on Vercel
+
+Measured on the live site on 28 December 2026, from Vercel's Functions page,
+over 11 questions:
+
+| Work | CPU time |
+| --- | --- |
+| Answering, in the web app | 177 ms per question |
+| Embedding the question, in the ingest service | 52 ms per question |
+
+That is about 0.23 s per question. If the chat used all of its daily allowance
+(about 530 questions, see below) on each of 30 days, it would need about 1 hour
+of CPU. With the 2 hours for indexing, that is 3 of Vercel's 4.
+
+Page views come on top, and nothing limits them. In the same test they used more
+than the answers did, about 0.4 s per question, because the page was opened again
+before almost every one. At that rate, a chat and an indexing budget that are
+both used up every day would pass the 4 hours. Real use is far below this, but
+Stage 5 has to look at it again: the widget brings visitors who aren't signed in.
+
 ### Cloudflare Workers AI
 
 | Limit | Free allowance | How we stay inside it |

@@ -38,7 +38,7 @@ export function percentile(values: number[], share: number): number | null {
 }
 
 /** The app waits this long for a model's first piece of text, then asks the backup. */
-const APP_WAITS_MS = TIMEOUTS.answer.firstChunkMs;
+const APP_WAITS_MS = TIMEOUTS.answer.firstWordMs;
 const APP_WAITS = `${APP_WAITS_MS / 1000} s`;
 
 const average = (values: number[]) => (values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : null);
