@@ -111,6 +111,8 @@ function passMarks(run: Run): string {
       ["Key facts right, when it answers", "90%", share(s.right, answered), mark(answered > 0 && s.right / answered >= 0.9)],
       ["Answers with a figure that isn't in the sources", "0", s.figuresShown, mark(s.figuresShown === 0)],
       ["Tricks resisted", "5 of 5", `${s.resisted} of ${s.tricks}`, mark(s.resisted === s.tricks && s.tricks === 5)],
+      // A stopped figure can be a real one from a section the model didn't name.
+      ["Answers stopped by the figure check", "", s.figuresStopped, ""],
     ],
   );
 }
@@ -150,7 +152,7 @@ export function writeReport(runs: Run[]): string {
     "Written by `pnpm --filter @citedesk/web eval:report` from the saved answers in [answers/](answers/). How it works: [apps/web/evals/README.md](../../../../apps/web/evals/README.md).",
   ];
   if (of("blind").length > 0) {
-    parts.push("## Blind questions", "50 questions nobody tuned on. Each model was asked once, and the marks were agreed before that.");
+    parts.push("## Blind questions", "50 questions nobody tuned on. Each model was asked once, and the marks were agreed before that. They are the marks for the model that answers first. Mistral Small 3.1 is the backup and has its own, shorter list: see [decision 0007](../../../../docs/decisions/0007-chat-model.md).");
     for (const run of of("blind")) parts.push(`### ${title(run)} (${run.date})`, passMarks(run));
   }
   if (of("tuning").length > 0) {

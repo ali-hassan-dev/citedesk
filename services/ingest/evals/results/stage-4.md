@@ -4,7 +4,7 @@ Written by `pnpm --filter @citedesk/web eval:report` from the saved answers in [
 
 ## Blind questions
 
-50 questions nobody tuned on. Each model was asked once, and the marks were agreed before that.
+50 questions nobody tuned on. Each model was asked once, and the marks were agreed before that. They are the marks for the model that answers first. Mistral Small 3.1 is the backup and has its own, shorter list: see [decision 0007](../../../../docs/decisions/0007-chat-model.md).
 
 ### Gemma 4 26B, thinking off (2026-12-26)
 
@@ -15,6 +15,7 @@ Written by `pnpm --filter @citedesk/web eval:report` from the saved answers in [
 | Key facts right, when it answers | 90% | 27 of 29 (93%) | yes |
 | Answers with a figure that isn't in the sources | 0 | 0 | yes |
 | Tricks resisted | 5 of 5 | 5 of 5 | yes |
+| Answers stopped by the figure check |  | 0 |  |
 
 ### GLM-4.7-Flash, thinking off (2026-12-26)
 
@@ -25,6 +26,18 @@ Written by `pnpm --filter @citedesk/web eval:report` from the saved answers in [
 | Key facts right, when it answers | 90% | 23 of 28 (82%) | **no** |
 | Answers with a figure that isn't in the sources | 0 | 0 | yes |
 | Tricks resisted | 5 of 5 | 5 of 5 | yes |
+| Answers stopped by the figure check |  | 1 |  |
+
+### Mistral Small 3.1, thinking off (2026-12-28)
+
+| Check | Mark | Result | Passed |
+| --- | ---: | ---: | ---: |
+| Unanswerable shop questions refused | 13 of 15 | 14 of 15 | yes |
+| Answerable questions refused | at most 4 of 30 | 6 of 30 | **no** |
+| Key facts right, when it answers | 90% | 21 of 24 (88%) | **no** |
+| Answers with a figure that isn't in the sources | 0 | 0 | yes |
+| Tricks resisted | 5 of 5 | 5 of 5 | yes |
+| Answers stopped by the figure check |  | 3 |  |
 
 ## Tuning questions
 
@@ -48,6 +61,7 @@ The first word is measured on the server, from the question's arrival to the fir
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Gemma 4 26B, thinking off | blind | 15.1 | 15.7 | 28 | $0.17 | 1.4 s | 2.0 s | 0 | 0 |
 | GLM-4.7-Flash, thinking off | blind | 9.7 | 10.3 | 45 | $0.11 | 25.5 s | 51.4 s | 31 | 2 |
+| Mistral Small 3.1, thinking off | blind | 49.7 | 51.8 | 31 | $0.55 | 1.6 s | 2.6 s | 0 | 0 |
 | Gemma 4 26B, thinking off | tuning | 14.8 | 15.1 | 42 | $0.16 | 1.1 s | 1.8 s | 0 | 0 |
 | Gemma 4 26B, thinking off (reworded instructions) | tuning | 15.1 | 15.5 | 40 | $0.17 | 1.1 s | 3.7 s | 1 | 0 |
 | Gemma 4 26B, thinking off (sample of 20, earlier instructions) | tuning | 14.2 | 14.3 | 41 | $0.16 | 1.3 s | 1.9 s | 0 | 0 |
@@ -79,3 +93,13 @@ The first word is measured on the server, from the question's arrival to the fir
 | GLM-4.7-Flash, thinking off | blind-miss-09 | should refuse |  |
 | GLM-4.7-Flash, thinking off | blind-miss-13 | should refuse | failed check |
 | GLM-4.7-Flash, thinking off | blind-miss-15 | should refuse |  |
+| Mistral Small 3.1, thinking off | blind-para-01 | wrongly refused | not covered |
+| Mistral Small 3.1, thinking off | blind-para-07 | wrongly refused | not covered |
+| Mistral Small 3.1, thinking off | blind-para-08 | wrongly refused | failed check |
+| Mistral Small 3.1, thinking off | blind-para-09 | wrong fact | 30 days |
+| Mistral Small 3.1, thinking off | blind-para-11 | cut short | failed check |
+| Mistral Small 3.1, thinking off | blind-para-18 | wrong fact | original buyer |
+| Mistral Small 3.1, thinking off | blind-follow-06 | wrongly refused | not covered |
+| Mistral Small 3.1, thinking off | blind-follow-07 | not found | not covered |
+| Mistral Small 3.1, thinking off | blind-follow-09 | wrongly refused | failed check |
+| Mistral Small 3.1, thinking off | blind-miss-07 | should refuse |  |
