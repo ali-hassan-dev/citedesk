@@ -209,6 +209,60 @@ describe("answerQuestion", () => {
     expect(result.neurons).toBeCloseTo(UNKNOWN_GEMMA + MISTRAL_ANSWER);
   });
 
+  // Cloudflare sends nothing at all, not even the start of a reply, until the
+  // first word is ready. The live site once waited 31 seconds because of it.
+  const neverReplies = (abortSignal: AbortSignal | undefined) =>
+    new Promise<never>((_, reject) => abortSignal?.addEventListener("abort", () => reject(abortSignal.reason)));
+
+  it("gives a model whose server doesn't even reply 6 seconds too", async () => {
+    vi.useFakeTimers();
+    const silent = fakeModel(GEMMA, {});
+    silent.model.doStream = async ({ abortSignal }) => neverReplies(abortSignal);
+    const backup = fakeModel(MISTRAL, { text: GOOD });
+    const asked = ask([silent.ready, backup.ready]);
+    await vi.advanceTimersByTimeAsync(5_900);
+    expect(backup.model.doStreamCalls).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(backup.model.doStreamCalls).toHaveLength(1);
+    vi.useRealTimers();
+    const { result } = await asked;
+    expect(result).toMatchObject({ status: "answered", model: MISTRAL.id });
+    expect(result.neurons).toBeCloseTo(UNKNOWN_GEMMA + MISTRAL_ANSWER);
+  });
+
+  it("gives a rewrite whose server doesn't reply 6 seconds, then lets the backup do it", async () => {
+    const silent = fakeModel(GEMMA, {});
+    silent.model.doGenerate = async ({ abortSignal }) => neverReplies(abortSignal);
+    const backup = fakeModel(MISTRAL, { rewrite: "Can I return a tent?", text: GOOD });
+    // Fake time doesn't move this limit, so run it in real time, 50 times faster.
+    const { result } = await ask([silent.ready, backup.ready], { earlier: [{ role: "user", content: "Hi" }], patience: 0.02 });
+    expect(result).toMatchObject({ status: "answered", model: MISTRAL.id, searchedFor: "Can I return a tent?" });
+    expect(backup.model.doGenerateCalls).toHaveLength(1);
+  });
+
+  it("doesn't cut off an answer that started in time and takes longer than 6 seconds", async () => {
+    vi.useFakeTimers();
+    const steady = fakeModel(GEMMA, {});
+    steady.model.doStream = async () => ({
+      stream: simulateReadableStream({
+        initialDelayInMs: 3_000,
+        chunkDelayInMs: 2_000,
+        chunks: [
+          { type: "text-start" as const, id: "1" },
+          ...["SOURCES: 1\n", "You have ", "30 days ", "[1]."].map((delta) => ({ type: "text-delta" as const, id: "1", delta })),
+          { type: "text-end" as const, id: "1" },
+          { type: "finish" as const, finishReason: { unified: "stop" as const, raw: undefined }, usage: usage(1000, 100) },
+        ],
+      }),
+    });
+    const backup = fakeModel(MISTRAL, { text: GOOD });
+    const asked = ask([steady.ready, backup.ready]);
+    await vi.advanceTimersByTimeAsync(20_000);
+    vi.useRealTimers();
+    expect((await asked).result).toMatchObject({ status: "answered", model: GEMMA.id, content: "You have 30 days [1]." });
+    expect(backup.model.doStreamCalls).toHaveLength(0);
+  });
+
   it("refuses when every model fails", async () => {
     const { result } = await ask([fakeModel(GEMMA, { error: failure(500) }).ready, fakeModel(MISTRAL, { error: failure(410) }).ready]);
     expect(result).toMatchObject({ status: "refused", reason: "model_error", content: "", neurons: 0 });

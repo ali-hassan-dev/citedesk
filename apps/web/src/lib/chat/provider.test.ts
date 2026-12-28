@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { generateText, streamText } from "ai";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { answerQuestion } from "./answer";
 import { type ChatModel, GEMMA, MISTRAL } from "./models";
 import { readyModel } from "./provider";
 
@@ -64,5 +67,50 @@ describe("Mistral's stream", () => {
     // The budget needs these.
     expect(usage.inputTokens).toBeGreaterThan(0);
     expect(usage.outputTokens).toBeGreaterThan(0);
+  });
+
+  it("answers over a real connection when Gemma's server never starts its reply", async () => {
+    const asked: string[] = [];
+    let hungUp = false;
+    const server = createServer(async (request, response) => {
+      let body = "";
+      for await (const chunk of request) body += chunk;
+      const { model } = JSON.parse(body) as { model: string };
+      asked.push(model);
+      if (model === GEMMA.id) response.on("close", () => (hungUp = true));
+      else response.writeHead(200, { "content-type": "text/event-stream" }).end(recording);
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`;
+    const section = (id: number) => ({
+      id,
+      documentId: "doc-1",
+      documentName: "Refunds.md",
+      heading: "Refunds",
+      content: "A refund of $1,204.50 takes 5 to 10 days. Orders before 20:30 leave the same day.",
+      pageStart: null,
+      pageEnd: null,
+      similarity: 0.8,
+      exactMatch: false,
+    });
+    try {
+      const run = answerQuestion({
+        question: "How long does a refund take?",
+        earlier: [],
+        search: async () => ({ sections: [1, 2, 3, 4].map(section), searchedByMeaning: true }),
+        models: [GEMMA, MISTRAL].map((info) => readyModel(info, { ...SETTINGS, baseUrl }, false)!),
+        patience: 0.1, // 6 seconds become 0.6, and the limit for a whole answer 3
+      });
+      let step = await run.next();
+      while (!step.done) step = await run.next();
+      expect(step.value).toMatchObject({ status: "answered", model: MISTRAL.id });
+      expect(asked).toEqual([GEMMA.id, MISTRAL.id]);
+      expect(step.value.firstWordMs).toBeLessThan(2_000);
+      // The call we gave up on is closed, so it doesn't go on in the background.
+      await vi.waitFor(() => expect(hungUp).toBe(true));
+    } finally {
+      server.closeAllConnections();
+      server.close();
+    }
   });
 });
