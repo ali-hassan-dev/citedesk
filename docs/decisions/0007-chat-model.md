@@ -113,6 +113,33 @@ first sample of 20 (18). Refusals aren't counted, because they have no first
 sentence. So after 6 silent seconds, asking Mistral is the faster way to an
 answer. A model that failed isn't asked again for the same question.
 
+**What the live site taught us.** The first 12 live questions, on 28 December
+2026, all got a reply, but two were far too slow: 19.3 s from Gemma, and 31.3 s
+when Mistral stepped in only after Gemma's 30 s limit. We had used the AI SDK's
+limit for the first piece of an answer, and that clock starts when the server
+begins to reply. Cloudflare doesn't begin until the first word is ready: in 12
+direct calls to Gemma, the word came at most 52 ms after the reply began, once
+after a wait of 8.9 s. So the wait we wanted to limit wasn't counted.
+
+Now we time the first word ourselves, from the moment we ask. Two tests cover
+it: one with a model that never replies, and one over a real connection to a
+server that never does.
+
+| Live, 28 December 2026 | First sentence |
+| --- | --- |
+| Six answers from Gemma in normal use | 1.2 to 2.7 s |
+| First question after the release, and after 20 idle minutes | 4.0 s and 5.3 s |
+| The two slow ones, before the fix | 19.3 s and 31.3 s |
+
+The other two questions were refused, each within 1.2 s. The times are the
+server's: in the browser, the 5.3 s were 6.5 s.
+
+**What a switch costs.** We don't know what Gemma used when we give up on it, so
+the most it could have used is counted. The question that switched counted as
+114 neurons, against 14 on average for the other 11. If one question in six
+switched, 8,000 neurons would be about 260 questions a day instead of 530.
+Twelve questions are too few to know how often it happens.
+
 **What it reserves.** Before a model is called, the most it can use is held
 back from the day's budget: 73 neurons for Gemma, 226 for Mistral, worked out
 from their prices and the longest question we allow. A question starts with
@@ -139,8 +166,9 @@ check stopped three of its answers:
 | `blind-follow-09` | $55 | In a section it had read, but didn't name as a source |
 | `blind-para-08` | 20 | In the customer's own question, and in no section |
 
-None of them was made up, and the check did its job each time: nobody saw them. The app doesn't save a sentence it stopped, so we
-know which figure was in it, but not what it said.
+None of them was made up, and the check did its job each time: nobody saw them.
+The app doesn't save a sentence it stopped, so we know which figure was in it,
+but not what it said.
 
 **What to expect when it steps in.** It refused 6 of 30 questions it could have
 answered, and 3 of its 24 answers missed the deciding fact or stopped early. A
