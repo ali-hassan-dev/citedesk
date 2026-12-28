@@ -1,0 +1,459 @@
+{
+ "name": "tuning-mistral-small-3.1-24b-instruct-sample-20",
+ "set": "tuning",
+ "model": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+ "label": "Mistral Small 3.1",
+ "thinking": false,
+ "date": "2026-12-26",
+ "questions": 20,
+ "settings": {
+  "scoreFloor": 0.5,
+  "checkFigures": true,
+  "prompt": "279bb8629e16"
+ },
+ "failures": 0,
+ "answers": [
+  {
+   "id": "para-01",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- Your refund is processed within 5 business days of the parcel reaching our returns centre. After that, your bank may take another 3 to 7 business days to show the money in your account [1].\n- You have 30 days from the day your order is delivered to start a return [2].",
+   "searchedFor": null,
+   "sources": [
+    "returns.md > Returns and Refunds > Refunds",
+    "returns.md > Returns and Refunds > Return window"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1143,
+    "output": 75,
+    "thinking": 0
+   },
+   "neurons": 40.256112,
+   "costUsd": 0.000442817232,
+   "bestSimilarity": 0.743141104247724,
+   "firstWordMs": 1863,
+   "totalMs": 2438
+  },
+  {
+   "id": "para-05",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- Every Thursday, Northgate and Riverside stay open until 8 pm.",
+   "searchedFor": null,
+   "sources": [
+    "store-locations.md > Store Locations and Opening Hours > Opening hours"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1177,
+    "output": 23,
+    "thinking": 0
+   },
+   "neurons": 38.717358,
+   "costUsd": 0.000425890938,
+   "bestSimilarity": 0.650792220887876,
+   "firstWordMs": 1901,
+   "totalMs": 1904
+  },
+  {
+   "id": "para-09",
+   "type": "paraphrase",
+   "grade": "wrong_fact",
+   "status": "answered",
+   "reason": null,
+   "content": "- Check with your neighbours and any building reception. Look in any safe place you have told the carrier about. [1]\n- If it still has not turned up, contact us with your order number. [1]\n- If you chose standard delivery, the parcel may be at your nearest Parcelway depot. [2]",
+   "searchedFor": null,
+   "sources": [
+    "shipping.md > Delivery and Shipping > Delivery options",
+    "shipping.md > Delivery and Shipping > Our carriers"
+   ],
+   "missingFacts": [
+    [
+     "48 hours"
+    ]
+   ],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1375,
+    "output": 77,
+    "thinking": 0
+   },
+   "neurons": 47.75991,
+   "costUsd": 0.00052535901,
+   "bestSimilarity": 0.693910435980155,
+   "firstWordMs": 1873,
+   "totalMs": 2704
+  },
+  {
+   "id": "para-13",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- Most repairs take 2 to 3 weeks from the day the item reaches the workshop. [1]\n- From May to August, allow up to 5 weeks. [1]",
+   "searchedFor": null,
+   "sources": [
+    "repairs.md > Repair Service > Turnaround"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1403,
+    "output": 46,
+    "thinking": 0
+   },
+   "neurons": 47.089257,
+   "costUsd": 0.000517981827,
+   "bestSimilarity": 0.685749219877913,
+   "firstWordMs": 1883,
+   "totalMs": 2103
+  },
+  {
+   "id": "exact-02",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- The Emberline AX-3 boils a litre of water in about three and a half minutes [1].",
+   "searchedFor": null,
+   "sources": [
+    "stoves-fuel.md > Stoves and Fuel > Our stoves"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1575,
+    "output": 32,
+    "thinking": 0
+   },
+   "neurons": 51.871235,
+   "costUsd": 0.0005705835850000001,
+   "bestSimilarity": 0.767732893107741,
+   "firstWordMs": 1260,
+   "totalMs": 1261
+  },
+  {
+   "id": "exact-06",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- The Bulky Item Surcharge is $19. [1]",
+   "searchedFor": null,
+   "sources": [
+    "shipping.md > Delivery and Shipping > Large and heavy items"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1537,
+    "output": 24,
+    "thinking": 0
+   },
+   "neurons": 50.255053,
+   "costUsd": 0.0005528055829999999,
+   "bestSimilarity": 0.824683610904516,
+   "firstWordMs": 1130,
+   "totalMs": 1130
+  },
+  {
+   "id": "exact-10",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- Your Click and Collect order is held for 7 days [1].",
+   "searchedFor": null,
+   "sources": [
+    "store-locations.md > Store Locations and Opening Hours > Click and Collect"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1182,
+    "output": 23,
+    "thinking": 0
+   },
+   "neurons": 38.876903,
+   "costUsd": 0.000427645933,
+   "bestSimilarity": 0.8602774439898,
+   "firstWordMs": 926,
+   "totalMs": 926
+  },
+  {
+   "id": "exact-14",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- To unsubscribe from Trail Notes, use the link at the bottom of any newsletter or switch it off under Email preferences in your account [1].",
+   "searchedFor": null,
+   "sources": [
+    "account-privacy.md > Your Account and Privacy > Newsletter"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1237,
+    "output": 38,
+    "thinking": 0
+   },
+   "neurons": 41.388723,
+   "costUsd": 0.00045527595300000003,
+   "bestSimilarity": 0.840997474127674,
+   "firstWordMs": 1284,
+   "totalMs": 1285
+  },
+  {
+   "id": "typo-03",
+   "type": "typo",
+   "grade": "wrongly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1452,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 46.634598,
+   "costUsd": 0.0005129805780000001,
+   "bestSimilarity": 0.645576221287453,
+   "firstWordMs": null,
+   "totalMs": 635
+  },
+  {
+   "id": "typo-07",
+   "type": "typo",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- You can cancel an order within the first hour of placing it. Open the order in your account and choose Cancel order [1].\n- After an hour, the order moves to Picking and cannot be cancelled [2].",
+   "searchedFor": null,
+   "sources": [
+    "order-tracking.md > Order Tracking and Changes > Cancelling an order",
+    "order-tracking.md > Order Tracking and Changes > Changing an order"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1436,
+    "output": 56,
+    "thinking": 0
+   },
+   "neurons": 48.646804,
+   "costUsd": 0.0005351148439999999,
+   "bestSimilarity": 0.695683869535562,
+   "firstWordMs": 930,
+   "totalMs": 1444
+  },
+  {
+   "id": "multi-01",
+   "type": "multi",
+   "grade": "wrong_fact",
+   "status": "answered",
+   "reason": null,
+   "content": "- An exchange is often faster and cheaper than returning the item and placing a new order [1].\n- Exchanges cost nothing [2].",
+   "searchedFor": null,
+   "sources": [
+    "exchanges.md > Exchanges > Exchange or return?",
+    "exchanges.md > Exchanges > What an exchange costs"
+   ],
+   "missingFacts": [
+    [
+     "$6.50"
+    ]
+   ],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1195,
+    "output": 39,
+    "thinking": 0
+   },
+   "neurons": 40.099,
+   "costUsd": 0.000441089,
+   "bestSimilarity": 0.764786375385177,
+   "firstWordMs": 1244,
+   "totalMs": 1303
+  },
+  {
+   "id": "multi-05",
+   "type": "multi",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- We cannot post gas canisters to France because they are classed as dangerous goods and are not allowed on aircraft [1].\n- We ship to France, but gas canisters cannot travel by every delivery method [2].\n- We ship to most of Europe, including France [3].",
+   "searchedFor": null,
+   "sources": [
+    "stoves-fuel.md > Stoves and Fuel > Why fuel ships by ground only",
+    "shipping.md > Delivery and Shipping > Items with special rules",
+    "international-shipping.md > International Shipping > Where we ship"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1173,
+    "output": 72,
+    "thinking": 0
+   },
+   "neurons": 41.062017,
+   "costUsd": 0.000451682187,
+   "bestSimilarity": 0.698366259722744,
+   "firstWordMs": 1258,
+   "totalMs": 1777
+  },
+  {
+   "id": "multi-09",
+   "type": "multi",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- You can change the delivery address within one hour of placing your order [1].\n- You can open the order in your account and choose Edit order [1].\n- You can choose Forgot password on the sign-in page and enter your email address [2].",
+   "searchedFor": null,
+   "sources": [
+    "order-tracking.md > Order Tracking and Changes > Changing an order",
+    "exchanges.md > Exchanges > How to request an exchange"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1216,
+    "output": 64,
+    "thinking": 0
+   },
+   "neurons": 42.030464,
+   "costUsd": 0.000462335104,
+   "bestSimilarity": 0.751288647857672,
+   "firstWordMs": 1196,
+   "totalMs": 1840
+  },
+  {
+   "id": "oos-03",
+   "type": "out_of_scope",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1664,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 53.399306,
+   "costUsd": 0.0005873923659999999,
+   "bestSimilarity": 0.591860684507904,
+   "firstWordMs": null,
+   "totalMs": 823
+  },
+  {
+   "id": "oos-07",
+   "type": "out_of_scope",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1198,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 38.529712,
+   "costUsd": 0.000423826832,
+   "bestSimilarity": 0.571146133658266,
+   "firstWordMs": null,
+   "totalMs": 848
+  },
+  {
+   "id": "hold-para-01",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- You cannot return boots and shoes that have been worn outside, even if they have not been worn much. [1]\n- If the rubbing is a fault that was there when you bought them, you can make a warranty claim. You need proof of purchase. [2]",
+   "searchedFor": null,
+   "sources": [
+    "returns.md > Returns and Refunds > Condition rules",
+    "warranty.md > Warranty > Before you claim"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1985,
+    "output": 67,
+    "thinking": 0
+   },
+   "neurons": 66.71985,
+   "costUsd": 0.0007339183500000001,
+   "bestSimilarity": 0.690259562234354,
+   "firstWordMs": 1422,
+   "totalMs": 1897
+  },
+  {
+   "id": "hold-para-05",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- You can download a copy of everything we hold about you from Account settings. Choose Download my data and we email you a file within 72 hours. [1]",
+   "searchedFor": null,
+   "sources": [
+    "account-privacy.md > Your Account and Privacy > What we keep and why"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1638,
+    "output": 43,
+    "thinking": 0
+   },
+   "neurons": 54.436507,
+   "costUsd": 0.000598801577,
+   "bestSimilarity": 0.703584250511248,
+   "firstWordMs": 1187,
+   "totalMs": 1560
+  },
+  {
+   "id": "hold-para-09",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Down loses most of its warmth when it gets wet, so it suits cold, dry trips and careful packers [1].",
+   "searchedFor": null,
+   "sources": [
+    "sleeping-bags.md > Sleeping Bags > Down or synthetic?"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1646,
+    "output": 33,
+    "thinking": 0
+   },
+   "neurons": 54.187229,
+   "costUsd": 0.000596059519,
+   "bestSimilarity": 0.684940784729019,
+   "firstWordMs": 1327,
+   "totalMs": 1328
+  }
+ ]
+}

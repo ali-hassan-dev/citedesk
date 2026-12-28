@@ -21,6 +21,11 @@ hashes and makes the int8 copy the service runs (about 33 MB). The model is
 never committed. `just eval` measures search quality on a demo help centre;
 see [services/ingest/evals/README.md](../services/ingest/evals/README.md).
 
+The Playground needs a chat model. Fill in `CLOUDFLARE_ACCOUNT_ID` and
+`CLOUDFLARE_API_TOKEN` in `.env.local` (step 8 below says where to get them)
+and restart `just dev`. Without them it says it can't answer, and everything
+else works. The tests use a made-up model and need no key.
+
 Local Cron calls the ingest service at `http://host.docker.internal:8001`
 every minute when something is due. If Docker can't reach your computer that
 way, uploads still work through the doorbell; only the safety net is idle.
@@ -169,12 +174,56 @@ build. The rule is in `scripts/vercel-ignore-build.sh`, and both
 `INGEST_SIGNING_SECRET` everywhere (service, web project, Vault with
 `vault.update_secret`). Once all three are redeployed, remove the previous one.
 
-### 8. Health check and backups (GitHub)
+### 8. Chat: Cloudflare Workers AI
+
+The order matters: the database and the secrets come before the code that needs
+them. If a secret is missing, the Playground says "The chat isn't set up yet."
+and nothing is used.
+
+1. Create a free account at dash.cloudflare.com. No payment card is needed. If
+   it asks for one, or for a paid plan, stop: this project uses no service that
+   needs one.
+2. Open **Workers AI**, then **Use REST API**. Choose **Create a Workers AI
+   API Token**, check that it lists `Workers AI - Read` and `Workers AI -
+   Edit`, and create it. Copy the token (it is shown once) and the **Account
+   ID** from the same page.
+3. Push the chat migration: `pnpm exec supabase db push --remote` (add
+   `--dry-run` first to see what it will apply).
+4. Make a second signing secret, only for chat:
+
+   ```sh
+   node -e "console.log('whsec_' + require('crypto').randomBytes(32).toString('base64'))"
+   ```
+
+5. In Supabase, store it in Vault (SQL Editor, don't save the query as a
+   snippet):
+
+   ```sql
+   select vault.create_secret('whsec_...', 'chat_signing_secret');
+   ```
+
+6. In the `citedesk-ai` Vercel project, add for Production and Preview:
+   - `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` from step 8.2
+   - `CHAT_SIGNING_SECRET` = the secret from step 8.4
+7. Deploy the code (merge the pull request, or redeploy).
+8. Ask a question in the Playground, reload the page, and check that the
+   answer is still there. If every question ends in "Something went wrong",
+   the secret in Vercel and the one in Vault are probably not the same.
+
+**Another model:** `CHAT_MODEL` picks the first choice from
+`apps/web/src/lib/chat/models.ts`. Blank is the default. `claude-haiku-5-5`
+also needs `ANTHROPIC_API_KEY`. That key is prepaid and costs money, so switch
+auto-reload off in the Claude Console.
+
+### 9. Health check and backups (GitHub)
 
 1. Repository variables (Settings, Secrets and variables, Actions,
    Variables): `WEB_URL` = `https://citedesk-ai.vercel.app` and
    `INGEST_SERVICE_URL` = `https://citedesk-ingest.vercel.app`. The daily
    Health workflow checks both. A failed run emails you.
+   To check the chat models too, add the repository secrets
+   `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (`gh secret set <name>`
+   asks for the value).
 2. Install age (`winget install FiloSottile.age` on Windows) and make a key
    pair. Run it from your own folder (`cd $HOME` first): Windows doesn't let
    programs write to `C:\Windows\System32`, where PowerShell can open.
@@ -206,7 +255,7 @@ build. The rule is in `scripts/vercel-ignore-build.sh`, and both
 GitHub turns off scheduled workflows in a public repository after 60 days
 without any activity in it. A push or a merged pull request resets that.
 
-### 9. Required checks on `main`
+### 10. Required checks on `main`
 
 In Settings, Branches, the rule for `main` requires: `hygiene`, `web`,
 `db`, `python (3.14)`, `python (3.15)`, `retrieval` and `e2e`.
@@ -242,9 +291,9 @@ files, Storage's own tables or the Vault secrets.
 
    This is the same restore the nightly workflow runs into a fresh local
    database before it uploads each backup.
-5. Point everything at the new project: redo steps 1 to 7 above, skipping
+5. Point everything at the new project: redo steps 1 to 8 above, skipping
    what already exists (the Vercel projects), and update `SUPABASE_DB_URL`
-   (step 8.4).
+   (step 9.4).
 6. Everyone signs in again: the new project issues new login tokens.
    Documents keep their records, but their files are gone. Upload them
    again, or delete them.

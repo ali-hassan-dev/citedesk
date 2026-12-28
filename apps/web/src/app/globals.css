@@ -7,3 +7,20 @@
 html {
   color-scheme: light;
 }
+
+/* A sentence of an answer appears word by word (playground/answer.tsx). */
+.word-in {
+  animation: word-in 150ms ease-out backwards;
+}
+
+@keyframes word-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word-in {
+    animation: none;
+  }
+}

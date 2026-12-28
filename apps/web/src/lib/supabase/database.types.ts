@@ -5,7 +5,27 @@ export type Database = {
   
   "public": {
           Tables: {
-            "document_chunks": {
+            "conversations": {
+                  Row: {
+                    "channel": string,"created_at": string,"created_by": string,"id": string,"last_message_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "channel"?: string,"created_at"?: string,"created_by": string,"id"?: string,"last_message_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "channel"?: string,"created_at"?: string,"created_by"?: string,"id"?: string,"last_message_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "conversations_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"document_chunks": {
                   Row: {
                     "content": string,"document_id": string,"embedding": unknown,"fts": unknown,"fts_exact": unknown,"heading": string,"id": number,"ordinal": number,"page_end": number | null,"page_start": number | null,"run_id": string,"token_count": number,"workspace_id": string
                   }
@@ -133,6 +153,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"messages": {
+                  Row: {
+                    "best_similarity": number | null,"content": string,"conversation_id": string,"cost_usd": number | null,"created_at": string,"finished_at": string | null,"first_word_ms": number | null,"id": string,"input_tokens": number | null,"model": string | null,"neurons": number | null,"output_tokens": number | null,"position": number,"reason": string | null,"role": string,"searched_for": string | null,"sources": NonNullable<Json>,"status": string | null,"thinking_tokens": number | null,"total_ms": number | null,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "best_similarity"?: number | null,"content"?: string,"conversation_id": string,"cost_usd"?: number | null,"created_at"?: string,"finished_at"?: string | null,"first_word_ms"?: number | null,"id"?: string,"input_tokens"?: number | null,"model"?: string | null,"neurons"?: number | null,"output_tokens"?: number | null,"position"?: never,"reason"?: string | null,"role": string,"searched_for"?: string | null,"sources"?: NonNullable<Json>,"status"?: string | null,"thinking_tokens"?: number | null,"total_ms"?: number | null,"workspace_id": string
+                  }
+                  Update: {
+                    "best_similarity"?: number | null,"content"?: string,"conversation_id"?: string,"cost_usd"?: number | null,"created_at"?: string,"finished_at"?: string | null,"first_word_ms"?: number | null,"id"?: string,"input_tokens"?: number | null,"model"?: string | null,"neurons"?: number | null,"output_tokens"?: number | null,"position"?: never,"reason"?: string | null,"role"?: string,"searched_for"?: string | null,"sources"?: NonNullable<Json>,"status"?: string | null,"thinking_tokens"?: number | null,"total_ms"?: number | null,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "messages_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "messages_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "avatar_url": string | null,"created_at": string,"display_name": string,"email": string,"id": string,"updated_at": string
@@ -227,6 +273,17 @@ isOneToOne: false
           Functions: {
             "accept_invite":
 { Args: { "p_token": string }; Returns: string
+                           },
+"chat_begin":
+{ Args: { "p_message_id": string,"p_payload": string,"p_signature": string,"p_timestamp": number }; Returns: {
+              "conversation_id": string,"outcome": string
+            }[]
+                           },
+"chat_finish":
+{ Args: { "p_message_id": string,"p_payload": string,"p_signature": string,"p_timestamp": number }; Returns: undefined
+                           },
+"chat_reserve":
+{ Args: { "p_message_id": string,"p_payload": string,"p_signature": string,"p_timestamp": number }; Returns: boolean
                            },
 "create_workspace":
 { Args: { "p_name": string }; Returns: {

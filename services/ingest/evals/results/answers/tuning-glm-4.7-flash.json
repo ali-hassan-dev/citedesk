@@ -1,0 +1,726 @@
+{
+ "name": "tuning-glm-4.7-flash",
+ "set": "tuning",
+ "model": "@cf/zai-org/glm-4.7-flash",
+ "label": "GLM-4.7-Flash",
+ "thinking": false,
+ "date": "2026-12-26",
+ "questions": 80,
+ "settings": {
+  "scoreFloor": 0.5,
+  "checkFigures": false,
+  "prompt": "279bb8629e16"
+ },
+ "failures": 7,
+ "answers": [
+  {
+   "id": "para-01",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Refunds are processed within 5 business days of the parcel reaching our returns centre [1]. After that, your bank may take another 3 to 7 business days to show the money in your account [1]. If you return part of an order that used a discount code, the refund is based on the discounted price you actually paid [2].",
+   "searchedFor": null,
+   "sources": [
+    "returns.md > Returns and Refunds > Refunds",
+    "returns.md > Returns and Refunds > Partial and late returns"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1120,
+    "output": 81,
+    "thinking": 0
+   },
+   "neurons": 9.1084,
+   "costUsd": 0.00010019239999999999,
+   "bestSimilarity": 0.743141104247724,
+   "firstWordMs": 28668,
+   "totalMs": 32794
+  },
+  {
+   "id": "para-03",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "If you tend to feel the cold, go by the comfort rating [1]. The comfort is the lowest temperature at which a cold sleeper stays comfortable lying relaxed on their back [1].",
+   "searchedFor": null,
+   "sources": [
+    "sleeping-bags.md > Sleeping Bags > Temperature ratings"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1650,
+    "output": 44,
+    "thinking": 0
+   },
+   "neurons": 10.6766,
+   "costUsd": 0.00011744259999999999,
+   "bestSimilarity": 0.762571766601518,
+   "firstWordMs": 13343,
+   "totalMs": 23289
+  },
+  {
+   "id": "para-04",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "To close your account, go to Account settings and choose Delete my account. We ask you to confirm by email, then we erase your personal data within 30 days [1]. You can download a copy of everything we hold about you from Account settings [2].",
+   "searchedFor": null,
+   "sources": [
+    "account-privacy.md > Your Account and Privacy > Deleting your account",
+    "account-privacy.md > Your Account and Privacy > What we keep and why"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1279,
+    "output": 63,
+    "thinking": 0
+   },
+   "neurons": 9.3277,
+   "costUsd": 0.00010260469999999999,
+   "bestSimilarity": 0.596714169113846,
+   "firstWordMs": 57318,
+   "totalMs": 68526
+  },
+  {
+   "id": "para-05",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Northgate and Riverside are open until 8 pm on Thursdays [1]. All stores are closed on 25 and 26 December and 1 January [2].",
+   "searchedFor": null,
+   "sources": [
+    "store-locations.md > Store Locations and Opening Hours > Opening hours",
+    "store-locations.md > Store Locations and Opening Hours > Holiday hours"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1149,
+    "output": 44,
+    "thinking": 0
+   },
+   "neurons": 7.9211,
+   "costUsd": 0.0000871321,
+   "bestSimilarity": 0.650792220887876,
+   "firstWordMs": 46068,
+   "totalMs": 46465
+  },
+  {
+   "id": "para-06",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "You are charged the daily rate for each extra day, plus a late fee of $15 per day [1]. A refundable deposit of $150 for each tent and $50 for each other item is held on your card when you collect [2].",
+   "searchedFor": null,
+   "sources": [
+    "rentals.md > Gear Rental > Late returns",
+    "rentals.md > Gear Rental > Deposits"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1399,
+    "output": 61,
+    "thinking": 0
+   },
+   "neurons": 9.9149,
+   "costUsd": 0.00010906389999999999,
+   "bestSimilarity": 0.721444420569561,
+   "firstWordMs": 25201,
+   "totalMs": 25213
+  },
+  {
+   "id": "para-07",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "A tent that is packed away damp and left in its bag can grow mildew within 48 hours [1].",
+   "searchedFor": null,
+   "sources": [
+    "tent-care-manual.pdf > Drying your tent"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1830,
+    "output": 30,
+    "thinking": 0
+   },
+   "neurons": 11.157,
+   "costUsd": 0.000122727,
+   "bestSimilarity": 0.698123417217686,
+   "firstWordMs": 56036,
+   "totalMs": 56036
+  },
+  {
+   "id": "para-08",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Replacement items continue the original warranty period, so the cover does not start again from the day you receive the replacement [1].",
+   "searchedFor": null,
+   "sources": [
+    "warranty-booklet.pdf > What happens after your claim"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1432,
+    "output": 32,
+    "thinking": 0
+   },
+   "neurons": 9.0408,
+   "costUsd": 0.00009944879999999999,
+   "bestSimilarity": 0.691223615223057,
+   "firstWordMs": 20574,
+   "totalMs": 20574
+  },
+  {
+   "id": "para-09",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "If tracking says your parcel was delivered but you cannot find it, please wait 48 hours before contacting us. Parcels marked as delivered sometimes turn up a day later. [1]",
+   "searchedFor": null,
+   "sources": [
+    "order-tracking.md > Order Tracking and Changes > Missing or late parcels"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1352,
+    "output": 45,
+    "thinking": 0
+   },
+   "neurons": 9.074,
+   "costUsd": 0.00009981399999999999,
+   "bestSimilarity": 0.693910435980155,
+   "firstWordMs": 17377,
+   "totalMs": 17710
+  },
+  {
+   "id": "para-12",
+   "type": "paraphrase",
+   "grade": "wrongly_refused",
+   "status": "refused",
+   "reason": "failed_check",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1402,
+    "output": 91,
+    "thinking": 0
+   },
+   "neurons": 11.0234,
+   "costUsd": 0.0001212574,
+   "bestSimilarity": 0.74867974734832,
+   "firstWordMs": null,
+   "totalMs": 42734
+  },
+  {
+   "id": "para-13",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Most repairs take 2 to 3 weeks from the day the item reaches the workshop [2]. From May to August, allow up to 5 weeks [2]. You can pay an extra $20 for Express Repair to get the item done within 5 business days [2].",
+   "searchedFor": null,
+   "sources": [
+    "repairs.md > Repair Service > How to send gear in",
+    "repairs.md > Repair Service > Turnaround"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1377,
+    "output": 67,
+    "thinking": 0
+   },
+   "neurons": 10.0123,
+   "costUsd": 0.0001101353,
+   "bestSimilarity": 0.685749219877913,
+   "firstWordMs": 25974,
+   "totalMs": 26584
+  },
+  {
+   "id": "para-14",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Prices on the website do not include import charges for your country, and the amount is set by your country's customs office [1]. International orders travel with Parcelway Global, a tracked service that needs a signature on delivery [2]. Customs checks can add a few days, and we have no control over how long they take [2].",
+   "searchedFor": null,
+   "sources": [
+    "international-shipping.md > International Shipping > Duties and import taxes",
+    "international-shipping.md > International Shipping > Delivery times and costs"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1173,
+    "output": 78,
+    "thinking": 0
+   },
+   "neurons": 9.2907,
+   "costUsd": 0.00010219769999999999,
+   "bestSimilarity": 0.732403519670666,
+   "firstWordMs": 573,
+   "totalMs": 851
+  },
+  {
+   "id": "para-15",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Gas canisters lose pressure as the temperature drops, and below about 0 °C the flame gets weak and slow [1]. The Emberline MF-2 is a multi-fuel stove for long trips and cold weather that keeps a strong flame in deep cold because you pump up the pressure yourself [1][2].",
+   "searchedFor": null,
+   "sources": [
+    "stoves-fuel.md > Stoves and Fuel > Cooking in cold weather",
+    "stoves-fuel.md > Stoves and Fuel > Our stoves"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1177,
+    "output": 75,
+    "thinking": 0
+   },
+   "neurons": 9.2035,
+   "costUsd": 0.0001012385,
+   "bestSimilarity": 0.682801846355901,
+   "firstWordMs": 660,
+   "totalMs": 855
+  },
+  {
+   "id": "exact-01",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "The Cirrus UL1 saves weight by pitching with two trekking poles instead of tent poles, so you need to carry a pair [1].",
+   "searchedFor": null,
+   "sources": [
+    "tent-guide.md > Choosing a Tent > Which one is right for you?"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1333,
+    "output": 36,
+    "thinking": 0
+   },
+   "neurons": 8.6419,
+   "costUsd": 0.00009506090000000001,
+   "bestSimilarity": 0.628954160873508,
+   "firstWordMs": 20540,
+   "totalMs": 20541
+  },
+  {
+   "id": "exact-02",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "The Emberline AX-3 boils a litre of water in about three and a half minutes [1]. Gas canisters lose pressure as the temperature drops, and below about 0 °C the flame gets weak and slow [2].",
+   "searchedFor": null,
+   "sources": [
+    "stoves-fuel.md > Stoves and Fuel > Our stoves",
+    "stoves-fuel.md > Stoves and Fuel > Cooking in cold weather"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1534,
+    "output": 57,
+    "thinking": 0
+   },
+   "neurons": 10.5118,
+   "costUsd": 0.0001156298,
+   "bestSimilarity": 0.767732893107741,
+   "firstWordMs": 13188,
+   "totalMs": 13567
+  },
+  {
+   "id": "exact-03",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- Rangers earn 1.5 points for every $1 spent on products and get early access to our seasonal sales [1]\n- Summit members get free return labels on every order, 10% off all rentals and one free Express Repair upgrade each year [1]",
+   "searchedFor": null,
+   "sources": [
+    "rewards.md > Trail Points Rewards > Membership tiers"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1194,
+    "output": 61,
+    "thinking": 0
+   },
+   "neurons": 8.7874,
+   "costUsd": 0.00009666139999999999,
+   "bestSimilarity": 0.752567628423029,
+   "firstWordMs": 31794,
+   "totalMs": 32288
+  },
+  {
+   "id": "exact-04",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "The Rental Damage Waiver caps what you pay for accidental damage at $25 per item [1]. It does not cover loss, theft or damage caused on purpose [1].",
+   "searchedFor": null,
+   "sources": [
+    "rentals.md > Gear Rental > Damage and cleaning"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 2060,
+    "output": 42,
+    "thinking": 0
+   },
+   "neurons": 12.8588,
+   "costUsd": 0.0001414468,
+   "bestSimilarity": 0.730582309084172,
+   "firstWordMs": 5378,
+   "totalMs": 6651
+  },
+  {
+   "id": "exact-05",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "To claim, send a link to the lower price or a photo of it along with your order number [1]. You must tell us within 14 days of buying the item [1]. The item must be identical, in stock and sold new on the other shop's own website or in its store [1].",
+   "searchedFor": null,
+   "sources": [
+    "payments.md > Payments, Gift Cards and Price Matching > Fair Price Promise"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1540,
+    "output": 70,
+    "thinking": 0
+   },
+   "neurons": 11.018,
+   "costUsd": 0.00012119800000000001,
+   "bestSimilarity": 0.76845757810867,
+   "firstWordMs": 31033,
+   "totalMs": 38203
+  },
+  {
+   "id": "exact-06",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "The Bulky Item Surcharge is $19 [1].",
+   "searchedFor": null,
+   "sources": [
+    "shipping.md > Delivery and Shipping > Large and heavy items"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1470,
+    "output": 19,
+    "thinking": 0
+   },
+   "neurons": 8.7766,
+   "costUsd": 0.00009654260000000001,
+   "bestSimilarity": 0.824683610904516,
+   "firstWordMs": 26954,
+   "totalMs": 26954
+  },
+  {
+   "id": "exact-07",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "If you need the new size urgently, for example before a trip, choose Advance Exchange. We ship the new size before you send the original back, and place a hold on your card for the full price of the item. The hold is released when your original item reaches us. If it has not arrived within 21 days, the hold becomes a charge [1].",
+   "searchedFor": null,
+   "sources": [
+    "exchanges.md > Exchanges > Advance Exchange"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1155,
+    "output": 81,
+    "thinking": 0
+   },
+   "neurons": 9.3009,
+   "costUsd": 0.0001023099,
+   "bestSimilarity": 0.793836208427324,
+   "firstWordMs": 654,
+   "totalMs": 1198
+  },
+  {
+   "id": "exact-08",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- The frame, the stitching and the buckles for the whole life of the pack [1].\n- The warranty is a promise that your gear is free from faults in materials and workmanship for a set period [2].",
+   "searchedFor": null,
+   "sources": [
+    "warranty-booklet.pdf > Coverage by product type",
+    "warranty-booklet.pdf > About this booklet"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1975,
+    "output": 55,
+    "thinking": 0
+   },
+   "neurons": 12.8645,
+   "costUsd": 0.0001415095,
+   "bestSimilarity": 0.709633816544117,
+   "firstWordMs": 48453,
+   "totalMs": 48999
+  },
+  {
+   "id": "exact-09",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "The Duskfall 2 has a comfort rating of 2 °C [1]. This rating is the lowest temperature at which a cold sleeper stays comfortable lying relaxed on their back [2].",
+   "searchedFor": null,
+   "sources": [
+    "sleeping-bags.md > Sleeping Bags > Our range",
+    "sleeping-bags.md > Sleeping Bags > Temperature ratings"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1583,
+    "output": 49,
+    "thinking": 0
+   },
+   "neurons": 10.4901,
+   "costUsd": 0.0001153911,
+   "bestSimilarity": 0.649457283348724,
+   "firstWordMs": 27828,
+   "totalMs": 29169
+  },
+  {
+   "id": "exact-10",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Your Click and Collect order is held for 7 days. After that, we cancel it and refund you in full [1].",
+   "searchedFor": null,
+   "sources": [
+    "store-locations.md > Store Locations and Opening Hours > Click and Collect"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1162,
+    "output": 33,
+    "thinking": 0
+   },
+   "neurons": 7.5922,
+   "costUsd": 0.0000835142,
+   "bestSimilarity": 0.8602774439898,
+   "firstWordMs": 41916,
+   "totalMs": 44191
+  },
+  {
+   "id": "exact-11",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "The Refused Parcel Fee is $30 [1].",
+   "searchedFor": null,
+   "sources": [
+    "international-shipping.md > International Shipping > Duties and import taxes"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1307,
+    "output": 18,
+    "thinking": 0
+   },
+   "neurons": 7.8437,
+   "costUsd": 0.0000862807,
+   "bestSimilarity": 0.728324061392963,
+   "firstWordMs": 695,
+   "totalMs": 695
+  },
+  {
+   "id": "exact-13",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Express Repair costs an extra $20 [1]. Zip slider replacement is $15, full zip replacement on a jacket is $45, full zip replacement on a tent door is $55, tent pole section is $12 per section, patch on a tear up to 10 cm long is $10 per patch, re-taping seams is $30 per garment, and down baffle repair is $35 per baffle [2].",
+   "searchedFor": null,
+   "sources": [
+    "repairs.md > Repair Service > Turnaround",
+    "repairs.md > Repair Service > Prices"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1476,
+    "output": 97,
+    "thinking": 0
+   },
+   "neurons": 11.6488,
+   "costUsd": 0.0001281368,
+   "bestSimilarity": 0.857613700310085,
+   "firstWordMs": 5686,
+   "totalMs": 6359
+  },
+  {
+   "id": "exact-14",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Use the link at the bottom of any newsletter or switch it off under Email preferences in your account [1].",
+   "searchedFor": null,
+   "sources": [
+    "account-privacy.md > Your Account and Privacy > Newsletter"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1199,
+    "output": 29,
+    "thinking": 0
+   },
+   "neurons": 7.6501,
+   "costUsd": 0.0000841511,
+   "bestSimilarity": 0.840997474127674,
+   "firstWordMs": 16758,
+   "totalMs": 16758
+  },
+  {
+   "id": "exact-15",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "The Hollowfell 3 is our winter tent, which is built to hold up under snow [1]. It has snow skirts to stop wind blowing spindrift under the flysheet [1]. A 4-season tent is designed to cope with a heavy fall of snow [2].",
+   "searchedFor": null,
+   "sources": [
+    "tent-guide.md > Choosing a Tent > Which one is right for you?",
+    "tent-guide.md > Choosing a Tent > Which season?"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1495,
+    "output": 67,
+    "thinking": 0
+   },
+   "neurons": 10.6613,
+   "costUsd": 0.00011727429999999998,
+   "bestSimilarity": 0.6179047800497,
+   "firstWordMs": 25877,
+   "totalMs": 30186
+  },
+  {
+   "id": "typo-01",
+   "type": "typo",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "You can use your order number, a store receipt or a gift receipt as proof of purchase [2]. Purchases linked to a Trail Points account are saved there automatically, so you do not need to keep paper receipts [2]. If you do not have an account, you can ask for a paper form in any of our stores and the staff will send it on for you [1].",
+   "searchedFor": null,
+   "sources": [
+    "warranty-booklet.pdf > How to make a claim",
+    "warranty.md > Warranty > Before you claim"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1677,
+    "output": 88,
+    "thinking": 0
+   },
+   "neurons": 12.4267,
+   "costUsd": 0.0001366937,
+   "bestSimilarity": 0.703452158275996,
+   "firstWordMs": 33322,
+   "totalMs": 36794
+  },
+  {
+   "id": "typo-05",
+   "type": "typo",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "The deposit is $150 for each tent [1]. The Ridgeback 2 tent costs $25 for the first day and $10 for each extra day [2]. The Hollowfell 3 tent costs $35 for the first day and $14 for each extra day [2]. The Basin 6 family tent costs $45 for the first day and $18 for each extra day [2]. The Cirrus UL1 tent costs $329 [3]. The Ridgeback 2 tent costs $279 [3]. The Hollowfell 3 tent costs $499 [3]. The Basin 6 tent costs $549 [3].",
+   "searchedFor": null,
+   "sources": [
+    "rentals.md > Gear Rental > Deposits",
+    "rentals.md > Gear Rental > What you can rent",
+    "tent-guide.md > Choosing a Tent > Our tents compared"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1405,
+    "output": 144,
+    "thinking": 0
+   },
+   "neurons": 12.9691,
+   "costUsd": 0.0001426601,
+   "bestSimilarity": 0.835398244317353,
+   "firstWordMs": 658,
+   "totalMs": 1536
+  },
+  {
+   "id": "typo-06",
+   "type": "typo",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Northgate has a free customer car park at the back of the store, with a 90-minute limit. Two spaces next to the entrance are kept for disabled drivers. [1]",
+   "searchedFor": null,
+   "sources": [
+    "store-locations.md > Store Locations and Opening Hours > Parking and getting here"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1091,
+    "output": 44,
+    "thinking": 0
+   },
+   "neurons": 7.6021,
+   "costUsd": 0.00008362309999999999,
+   "bestSimilarity": 0.690989664906638,
+   "firstWordMs": 44508,
+   "totalMs": 44733
+  }
+ ]
+}

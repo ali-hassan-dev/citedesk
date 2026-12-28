@@ -2,7 +2,7 @@
 // by hand:
 //
 //   .env.local              the web app: Supabase publishable key, the ingest
-//                           service address and the shared signing secret
+//                           service address and the two signing secrets
 //   services/ingest/.env    the ingest service: Supabase secret key and the
 //                           same signing secret
 //
@@ -49,6 +49,7 @@ const fillIfBlank = (name, value) => {
 fillIfBlank("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", status.PUBLISHABLE_KEY);
 // Standard Webhooks secrets are "whsec_" followed by base64 bytes.
 fillIfBlank("INGEST_SIGNING_SECRET", `whsec_${randomBytes(32).toString("base64")}`);
+fillIfBlank("CHAT_SIGNING_SECRET", `whsec_${randomBytes(32).toString("base64")}`);
 writeFileSync(".env.local", env);
 
 const serviceEnv = [

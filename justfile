@@ -58,6 +58,14 @@ eval:
     uv run --directory services/ingest python -m ingest.model_files --precision both
     uv run --directory services/ingest python -m evals.run --check --results evals/results/stage-4-retrieval.md
 
+# Ask a real chat model the test questions and grade its answers (needs a Cloudflare key, see apps/web/evals/README.md)
+eval-answers:
+    pnpm --filter @citedesk/web eval:answers
+
+# Write evals/results/stage-4.md from the saved answers
+eval-report:
+    pnpm --filter @citedesk/web eval:report
+
 # Rebuild the local database from the migrations and load the seed data
 seed:
     pnpm exec supabase db reset

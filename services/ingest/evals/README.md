@@ -11,13 +11,14 @@ is kept in [results/stage-3.md](results/stage-3.md).
 | Path | What it is |
 | --- | --- |
 | `kb/` | A demo help centre for a made-up outdoor gear shop, Larchwood Outdoor: 16 Markdown articles and 3 PDFs. The PDFs are kept as text (`*.pdf.txt`) and turned into real PDFs, with bookmarks, a running header and page numbers, each time the eval runs. |
-| `questions.json` | 60 tuning questions, each labelled with its type and with phrases copied from the passage that answers it. |
+| `questions.json` | 60 tuning questions, each labelled with its type, with phrases copied from the passage that answers it, and with the key facts of a right answer. |
 | `questions-holdout.json` | 20 questions held out in Stage 3 and used then, so they are tuning questions now. |
 | `questions-blind.json` | 50 blind questions for Stage 4, written by a separate agent that never saw a score. |
 | `baseline.json` | The numbers the check compares against. |
 | `run.py` | Indexes the help centre and runs every comparison. |
+| `serve.py` | Searches the help centre for the [answer test](../../../apps/web/evals/README.md), which runs the web app's own code. |
 | `rerank.py` | Tries Cloudflare's reranker on the tuning questions. Run by hand: it needs a Cloudflare key. |
-| `results/` | The report from the last `just eval`. |
+| `results/` | The report from the last `just eval`, and later the answer test's report and answers. |
 
 ## How a run works
 
@@ -113,3 +114,7 @@ Add an entry to `questions.json` with a new id. Each phrase in `expect` must
 be copied from the passage that answers the question, 3 to 10 words, and
 appear only once in `kb/`. The eval stops with a list of phrases it can't find
 in any section, so a typo in a label can't quietly count as a miss.
+
+`facts` is for the answer test: a list of groups, each with the spellings that
+count, such as `[["30 days"], ["free", "no cost"]]`. A right answer has one from
+every group. Leave it empty when the help centre has no answer.

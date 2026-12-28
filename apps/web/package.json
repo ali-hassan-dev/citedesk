@@ -14,12 +14,19 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "eval:answers": "vitest run --config evals/vitest.config.ts evals/answers.eval.ts",
+    "eval:planted": "vitest run --config evals/vitest.config.ts evals/planted.eval.ts",
+    "eval:report": "vitest run --config evals/vitest.config.ts evals/report.eval.ts"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "4.0.128",
+    "@ai-sdk/openai-compatible": "3.0.112",
+    "@ai-sdk/react": "4.0.216",
     "@next/env": "16.5.3",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.1",
+    "ai": "7.1.20",
     "next": "16.5.3",
     "nodemailer": "10.6.8",
     "react": "19.3.1",

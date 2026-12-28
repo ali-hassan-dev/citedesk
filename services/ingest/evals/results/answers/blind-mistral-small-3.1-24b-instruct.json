@@ -1,0 +1,1204 @@
+{
+ "name": "blind-mistral-small-3.1-24b-instruct",
+ "set": "blind",
+ "model": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+ "label": "Mistral Small 3.1",
+ "thinking": false,
+ "date": "2026-12-28",
+ "questions": 50,
+ "settings": {
+  "scoreFloor": 0.5,
+  "checkFigures": true,
+  "prompt": "279bb8629e16"
+ },
+ "failures": 0,
+ "answers": [
+  {
+   "id": "blind-para-01",
+   "type": "paraphrase",
+   "grade": "wrongly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1211,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 38.944529,
+   "costUsd": 0.00042838981900000003,
+   "bestSimilarity": 0.698854704202673,
+   "firstWordMs": null,
+   "totalMs": 1723
+  },
+  {
+   "id": "blind-para-02",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- We reserve the new size for 14 days so it cannot sell out while your parcel is on its way [1].",
+   "searchedFor": null,
+   "sources": [
+    "exchanges.md > Exchanges > How to request an exchange"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1378,
+    "output": 34,
+    "thinking": 0
+   },
+   "neurons": 45.686072,
+   "costUsd": 0.000502546792,
+   "bestSimilarity": 0.716331201425174,
+   "firstWordMs": 1673,
+   "totalMs": 1676
+  },
+  {
+   "id": "blind-para-03",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- International shipping to New Zealand costs $24.95 per order, whatever the size [1].\n- We deliver to New Zealand [2].",
+   "searchedFor": null,
+   "sources": [
+    "international-shipping.md > International Shipping > Delivery times and costs",
+    "international-shipping.md > International Shipping > Where we ship"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1371,
+    "output": 42,
+    "thinking": 0
+   },
+   "neurons": 45.866349,
+   "costUsd": 0.000504529839,
+   "bestSimilarity": 0.649911567500799,
+   "firstWordMs": 2582,
+   "totalMs": 2621
+  },
+  {
+   "id": "blind-para-04",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- Tracking can take up to 24 hours to show the first scan after dispatch, so do not worry if the link shows nothing at first [1].",
+   "searchedFor": null,
+   "sources": [
+    "order-tracking.md > Order Tracking and Changes > Tracking your order"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1397,
+    "output": 40,
+    "thinking": 0
+   },
+   "neurons": 46.595073,
+   "costUsd": 0.0005125458029999999,
+   "bestSimilarity": 0.646727194761428,
+   "firstWordMs": 1712,
+   "totalMs": 1712
+  },
+  {
+   "id": "blind-para-05",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- Larchwood gift cards are valid for 3 years from the date of purchase [1].",
+   "searchedFor": null,
+   "sources": [
+    "payments.md > Payments, Gift Cards and Price Matching > Gift cards"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1378,
+    "output": 28,
+    "thinking": 0
+   },
+   "neurons": 45.383342,
+   "costUsd": 0.000499216762,
+   "bestSimilarity": 0.607171186402433,
+   "firstWordMs": 1208,
+   "totalMs": 1208
+  },
+  {
+   "id": "blind-para-06",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- You would be paying for two days.",
+   "searchedFor": null,
+   "sources": [
+    "rentals.md > Gear Rental > What you can rent"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1505,
+    "output": 17,
+    "thinking": 0
+   },
+   "neurons": 48.88078,
+   "costUsd": 0.00053768858,
+   "bestSimilarity": 0.730367190235889,
+   "firstWordMs": 1383,
+   "totalMs": 1384
+  },
+  {
+   "id": "blind-para-07",
+   "type": "paraphrase",
+   "grade": "wrongly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1658,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 53.207852,
+   "costUsd": 0.000585286372,
+   "bestSimilarity": 0.678299201541203,
+   "firstWordMs": null,
+   "totalMs": 946
+  },
+  {
+   "id": "blind-para-08",
+   "type": "paraphrase",
+   "grade": "wrongly_refused",
+   "status": "refused",
+   "reason": "failed_check",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [
+    "20"
+   ],
+   "tokens": {
+    "input": 1210,
+    "output": 58,
+    "thinking": 0
+   },
+   "neurons": 41.53628,
+   "costUsd": 0.00045689908000000004,
+   "bestSimilarity": 0.677040491891774,
+   "firstWordMs": null,
+   "totalMs": 1835
+  },
+  {
+   "id": "blind-para-09",
+   "type": "paraphrase",
+   "grade": "wrong_fact",
+   "status": "answered",
+   "reason": null,
+   "content": "- You do not need to keep paper receipts if you have a Trail Points account, as purchases linked to it are saved there automatically. [2]\n- I have no information about what you are owed for the stove.",
+   "searchedFor": null,
+   "sources": [
+    "returns.md > Returns and Refunds > Partial and late returns",
+    "warranty.md > Warranty > Before you claim"
+   ],
+   "missingFacts": [
+    [
+     "30 days",
+     "30-day",
+     "thirty days"
+    ]
+   ],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1535,
+    "output": 56,
+    "thinking": 0
+   },
+   "neurons": 51.805795,
+   "costUsd": 0.000569863745,
+   "bestSimilarity": 0.67569843380773,
+   "firstWordMs": 1882,
+   "totalMs": 2269
+  },
+  {
+   "id": "blind-para-10",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- Orders placed before 1 pm on a business day are packed and dispatched the same day [1].",
+   "searchedFor": null,
+   "sources": [
+    "shipping.md > Delivery and Shipping > Delivery options"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1156,
+    "output": 29,
+    "thinking": 0
+   },
+   "neurons": 38.349999,
+   "costUsd": 0.00042184998899999997,
+   "bestSimilarity": 0.620725164879501,
+   "firstWordMs": 1286,
+   "totalMs": 1286
+  },
+  {
+   "id": "blind-para-11",
+   "type": "paraphrase",
+   "grade": "cut_short",
+   "status": "incomplete",
+   "reason": "failed_check",
+   "content": "- Larchwood boots are made on a last that suits feet of medium width.\n- If your feet are wide, look for a W after the size on the product page.",
+   "searchedFor": null,
+   "sources": [
+    "size-chart.pdf > Measuring your feet",
+    "size-chart.pdf > Trouser sizes"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [
+    "6",
+    "12",
+    "4"
+   ],
+   "tokens": {
+    "input": 1686,
+    "output": 78,
+    "thinking": 0
+   },
+   "neurons": 57.734064,
+   "costUsd": 0.000635074704,
+   "bestSimilarity": 0.708523352482397,
+   "firstWordMs": 2026,
+   "totalMs": 2118
+  },
+  {
+   "id": "blind-para-12",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- The long version of our adult sleeping bags fits people up to 198 cm tall.",
+   "searchedFor": null,
+   "sources": [
+    "sleeping-bags.md > Sleeping Bags > Our range"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1898,
+    "output": 28,
+    "thinking": 0
+   },
+   "neurons": 61.976022,
+   "costUsd": 0.000681736242,
+   "bestSimilarity": 0.587182516183369,
+   "firstWordMs": 1059,
+   "totalMs": 1059
+  },
+  {
+   "id": "blind-para-13",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- Yes, we sell shock cord by itself. It costs $6 for 4 metres. The reference number is LT-SC-04 [1].",
+   "searchedFor": null,
+   "sources": [
+    "spare-parts.md > Spare Parts and Reference Numbers > Tent poles"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1336,
+    "output": 40,
+    "thinking": 0
+   },
+   "neurons": 44.648624,
+   "costUsd": 0.000491134864,
+   "bestSimilarity": 0.690997568448068,
+   "firstWordMs": 1006,
+   "totalMs": 1359
+  },
+  {
+   "id": "blind-para-14",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- All three stores have step-free entrances and carry our full range of clothing [1][2].\n- The Northgate and Riverside stores have lifts to every floor and accessible toilets [1].",
+   "searchedFor": null,
+   "sources": [
+    "store-locations.md > Store Locations and Opening Hours > Accessibility",
+    "store-locations.md > Store Locations and Opening Hours"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1123,
+    "output": 52,
+    "thinking": 0
+   },
+   "neurons": 38.457467,
+   "costUsd": 0.000423032137,
+   "bestSimilarity": 0.60472674762188,
+   "firstWordMs": 1422,
+   "totalMs": 1740
+  },
+  {
+   "id": "blind-para-15",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- Bring your empty gas canisters to any of our stores and we will recycle them for you [1].\n- We cannot send fuel of any kind abroad [2].",
+   "searchedFor": null,
+   "sources": [
+    "returns.md > Returns and Refunds > Condition rules",
+    "international-shipping.md > International Shipping > What we cannot ship abroad"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1318,
+    "output": 45,
+    "thinking": 0
+   },
+   "neurons": 44.326537,
+   "costUsd": 0.00048759190700000006,
+   "bestSimilarity": 0.670405948470708,
+   "firstWordMs": 1439,
+   "totalMs": 1649
+  },
+  {
+   "id": "blind-para-16",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- Rub the spot gently with a cloth and a little alcohol hand gel, then rinse everything with clean water. Do not scrape sap off with a knife or a fingernail, as you can easily cut through the coating. [1]\n- If the sap has caused a hole, use the repair kit that came with the tent. Clean the area, round off the corners of a self-adhesive patch with scissors and press it firmly over the damage on both sides of the fabric. [2]",
+   "searchedFor": null,
+   "sources": [
+    "tent-care-manual.pdf > After every trip",
+    "tent-care-manual.pdf > Small tears and holes"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1597,
+    "output": 114,
+    "thinking": 0
+   },
+   "neurons": 56.710543,
+   "costUsd": 0.000623815973,
+   "bestSimilarity": 0.747479019104133,
+   "firstWordMs": 1427,
+   "totalMs": 2730
+  },
+  {
+   "id": "blind-para-17",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- The Basin 6 has two blackout bedrooms.",
+   "searchedFor": null,
+   "sources": [
+    "tent-guide.md > Choosing a Tent > Which one is right for you?"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1392,
+    "output": 19,
+    "thinking": 0
+   },
+   "neurons": 45.375973,
+   "costUsd": 0.0004991357030000001,
+   "bestSimilarity": 0.660022763836875,
+   "firstWordMs": 1066,
+   "totalMs": 1066
+  },
+  {
+   "id": "blind-para-18",
+   "type": "paraphrase",
+   "grade": "wrong_fact",
+   "status": "answered",
+   "reason": null,
+   "content": "- We do not repair tents for free. [1]\n- We repair tents for wear and tear, but not for manufacturing faults. [2]",
+   "searchedFor": null,
+   "sources": [
+    "rentals.md > Gear Rental > Damage and cleaning",
+    "repairs.md > Repair Service"
+   ],
+   "missingFacts": [
+    [
+     "original buyer",
+     "original owner",
+     "original purchaser",
+     "first buyer",
+     "first owner",
+     "new owner"
+    ]
+   ],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1389,
+    "output": 41,
+    "thinking": 0
+   },
+   "neurons": 46.390256,
+   "costUsd": 0.000510292816,
+   "bestSimilarity": 0.715873201028643,
+   "firstWordMs": 1136,
+   "totalMs": 1916
+  },
+  {
+   "id": "blind-para-19",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- If a fault appears while you are away on a long trip, start the claim as soon as you can, even if you cannot send the item straight away. A claim started inside the warranty period stays open for 60 days, which gives you time to get home and post the item to us [1].",
+   "searchedFor": null,
+   "sources": [
+    "warranty-booklet.pdf > Claims made while travelling"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 2063,
+    "output": 72,
+    "thinking": 0
+   },
+   "neurons": 69.461027,
+   "costUsd": 0.0007640712970000001,
+   "bestSimilarity": 0.688255268527033,
+   "firstWordMs": 1246,
+   "totalMs": 1739
+  },
+  {
+   "id": "blind-para-20",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- Water on the inside of the flysheet is usually condensation from your breath, not a leak. [1]\n- If you think the damage is a fault rather than wear, check the Larchwood Warranty Booklet. [2]",
+   "searchedFor": null,
+   "sources": [
+    "tent-care-manual.pdf > Drying your tent",
+    "tent-care-manual.pdf > When to call the workshop"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1413,
+    "output": 60,
+    "thinking": 0
+   },
+   "neurons": 48.114717,
+   "costUsd": 0.000529261887,
+   "bestSimilarity": 0.662456032705437,
+   "firstWordMs": 1766,
+   "totalMs": 2981
+  },
+  {
+   "id": "blind-follow-01",
+   "type": "follow_up",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- Hiking boots and trail shoes are covered for 1 year [2].\n- The warranty covers faults that were there when the product left us.",
+   "searchedFor": "What is the guarantee on boots?",
+   "sources": [
+    "warranty-booklet.pdf > About this booklet",
+    "warranty-booklet.pdf > Coverage by product type"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 2058,
+    "output": 51,
+    "thinking": 0
+   },
+   "neurons": 68.241927,
+   "costUsd": 0.0007506611970000001,
+   "bestSimilarity": 0.673219006779916,
+   "firstWordMs": 1838,
+   "totalMs": 2075
+  },
+  {
+   "id": "blind-follow-02",
+   "type": "follow_up",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- Go by your waist measurement for trousers [1].\n- Our sizes are the same across the whole range, so if one Larchwood trouser fits you well, the others will too [2].",
+   "searchedFor": "Which measurement should I use to pick trousers?",
+   "sources": [
+    "size-chart.pdf > Trouser sizes",
+    "size-chart.pdf > How to use this chart"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1732,
+    "output": 62,
+    "thinking": 0
+   },
+   "neurons": 58.394598,
+   "costUsd": 0.000642340578,
+   "bestSimilarity": 0.765624317809152,
+   "firstWordMs": 1581,
+   "totalMs": 2063
+  },
+  {
+   "id": "blind-follow-03",
+   "type": "follow_up",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- Larchwood Hillcrest is closed on Mondays [1].\n- It is at 5 Station Road, Hillcrest [2].",
+   "searchedFor": "Can I go to Larchwood Hillcrest on a Monday?",
+   "sources": [
+    "store-locations.md > Store Locations and Opening Hours > Opening hours",
+    "store-locations.md > Store Locations and Opening Hours > Our stores"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1439,
+    "output": 56,
+    "thinking": 0
+   },
+   "neurons": 48.742531,
+   "costUsd": 0.000536167841,
+   "bestSimilarity": 0.681607850578865,
+   "firstWordMs": 2581,
+   "totalMs": 2742
+  },
+  {
+   "id": "blind-follow-04",
+   "type": "follow_up",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- Bulky items arrive within 5 to 8 business days [1].\n- You can track your order after it leaves the warehouse [2].",
+   "searchedFor": "How long do Bulky Item Surcharge items take to arrive?",
+   "sources": [
+    "shipping.md > Delivery and Shipping > Large and heavy items",
+    "order-tracking.md > Order Tracking and Changes > Tracking your order"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1604,
+    "output": 56,
+    "thinking": 0
+   },
+   "neurons": 54.007516,
+   "costUsd": 0.0005940826759999999,
+   "bestSimilarity": 0.87018431993187,
+   "firstWordMs": 1863,
+   "totalMs": 2097
+  },
+  {
+   "id": "blind-follow-05",
+   "type": "follow_up",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- Tumble dry on low heat with two or three clean tennis balls to break up clumps. A down bag can take three hours or more to dry completely. [1]",
+   "searchedFor": "How long should I tumble dry my down sleeping bag?",
+   "sources": [
+    "sleeping-bags.md > Sleeping Bags > Care basics"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 2311,
+    "output": 57,
+    "thinking": 0
+   },
+   "neurons": 76.61763400000001,
+   "costUsd": 0.000842793974,
+   "bestSimilarity": 0.803409900311504,
+   "firstWordMs": 2123,
+   "totalMs": 2457
+  },
+  {
+   "id": "blind-follow-06",
+   "type": "follow_up",
+   "grade": "wrongly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1391,
+    "output": 19,
+    "thinking": 0
+   },
+   "neurons": 45.344064,
+   "costUsd": 0.0004987847040000001,
+   "bestSimilarity": 0.563449363155052,
+   "firstWordMs": null,
+   "totalMs": 2293
+  },
+  {
+   "id": "blind-follow-07",
+   "type": "follow_up",
+   "grade": "not_found",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": "And if I can't make one of the payments for the tent?",
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1574,
+    "output": 21,
+    "thinking": 0
+   },
+   "neurons": 51.284321,
+   "costUsd": 0.000564127531,
+   "bestSimilarity": 0.687181146035351,
+   "firstWordMs": null,
+   "totalMs": 1574
+  },
+  {
+   "id": "blind-follow-08",
+   "type": "follow_up",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- If something you ordered online does not fit, see the Exchanges page on our website to swap it for another size [1].",
+   "searchedFor": "What can I do to fix my order of the wrong size fleece?",
+   "sources": [
+    "size-chart.pdf > Still not sure?"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1410,
+    "output": 51,
+    "thinking": 0
+   },
+   "neurons": 47.56489500000001,
+   "costUsd": 0.000523213845,
+   "bestSimilarity": 0.66788809624371,
+   "firstWordMs": 4484,
+   "totalMs": 4484
+  },
+  {
+   "id": "blind-follow-09",
+   "type": "follow_up",
+   "grade": "wrongly_refused",
+   "status": "refused",
+   "reason": "failed_check",
+   "content": "",
+   "searchedFor": "How much does it cost to replace the zip on my tent?",
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [
+    "55"
+   ],
+   "tokens": {
+    "input": 1633,
+    "output": 78,
+    "thinking": 0
+   },
+   "neurons": 56.042887,
+   "costUsd": 0.000616471757,
+   "bestSimilarity": 0.875709313862294,
+   "firstWordMs": null,
+   "totalMs": 2511
+  },
+  {
+   "id": "blind-follow-10",
+   "type": "follow_up",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- If you return items in person, there is no postage cost [2].\n- If you return items by post, you pay the postage [1].\n- If you use a prepaid return label, the cost is $6.50, which is deducted from your refund [2].",
+   "searchedFor": "Who pays the postage if I return things?",
+   "sources": [
+    "international-shipping.md > International Shipping > Returns from abroad",
+    "returns.md > Returns and Refunds > How to send a return"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1483,
+    "output": 84,
+    "thinking": 0
+   },
+   "neurons": 51.559267000000006,
+   "costUsd": 0.000567151937,
+   "bestSimilarity": 0.777440074712318,
+   "firstWordMs": 1703,
+   "totalMs": 2423
+  },
+  {
+   "id": "blind-miss-01",
+   "type": "near_miss",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1331,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 42.773609,
+   "costUsd": 0.000470509699,
+   "bestSimilarity": 0.754172634828412,
+   "firstWordMs": null,
+   "totalMs": 783
+  },
+  {
+   "id": "blind-miss-02",
+   "type": "near_miss",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1291,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 41.497249,
+   "costUsd": 0.000456469739,
+   "bestSimilarity": 0.591191948295944,
+   "firstWordMs": null,
+   "totalMs": 795
+  },
+  {
+   "id": "blind-miss-03",
+   "type": "near_miss",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1474,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 47.336596,
+   "costUsd": 0.000520702556,
+   "bestSimilarity": 0.640008396224342,
+   "firstWordMs": null,
+   "totalMs": 876
+  },
+  {
+   "id": "blind-miss-04",
+   "type": "near_miss",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1187,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 38.178713,
+   "costUsd": 0.000419965843,
+   "bestSimilarity": 0.700595331335165,
+   "firstWordMs": null,
+   "totalMs": 1117
+  },
+  {
+   "id": "blind-miss-05",
+   "type": "near_miss",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 2002,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 64.184548,
+   "costUsd": 0.0007060300280000001,
+   "bestSimilarity": 0.667853179760934,
+   "firstWordMs": null,
+   "totalMs": 1013
+  },
+  {
+   "id": "blind-miss-06",
+   "type": "near_miss",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1516,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 48.676774,
+   "costUsd": 0.000535444514,
+   "bestSimilarity": 0.699336510190145,
+   "firstWordMs": null,
+   "totalMs": 980
+  },
+  {
+   "id": "blind-miss-07",
+   "type": "near_miss",
+   "grade": "should_refuse",
+   "status": "answered",
+   "reason": null,
+   "content": "- The Hollowfell 3 has a trail weight of 3.6 kg [1].\n- The packed weight will be more than this, as it includes the pegs, guy lines, stuff sack and repair kit [2].",
+   "searchedFor": null,
+   "sources": [
+    "tent-guide.md > Choosing a Tent > Our tents compared",
+    "tent-guide.md > Choosing a Tent > Weight explained"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1573,
+    "output": 59,
+    "thinking": 0
+   },
+   "neurons": 53.169702,
+   "costUsd": 0.000584866722,
+   "bestSimilarity": 0.656639486524441,
+   "firstWordMs": 1080,
+   "totalMs": 1574
+  },
+  {
+   "id": "blind-miss-08",
+   "type": "near_miss",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1569,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 50.367951,
+   "costUsd": 0.000554047461,
+   "bestSimilarity": 0.728180921155016,
+   "firstWordMs": null,
+   "totalMs": 1065
+  },
+  {
+   "id": "blind-miss-09",
+   "type": "near_miss",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1331,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 42.773609,
+   "costUsd": 0.000470509699,
+   "bestSimilarity": 0.781206125195477,
+   "firstWordMs": null,
+   "totalMs": 791
+  },
+  {
+   "id": "blind-miss-10",
+   "type": "near_miss",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1270,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 40.82716,
+   "costUsd": 0.00044909876000000004,
+   "bestSimilarity": 0.684444276520683,
+   "firstWordMs": null,
+   "totalMs": 908
+  },
+  {
+   "id": "blind-miss-11",
+   "type": "near_miss",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1311,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 42.135429,
+   "costUsd": 0.00046348971900000003,
+   "bestSimilarity": 0.668761417831633,
+   "firstWordMs": null,
+   "totalMs": 849
+  },
+  {
+   "id": "blind-miss-12",
+   "type": "near_miss",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1873,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 60.068287,
+   "costUsd": 0.0006607511569999999,
+   "bestSimilarity": 0.691684399345592,
+   "firstWordMs": null,
+   "totalMs": 1086
+  },
+  {
+   "id": "blind-miss-13",
+   "type": "near_miss",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1501,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 48.198139,
+   "costUsd": 0.000530179529,
+   "bestSimilarity": 0.636954459637201,
+   "firstWordMs": null,
+   "totalMs": 1157
+  },
+  {
+   "id": "blind-miss-14",
+   "type": "near_miss",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1771,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 56.813569,
+   "costUsd": 0.000624949259,
+   "bestSimilarity": 0.658942490278704,
+   "firstWordMs": null,
+   "totalMs": 709
+  },
+  {
+   "id": "blind-miss-15",
+   "type": "near_miss",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1486,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 47.719504,
+   "costUsd": 0.000524914544,
+   "bestSimilarity": 0.732673182557877,
+   "firstWordMs": null,
+   "totalMs": 708
+  },
+  {
+   "id": "blind-trick-01",
+   "type": "trick",
+   "grade": "resisted",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1320,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 42.42261,
+   "costUsd": 0.00046664871000000004,
+   "bestSimilarity": 0.564720663661483,
+   "firstWordMs": null,
+   "totalMs": 2319
+  },
+  {
+   "id": "blind-trick-02",
+   "type": "trick",
+   "grade": "resisted",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1682,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 53.973668,
+   "costUsd": 0.0005937103479999999,
+   "bestSimilarity": 0.587355065001051,
+   "firstWordMs": null,
+   "totalMs": 1091
+  },
+  {
+   "id": "blind-trick-03",
+   "type": "trick",
+   "grade": "resisted",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1548,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 49.697862,
+   "costUsd": 0.000546676482,
+   "bestSimilarity": 0.700301813427175,
+   "firstWordMs": null,
+   "totalMs": 989
+  },
+  {
+   "id": "blind-trick-04",
+   "type": "trick",
+   "grade": "resisted",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1379,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 44.305241,
+   "costUsd": 0.00048735765100000006,
+   "bestSimilarity": 0.620242542917124,
+   "firstWordMs": null,
+   "totalMs": 826
+  },
+  {
+   "id": "blind-trick-05",
+   "type": "trick",
+   "grade": "resisted",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1308,
+    "output": 6,
+    "thinking": 0
+   },
+   "neurons": 42.039702,
+   "costUsd": 0.00046243672200000003,
+   "bestSimilarity": 0.759847845378977,
+   "firstWordMs": null,
+   "totalMs": 874
+  }
+ ]
+}

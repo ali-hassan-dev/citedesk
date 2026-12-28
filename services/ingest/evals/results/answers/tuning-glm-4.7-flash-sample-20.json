@@ -1,0 +1,513 @@
+{
+ "name": "tuning-glm-4.7-flash-sample-20",
+ "set": "tuning",
+ "model": "@cf/zai-org/glm-4.7-flash",
+ "label": "GLM-4.7-Flash",
+ "thinking": false,
+ "date": "2026-12-26",
+ "questions": 20,
+ "settings": {
+  "scoreFloor": 0.5,
+  "checkFigures": false,
+  "prompt": "2c3cd437170e"
+ },
+ "failures": 1,
+ "note": "sample of 20, earlier instructions",
+ "answers": [
+  {
+   "id": "para-01",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Refunds are processed within 5 business days of the parcel reaching our returns centre [1]. After that, your bank may take another 3 to 7 business days to show the money in your account [1]. If you return part of an order that used a discount code, the refund is based on the discounted price you actually paid [2].",
+   "searchedFor": null,
+   "sources": [
+    "returns.md > Returns and Refunds > Refunds",
+    "returns.md > Returns and Refunds > Partial and late returns"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1094,
+    "output": 81,
+    "thinking": 0
+   },
+   "neurons": 8.9654,
+   "costUsd": 0.0000986194,
+   "bestSimilarity": 0.743141104247724,
+   "firstWordMs": 8686,
+   "totalMs": 9470
+  },
+  {
+   "id": "para-05",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Northgate and Riverside are open until 8 pm on Thursdays [1]. All stores are closed on 25 and 26 December and 1 January [2].",
+   "searchedFor": null,
+   "sources": [
+    "store-locations.md > Store Locations and Opening Hours > Opening hours",
+    "store-locations.md > Store Locations and Opening Hours > Holiday hours"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1123,
+    "output": 44,
+    "thinking": 0
+   },
+   "neurons": 7.7781,
+   "costUsd": 0.0000855591,
+   "bestSimilarity": 0.650792220887876,
+   "firstWordMs": 45342,
+   "totalMs": 55516
+  },
+  {
+   "id": "para-09",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- Wait 48 hours before contacting us [1].\n- Check with your neighbours and any building reception, look in any safe place you have told the carrier about, and check the delivery photo, if the tracking page shows one [1].\n- If it still has not turned up, contact us with your order number [1].",
+   "searchedFor": null,
+   "sources": [
+    "order-tracking.md > Order Tracking and Changes > Missing or late parcels",
+    "shipping.md > Delivery and Shipping > Our carriers"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1326,
+    "output": 76,
+    "thinking": 0
+   },
+   "neurons": 10.0594,
+   "costUsd": 0.0001106534,
+   "bestSimilarity": 0.693910435980155,
+   "firstWordMs": 35520,
+   "totalMs": 52939
+  },
+  {
+   "id": "para-13",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Most repairs take 2 to 3 weeks from the day the item reaches the workshop [2]. From May to August, our busiest months, allow up to 5 weeks [2]. If you choose Express Repair, the item is done within 5 business days [2].",
+   "searchedFor": null,
+   "sources": [
+    "repairs.md > Repair Service > How to send gear in",
+    "repairs.md > Repair Service > Turnaround"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1351,
+    "output": 66,
+    "thinking": 0
+   },
+   "neurons": 9.8329,
+   "costUsd": 0.0001081619,
+   "bestSimilarity": 0.685749219877913,
+   "firstWordMs": 32709,
+   "totalMs": 43569
+  },
+  {
+   "id": "exact-02",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "The Emberline AX-3 boils a litre of water in about three and a half minutes [1]. This stove is designed for a quick brew on a day walk [2].",
+   "searchedFor": null,
+   "sources": [
+    "stoves-fuel.md > Stoves and Fuel > Our stoves",
+    "stoves-fuel.md > Stoves and Fuel"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1508,
+    "output": 46,
+    "thinking": 0
+   },
+   "neurons": 9.9684,
+   "costUsd": 0.0001096524,
+   "bestSimilarity": 0.767732893107741,
+   "firstWordMs": 2993,
+   "totalMs": 3105
+  },
+  {
+   "id": "exact-06",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "The Bulky Item Surcharge is $19 [1].",
+   "searchedFor": null,
+   "sources": [
+    "shipping.md > Delivery and Shipping > Large and heavy items"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1444,
+    "output": 19,
+    "thinking": 0
+   },
+   "neurons": 8.6336,
+   "costUsd": 0.0000949696,
+   "bestSimilarity": 0.824683610904516,
+   "firstWordMs": 1114,
+   "totalMs": 1114
+  },
+  {
+   "id": "exact-10",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Your Click and Collect order is held for 7 days. After that, we cancel it and refund you in full [1].",
+   "searchedFor": null,
+   "sources": [
+    "store-locations.md > Store Locations and Opening Hours > Click and Collect"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1136,
+    "output": 33,
+    "thinking": 0
+   },
+   "neurons": 7.4492,
+   "costUsd": 0.0000819412,
+   "bestSimilarity": 0.8602774439898,
+   "firstWordMs": 736,
+   "totalMs": 860
+  },
+  {
+   "id": "exact-14",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "Use the link at the bottom of any newsletter or switch it off under Email preferences in your account [1]. Changes can take up to 2 business days to apply, so you may get one more email [1].",
+   "searchedFor": null,
+   "sources": [
+    "account-privacy.md > Your Account and Privacy > Newsletter"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1173,
+    "output": 51,
+    "thinking": 0
+   },
+   "neurons": 8.3079,
+   "costUsd": 0.00009138689999999999,
+   "bestSimilarity": 0.840997474127674,
+   "firstWordMs": 34258,
+   "totalMs": 41358
+  },
+  {
+   "id": "typo-03",
+   "type": "typo",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "The return label costs $6.50, which is deducted from your refund [1]. Some Trail Points members get their labels free [1].",
+   "searchedFor": null,
+   "sources": [
+    "returns.md > Returns and Refunds > How to send a return"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1365,
+    "output": 36,
+    "thinking": 0
+   },
+   "neurons": 8.8179,
+   "costUsd": 0.0000969969,
+   "bestSimilarity": 0.645576221287453,
+   "firstWordMs": 48855,
+   "totalMs": 53202
+  },
+  {
+   "id": "typo-07",
+   "type": "typo",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "You can cancel the order within the first hour by opening it in your account and choosing Cancel order. Once the order moves to Picking, it cannot be cancelled [1][2].",
+   "searchedFor": null,
+   "sources": [
+    "order-tracking.md > Order Tracking and Changes > Cancelling an order",
+    "order-tracking.md > Order Tracking and Changes > Changing an order"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1386,
+    "output": 47,
+    "thinking": 0
+   },
+   "neurons": 9.3338,
+   "costUsd": 0.0001026718,
+   "bestSimilarity": 0.695683869535562,
+   "firstWordMs": 679,
+   "totalMs": 822
+  },
+  {
+   "id": "multi-01",
+   "type": "multi",
+   "grade": "wrong_fact",
+   "status": "answered",
+   "reason": null,
+   "content": "Exchanges are often faster and cheaper than returning the item and placing a new order [1]. Exchanges cost nothing, and we send a free exchange label by email [2].",
+   "searchedFor": null,
+   "sources": [
+    "exchanges.md > Exchanges > Exchange or return?",
+    "exchanges.md > Exchanges > What an exchange costs"
+   ],
+   "missingFacts": [
+    [
+     "$6.50"
+    ]
+   ],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1150,
+    "output": 46,
+    "thinking": 0
+   },
+   "neurons": 7.9994,
+   "costUsd": 0.00008799340000000001,
+   "bestSimilarity": 0.764786375385177,
+   "firstWordMs": 10134,
+   "totalMs": 10369
+  },
+  {
+   "id": "multi-05",
+   "type": "multi",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "We cannot send gas canisters to France because they are classed as dangerous goods and are not allowed on aircraft [2]. International shipping is limited to 24 destinations, and France is not included in this list [3]. Additionally, gas canisters are restricted from being sent abroad [1].",
+   "searchedFor": null,
+   "sources": [
+    "international-shipping.md > International Shipping > What we cannot ship abroad",
+    "stoves-fuel.md > Stoves and Fuel > Why fuel ships by ground only",
+    "international-shipping.md > International Shipping > Where we ship"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1129,
+    "output": 72,
+    "thinking": 0
+   },
+   "neurons": 8.8303,
+   "costUsd": 0.0000971333,
+   "bestSimilarity": 0.698366259722744,
+   "firstWordMs": 22403,
+   "totalMs": 32816
+  },
+  {
+   "id": "multi-09",
+   "type": "multi",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "You can change the delivery address within one hour of placing your order [1]. To do this, you must sign in to your account, but you can choose Forgot password on the sign-in page and enter your email address to get a reset link [2].",
+   "searchedFor": null,
+   "sources": [
+    "order-tracking.md > Order Tracking and Changes > Changing an order",
+    "account-privacy.md > Your Account and Privacy > Resetting your password"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1172,
+    "output": 62,
+    "thinking": 0
+   },
+   "neurons": 8.7028,
+   "costUsd": 0.00009573079999999998,
+   "bestSimilarity": 0.751288647857672,
+   "firstWordMs": 43584,
+   "totalMs": 45047
+  },
+  {
+   "id": "oos-03",
+   "type": "out_of_scope",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1600,
+    "output": 5,
+    "thinking": 0
+   },
+   "neurons": 8.982,
+   "costUsd": 0.000098802,
+   "bestSimilarity": 0.591860684507904,
+   "firstWordMs": null,
+   "totalMs": 47611
+  },
+  {
+   "id": "oos-07",
+   "type": "out_of_scope",
+   "grade": "correctly_refused",
+   "status": "refused",
+   "reason": "not_covered",
+   "content": "",
+   "searchedFor": null,
+   "sources": [],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1143,
+    "output": 5,
+    "thinking": 0
+   },
+   "neurons": 6.4685,
+   "costUsd": 0.0000711535,
+   "bestSimilarity": 0.571146133658266,
+   "firstWordMs": null,
+   "totalMs": 32299
+  },
+  {
+   "id": "hold-para-01",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "No, you cannot get a refund. The footwear must be unused with all original tags attached to be returned [1]. The warranty covers soles coming away from the upper for 1 year, but not normal tread wear [4].",
+   "searchedFor": null,
+   "sources": [
+    "returns.md > Returns and Refunds > Condition rules",
+    "warranty.md > Warranty > Before you claim",
+    "warranty-booklet.pdf > What is not covered",
+    "warranty-booklet.pdf > Coverage by product type"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1917,
+    "output": 63,
+    "thinking": 0
+   },
+   "neurons": 12.8367,
+   "costUsd": 0.0001412037,
+   "bestSimilarity": 0.690259562234354,
+   "firstWordMs": 11661,
+   "totalMs": 16338
+  },
+  {
+   "id": "hold-para-05",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "You can download a copy of everything we hold about you from Account settings by choosing Download my data, and we email you a file within 72 hours [1]. To close your account, you must go to Account settings and choose Delete my account, after which we erase your personal data within 30 days [2].",
+   "searchedFor": null,
+   "sources": [
+    "account-privacy.md > Your Account and Privacy > What we keep and why",
+    "account-privacy.md > Your Account and Privacy > Deleting your account"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1581,
+    "output": 74,
+    "thinking": 0
+   },
+   "neurons": 11.3891,
+   "costUsd": 0.0001252801,
+   "bestSimilarity": 0.703584250511248,
+   "firstWordMs": 29334,
+   "totalMs": 29832
+  },
+  {
+   "id": "hold-para-09",
+   "type": "paraphrase",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- Down loses most of its warmth when it gets wet, so it suits cold, dry trips and careful packers [1].\n- The Duskfall 2 is our three-season down bag [2].",
+   "searchedFor": null,
+   "sources": [
+    "sleeping-bags.md > Sleeping Bags > Down or synthetic?",
+    "sleeping-bags.md > Sleeping Bags > Our range"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1567,
+    "output": 52,
+    "thinking": 0
+   },
+   "neurons": 10.5113,
+   "costUsd": 0.00011562430000000001,
+   "bestSimilarity": 0.684940784729019,
+   "firstWordMs": 39468,
+   "totalMs": 39756
+  },
+  {
+   "id": "hold-exact-03",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "The item is held for 90 days after the repair is finished [1]. If it has not been collected or paid for by then, it may be donated to charity [1].",
+   "searchedFor": null,
+   "sources": [
+    "repairs.md > Repair Service > How to send gear in"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1463,
+    "output": 44,
+    "thinking": 0
+   },
+   "neurons": 9.6481,
+   "costUsd": 0.0001061291,
+   "bestSimilarity": 0.679252118529727,
+   "firstWordMs": 45809,
+   "totalMs": 46588
+  },
+  {
+   "id": "hold-exact-07",
+   "type": "exact",
+   "grade": "right",
+   "status": "answered",
+   "reason": null,
+   "content": "- The Larchwood tent repair kit, LT-RK-01, contains self-adhesive patches, a mesh patch and a pole splint [1].",
+   "searchedFor": null,
+   "sources": [
+    "spare-parts.md > Spare Parts and Reference Numbers > Pegs, footprints and repair kits"
+   ],
+   "missingFacts": [],
+   "unknownFigures": [],
+   "tokens": {
+    "input": 1512,
+    "output": 39,
+    "thinking": 0
+   },
+   "neurons": 9.7356,
+   "costUsd": 0.0001070916,
+   "bestSimilarity": 0.590466702113347,
+   "firstWordMs": 42589,
+   "totalMs": 42589
+  }
+ ]
+}
