@@ -6,19 +6,23 @@ import { KEY_PATTERN } from "@/lib/widget/requests";
 // run again. The answer is the same for every website, or it couldn't be
 // kept. Whether a website may use the chat is checked when somebody opens it.
 
-const HEADERS = {
+const headersFor = (seconds: number) => ({
   "access-control-allow-origin": "*",
-  "cache-control": "public, max-age=300, s-maxage=300",
-};
+  "cache-control": `public, max-age=${seconds}, s-maxage=${seconds}`,
+});
+const ON = headersFor(300);
+/** Shorter, so an owner who just switched the widget on sees it soon. */
+const OFF = headersFor(60);
 
 export async function GET(_request: Request, { params }: RouteContext<"/api/widget/look/[key]">): Promise<Response> {
   const { key } = await params;
-  if (!KEY_PATTERN.test(key)) return Response.json({ on: false }, { status: 404, headers: HEADERS });
+  if (!KEY_PATTERN.test(key)) return Response.json({ on: false }, { status: 404, headers: OFF });
   try {
     const widget = await loadWidget(key, null, 0);
-    return Response.json(widget ? { on: true, name: widget.name, color: widget.color } : { on: false }, { headers: HEADERS });
+    if (!widget) return Response.json({ on: false }, { headers: OFF });
+    return Response.json({ on: true, name: widget.name, color: widget.color }, { headers: ON });
   } catch (error) {
     console.error("[widget] Could not load the look of a widget.", error);
-    return Response.json({ on: false }, { status: 500, headers: { ...HEADERS, "cache-control": "no-store" } });
+    return Response.json({ on: false }, { status: 500, headers: { ...OFF, "cache-control": "no-store" } });
   }
 }

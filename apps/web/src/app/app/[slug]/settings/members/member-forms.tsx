@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
+import { CopyField } from "@/components/copy-field";
 import { FormMessage } from "@/components/form-message";
 import { SubmitButton } from "@/components/submit-button";
-import { buttonClass, inputClass, labelClass } from "@/components/ui";
+import { inputClass, labelClass } from "@/components/ui";
 import { IDLE } from "@/lib/action-state";
 import { ROLE_LABELS, type WorkspaceRole } from "@/lib/auth/permissions";
 import { changeRole, inviteMember, removeMember, revokeInvite } from "./actions";
@@ -51,36 +52,7 @@ export function InviteForm({ workspaceId }: { workspaceId: string }) {
         <SubmitButton pendingText="Sending...">Send invite</SubmitButton>
       </form>
       <FormMessage state={state} />
-      {state.inviteLink ? <CopyLink link={state.inviteLink} /> : null}
-    </div>
-  );
-}
-
-function CopyLink({ link }: { link: string }) {
-  const [copied, setCopied] = useState(false);
-
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <label htmlFor="invite-link" className="sr-only">
-        Invite link
-      </label>
-      <input
-        id="invite-link"
-        readOnly
-        value={link}
-        onFocus={(event) => event.currentTarget.select()}
-        className={`${inputClass} min-w-0 flex-1 font-mono text-xs`}
-      />
-      <button
-        type="button"
-        className={buttonClass("secondary")}
-        onClick={async () => {
-          await navigator.clipboard.writeText(link);
-          setCopied(true);
-        }}
-      >
-        {copied ? "Copied" : "Copy link"}
-      </button>
+      {state.inviteLink ? <CopyField id="invite-link" label="Invite link" value={state.inviteLink} button="Copy link" /> : null}
     </div>
   );
 }

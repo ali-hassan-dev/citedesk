@@ -192,7 +192,7 @@ export function WidgetChat({ session, renewPass, opened, onClose }: Props) {
           </p>
         ) : null}
         {problem ? (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" data-testid="problem" className="text-sm text-red-700">
             {problem}
           </p>
         ) : null}

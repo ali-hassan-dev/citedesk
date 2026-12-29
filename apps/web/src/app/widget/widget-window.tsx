@@ -65,7 +65,7 @@ export function WidgetWindow() {
         <p>This is the chat window of a CiteDesk widget. It opens from the chat bubble on a website.</p>
       ) : failure ? (
         <>
-          <p role="alert">{failure}</p>
+          <p role="alert" data-testid="problem">{failure}</p>
           <button
             type="button"
             className={buttonClass("secondary")}
