@@ -14,7 +14,7 @@ dependencies = [
     "pypdf[crypto]>=7.4.2",
     "selectolax>=1.0.2",
     "standardwebhooks>=1.4.2",
-    "tokenizers==1.0.0",
+    "tokenizers==1.0.1",
     "uvicorn>=0.57.0",
 ]
 
