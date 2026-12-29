@@ -1,6 +1,6 @@
 #!/bin/sh
-# Decides whether Vercel builds a project. Both vercel.json files run it as
-# their "ignoreCommand". Vercel skips the build when this exits 0 and builds
+# Decides whether Vercel builds a project. Every vercel.json file runs it as
+# its "ignoreCommand". Vercel skips the build when this exits 0 and builds
 # when it exits 1, so it only ever exits with one of those two.
 #
 # Usage: sh scripts/vercel-ignore-build.sh <git pathspec>...
