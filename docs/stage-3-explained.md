@@ -9,6 +9,11 @@ It follows on from [stage-2-explained.md](stage-2-explained.md). Words from
 that guide (job, doorbell, sweep, lease) are used here without explaining
 them again in full.
 
+> **Changed in Stage 4:** this guide says that documents never go to another AI
+> company. That still holds for indexing and searching. The chat, added later,
+> sends the question and the few matching sections to Cloudflare. See
+> [stage-4-explained.md](stage-4-explained.md).
+
 **Where to find things:**
 
 | Sections | What they cover |
