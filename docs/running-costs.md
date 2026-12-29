@@ -11,7 +11,7 @@ Limits below are from each provider's pricing and limits pages in December
 
 | Service | Used for | Plan | Card needed | Cost |
 | --- | --- | --- | --- | --- |
-| [Vercel](https://vercel.com/pricing) | Web app and ingest service (two projects) | Hobby | No | $0 |
+| [Vercel](https://vercel.com/pricing) | Web app, ingest service and demo shop (three projects) | Hobby | No | $0 |
 | [Supabase](https://supabase.com/pricing) | Postgres, auth, Storage, Realtime, Cron, Vault | Free | No | $0 |
 | [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/platform/pricing/) | The chat models | Free | No (none asked at sign-up, 26 December 2026) | $0 |
 | [GitHub Actions](https://docs.github.com/en/billing/managing-billing-for-your-products/managing-billing-for-github-actions/about-billing-for-github-actions) | CI, daily health check, nightly backup | Free for public repositories | No | $0 |
@@ -30,11 +30,11 @@ Limits below are from each provider's pricing and limits pages in December
 
 ### Vercel Hobby
 
-The two projects share one Hobby account's allowance.
+The three projects share one Hobby account's allowance.
 
 | Limit | Free allowance | How we stay inside it |
 | --- | --- | --- |
-| Function invocations | 1,000,000 in any 30 days | One doorbell per upload or page import, capped together at 20 an hour per person. Cron calls the sweep only when something is due, not every minute. |
+| Function invocations | 1,000,000 in any 30 days | Visitors: 500 questions a day at most, see below. One doorbell per upload or page import, capped together at 20 an hour per person. Cron calls the sweep only when something is due, not every minute. |
 | Active CPU | 4 hours in any 30 days | Indexing is the big user. See "The indexing budget" below. |
 | Stored functions | 10 GB, and every deployment counts for 30 days | The ingest service is only deployed when its own files change. Over the limit, new deployments can be blocked; the live site keeps running. |
 | Request length | 300 seconds | Our limit is 60 seconds per request; the sweep stops itself at 50. |
@@ -88,15 +88,24 @@ over 11 questions:
 | Answering, in the web app | 177 ms per question |
 | Embedding the question, in the ingest service | 52 ms per question |
 
-That is about 0.23 s per question. If the chat used all of its daily allowance
-(about 530 questions, see below) on each of 30 days, it would need about 1 hour
-of CPU. With the 2 hours for indexing, that is 3 of Vercel's 4.
+That is about 0.23 s per question. The limits below allow about 700 questions a
+day: 500 from visitors and about 200 from signed-in people. If all of them were
+asked on each of 30 days, they would need about 1.3 hours of CPU. With the 2
+hours for indexing, that is 3.3 of Vercel's 4.
 
-Page views come on top, and nothing limits them. In the same test they used more
-than the answers did, about 0.4 s per question, because the page was opened again
-before almost every one. At that rate, a chat and an indexing budget that are
-both used up every day would pass the 4 hours. Real use is far below this, but
-Stage 5 has to look at it again: the widget brings visitors who aren't signed in.
+What visitors of a shop use on top of that:
+
+| What | When | Our code runs |
+| --- | --- | --- |
+| `widget.js` | On a page view, at most once an hour per visitor | No, it is a plain file |
+| The bubble's name and colour | On a page view, at most once in 5 minutes per visitor | About once in 5 minutes per widget. In between, Vercel's network answers. |
+| The chat window | On the first click | No, it is a static page |
+| A pass | When the chat opens, then once an hour | Yes |
+
+Dashboard page views have no limit of our own. In the test above they used about
+0.4 s per question, more than the answers did, because the page was opened again
+before almost every one. One rate rule in Vercel's firewall (300 requests in 10
+minutes per address) stops a single visitor from using it all up.
 
 ### Cloudflare Workers AI
 
@@ -112,26 +121,34 @@ many questions at once can't overshoot: 73 neurons for Gemma, 226 for the
 backup, and only when the backup is needed. The real use replaces that when the
 answer is saved.
 
+The 8,000 are split into three fixed shares, so nobody can take from anybody
+else. A stranger's widget can't close our demo shop, and visitors can't close
+the Playground.
+
+| Share | Neurons a day | Questions a day |
+| --- | --- | --- |
+| Our demo shop | 4,000, about 265 questions | 400 at most |
+| All other widgets together | 1,000, and 500 at most for one workspace | 100 at most |
+| All signed-in people together | 3,000, about 199 questions | see the next table |
+
+Visitors' questions are counted too, because one that search refuses costs no
+neurons but still uses CPU time.
+
 | Who | Limit | Where the number is |
 | --- | --- | --- |
-| One person, all their workspaces together | 20 questions an hour, 60 a day | `private.chat_limits` |
-| One person, all their workspaces together | 1,000 neurons a day, open reservations included | `private.chat_person_daily_neurons` |
-| One workspace | 100 questions a day | `private.chat_limits` |
-| Everyone together | 8,000 neurons a day | `private.chat_daily_neurons` |
+| The three shares | see above | `private.chat_shares` |
+| One visitor of a website | 10 questions an hour, 20 a day, 400 neurons a day | `private.visitor_limits` |
+| One signed-in person, all their workspaces together | 20 questions an hour, 60 a day | `private.chat_limits` |
+| One signed-in person, all their workspaces together | 1,000 neurons a day, open reservations included | `private.chat_person_daily_neurons` |
+| One workspace's Playground | 100 questions a day | `private.chat_limits` |
+
+A visitor is counted by a scrambled form of their internet address, which is
+deleted after 2 days. Starter questions with a saved answer cost nothing, so they
+keep working when everything else is used up.
 
 Every day here starts at 00:00 UTC, like Cloudflare's. The page says when that is
 in the person's own time zone. Each number is in one database function, so
 changing it is a migration of a few lines.
-
-**For Stage 5: these limits don't fit visitors.** People who use the website
-widget or "Try the demo" may share one account or have none. If they share one,
-they would all share its 60 questions and 1,000 neurons, and one visitor could
-use them up for the rest. So Stage 5 needs:
-
-- a limit per visitor;
-- a limit for the whole public demo;
-- a part of the 8,000 that only signed-in people can use, so a busy demo can't
-  stop the Playground.
 
 ### GitHub Actions
 
