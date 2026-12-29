@@ -34,6 +34,10 @@ export function Chat(props: ChatProps) {
 function ChatWindow({ workspaceId, slug, chatId, initialMessages, onNewChat }: ChatProps & { onNewChat: () => void }) {
   const router = useRouter();
   const [question, setQuestion] = useState("");
+  // On a slow connection, somebody can type before React takes the field over.
+  const keepTyped = useCallback((field: HTMLInputElement | null) => {
+    if (field?.value) setQuestion(field.value);
+  }, []);
   const [step, setStep] = useState<Step | null>(null);
   // The chat's id in the database. A new chat gets it with its first answer.
   const [conversationId, setConversationId] = useState(chatId);
@@ -145,6 +149,7 @@ function ChatWindow({ workspaceId, slug, chatId, initialMessages, onNewChat }: C
         </label>
         <input
           id="question"
+          ref={keepTyped}
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
           maxLength={MAX_QUESTION_CHARACTERS}
