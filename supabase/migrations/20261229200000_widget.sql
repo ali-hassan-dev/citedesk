@@ -766,6 +766,23 @@ as $$
   end;
 $$;
 
+-- Can visitors still ask today? Checks both limits of the share.
+create function private.widget_has_room(p_workspace_id uuid, p_reserve numeric)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select
+    private.share_has_room(s.share, p_workspace_id, t.today, p_reserve)
+    and not exists (
+      select 1 from private.chat_usage_days as d
+      where d.day = t.today and d.share = s.share and d.questions >= s.questions
+    )
+  from (select (now() at time zone 'utc')::date as today) as t
+  join private.chat_shares() as s on s.share = private.widget_share(p_workspace_id);
+$$;
+
 -- How the widget looks, and whether the website may use it. No row when the
 -- key is unknown or the widget is off.
 create function public.widget_settings(p_id uuid, p_timestamp bigint, p_payload text, p_signature text)
@@ -778,7 +795,6 @@ set search_path = ''
 as $$
 declare
   v_request jsonb;
-  v_today date := (now() at time zone 'utc')::date;
 begin
   perform private.check_chat_signature('widget_settings', p_id, p_timestamp, p_payload, p_signature, 60);
   v_request := p_payload::jsonb;
@@ -787,12 +803,7 @@ begin
   select
     w.bot_name, w.greeting, w.color,
     coalesce(v_request ->> 'site' = any (w.sites), false),
-    private.share_has_room(
-      s.share, w.workspace_id, v_today, (v_request ->> 'reserve')::numeric
-    ) and not exists (
-      select 1 from private.chat_usage_days as d
-      where d.day = v_today and d.share = s.share and d.questions >= s.questions
-    ),
+    private.widget_has_room(w.workspace_id, (v_request ->> 'reserve')::numeric),
     coalesce((
       select jsonb_agg(
         jsonb_build_object('position', s.position, 'question', s.question, 'answer', s.answer, 'sources', s.sources)
@@ -802,7 +813,6 @@ begin
       where s.workspace_id = w.workspace_id
     ), '[]'::jsonb)
   from public.widgets as w
-  join private.chat_shares() as s on s.share = private.widget_share(w.workspace_id)
   where w.public_key = v_request ->> 'key' and w.enabled;
 end;
 $$;
@@ -1031,8 +1041,40 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- 9. Who may call what
+-- 9. Today's use, for the Widget page
 -- ---------------------------------------------------------------------------
+
+-- The counters are private. A member sees the numbers of their own workspace,
+-- never who asked.
+create function public.visitor_usage(p_workspace_id uuid, p_reserve numeric)
+returns table (questions integer, neurons numeric, max_neurons numeric, has_room boolean)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    u.questions, u.neurons, coalesce(s.workspace_neurons, s.neurons),
+    private.widget_has_room(p_workspace_id, p_reserve)
+  from private.chat_shares() as s
+  cross join lateral (
+    select count(*)::integer as questions, coalesce(sum(e.neurons), 0) as neurons
+    from private.chat_events as e
+    where e.workspace_id = p_workspace_id and e.share = s.share and e.day = (now() at time zone 'utc')::date
+  ) as u
+  where s.share = private.widget_share(p_workspace_id)
+    and p_workspace_id in (select private.my_workspace_ids());
+$$;
+
+comment on function public.visitor_usage(uuid, numeric) is
+  'What visitors asked and used today in one workspace, and whether they can still ask. Members only.';
+
+-- ---------------------------------------------------------------------------
+-- 10. Who may call what
+-- ---------------------------------------------------------------------------
+
+revoke all on function public.visitor_usage(uuid, numeric) from public, anon, service_role;
+grant execute on function public.visitor_usage(uuid, numeric) to authenticated;
 
 revoke all on function private.chat_shares() from public, anon, authenticated;
 revoke all on function private.visitor_limits() from public, anon, authenticated;
@@ -1049,6 +1091,7 @@ revoke all on function private.save_answer(uuid, jsonb, boolean) from public, an
 revoke all on function private.open_widget(text, text) from public, anon, authenticated;
 revoke all on function private.is_visitors_chat(uuid, uuid, text) from public, anon, authenticated;
 revoke all on function private.widget_share(uuid) from public, anon, authenticated;
+revoke all on function private.widget_has_room(uuid, numeric) from public, anon, authenticated;
 
 -- supabase/tests/database/010-guards.test.sql holds the same seven names. A
 -- function that is added here and not there turns CI red.

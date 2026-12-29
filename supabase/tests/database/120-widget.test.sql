@@ -5,7 +5,7 @@
 -- A's widget is an ordinary one. B is our demo shop.
 
 begin;
-select plan(115);
+select plan(120);
 
 select tests.seed_two_workspaces();
 
@@ -658,6 +658,38 @@ select is(
 select is(pg_temp.has_room('workspace_b'), false, 'and new visitors are told so when the chat opens');
 select is(pg_temp.ask('widget 100', 'Nr 100?', 'workspace_a', 'q3'), 'go', 'all other widgets together get 100');
 select is((pg_temp.refusal('q4', 'coast'))[2], 'quota_chat_share', 'the 101st is refused, in any of them');
+
+-- ---------------------------------------------------------------------------
+-- Today's use, for the Widget page
+-- ---------------------------------------------------------------------------
+
+select throws_ok(
+  $$select * from public.visitor_usage(tests.id('workspace_a'), 73)$$, '42501', null, 'visitors can''t see today''s use'
+);
+select tests.clear_authentication();
+delete from private.chat_events;
+select pg_temp.set_use('widgets', 420, 3);
+insert into private.chat_events (message_id, asker, share, workspace_id, day, neurons) values
+  (gen_random_uuid(), pg_temp.hash('u1'), 'widgets', tests.id('workspace_a'), (now() at time zone 'utc')::date, 400.5),
+  (gen_random_uuid(), pg_temp.hash('u2'), 'widgets', tests.id('workspace_a'), (now() at time zone 'utc')::date, 0),
+  (gen_random_uuid(), pg_temp.hash('u2'), 'widgets', tests.id('workspace_a'), (now() at time zone 'utc')::date - 1, 90),
+  (gen_random_uuid(), 'ava', 'members', tests.id('workspace_a'), (now() at time zone 'utc')::date, 60);
+select tests.authenticate_as(tests.id('dee'));
+select results_eq(
+  $$select * from public.visitor_usage(tests.id('workspace_a'), 73)$$,
+  $$values (2, 400.5, 500::numeric, true)$$,
+  'a member sees what visitors used today, without the Playground''s part'
+);
+select is(
+  (select u.has_room from public.visitor_usage(tests.id('workspace_a'), 100) as u), false,
+  'and that the next question no longer fits'
+);
+select is_empty($$select * from public.visitor_usage(tests.id('workspace_b'), 73)$$, 'but nothing of other workspaces');
+select tests.authenticate_as(tests.id('ben'));
+select is(
+  (select u.max_neurons from public.visitor_usage(tests.id('workspace_b'), 73) as u), 4000::numeric,
+  'the demo shop has its own share'
+);
 
 -- ---------------------------------------------------------------------------
 -- Switching off and cleaning up

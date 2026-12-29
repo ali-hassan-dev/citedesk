@@ -430,6 +430,11 @@ isOneToOne: false
               "document_id": string,"storage_path": string
             }[]
                            },
+"visitor_usage":
+{ Args: { "p_reserve": number,"p_workspace_id": string }; Returns: {
+              "has_room": boolean,"max_neurons": number,"neurons": number,"questions": number
+            }[]
+                           },
 "widget_begin":
 { Args: { "p_id": string,"p_payload": string,"p_signature": string,"p_timestamp": number }; Returns: {
               "conversation_id": string,"earlier": Json,"outcome": string,"workspace_id": string
