@@ -1,6 +1,8 @@
 # Once a day, check that the live demo works:
 #   - the ingest service's /readyz, which makes one real Supabase request;
 #   - the web app's home page;
+#   - the demo shop: its page and the chat script load, and a visitor who
+#     opens the chat gets a pass (this asks no question and costs nothing);
 #   - the chat model and its backup, with one word each, because Cloudflare
 #     can retire a model or move it to the paid plan with little notice.
 #
@@ -10,9 +12,10 @@
 #     projects pause after 7 days without activity.
 #
 # Settings (Settings > Secrets and variables > Actions > Variables):
-#   WEB_URL             for example https://citedesk.vercel.app
-#   INGEST_SERVICE_URL  for example https://citedesk-ingest.vercel.app
-# Neither is secret. Until both are set, the run only prints a warning.
+#   WEB_URL             the web app, for this repository https://citedesk-ai.vercel.app
+#   INGEST_SERVICE_URL  the ingest service, here https://citedesk-ingest.vercel.app
+#   DEMO_SHOP_URL       the demo shop. Until it is set, the shop is not checked.
+# None is secret. Until the first two are set, the run only prints a warning.
 #
 # The same page has a Secrets tab, for the chat models:
 #   CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN
@@ -44,6 +47,7 @@ jobs:
     env:
       WEB_URL: ${{ vars.WEB_URL }}
       INGEST_SERVICE_URL: ${{ vars.INGEST_SERVICE_URL }}
+      DEMO_SHOP_URL: ${{ vars.DEMO_SHOP_URL }}
       HAS_CLOUDFLARE: ${{ secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.CLOUDFLARE_API_TOKEN != '' }}
     steps:
       - name: Settings are present
@@ -74,6 +78,25 @@ jobs:
             "${WEB_URL%/}/"
 
       # These run even when a step above failed, so one email shows everything.
+      - name: The demo shop loads, and its chat opens
+        if: always() && env.DEMO_SHOP_URL != ''
+        run: |
+          get() {
+            curl --fail --silent --show-error --max-time 30 --retry 3 --retry-delay 10 --retry-all-errors "$@"
+          }
+          shop="${DEMO_SHOP_URL%/}"
+          page="$(get "$shop/")"
+          script="$(grep -oE 'https://[^"]+/widget\.js' <<< "$page" | head -n 1)"
+          key="$(grep -oE 'wk_[0-9a-f]{32}' <<< "$page" | head -n 1)"
+          get --output /dev/null "$script"
+          # What the script does when a visitor clicks the bubble.
+          reply="$(get --header "Origin: $shop" --data "{\"key\":\"$key\"}" "${script%/widget.js}/api/widget/pass")"
+          if ! grep -q '"pass":"' <<< "$reply"; then
+            echo "::error::The demo shop's chat gave no pass."
+            exit 1
+          fi
+          echo "The page and the script load, and the chat gives a pass."
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: always() && env.HAS_CLOUDFLARE == 'true'
         with:
