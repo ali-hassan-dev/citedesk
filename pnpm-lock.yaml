@@ -192,6 +192,8 @@ importers:
         specifier: 3.8.0
         version: 3.8.0
 
+  apps/demo-store: {}
+
   apps/web:
     dependencies:
       '@ai-sdk/anthropic':
