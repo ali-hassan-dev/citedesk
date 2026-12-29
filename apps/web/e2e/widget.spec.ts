@@ -101,10 +101,13 @@ test("an owner sets the widget up, and a visitor's chat follows them through the
   await expect(chat.getByRole("heading", { name: "Larch helper" })).toBeVisible();
   await expect(chat.getByText("Hello! Ask me about shipping.")).toBeVisible();
   await expect(chat.getByText("Please don't share personal details. Chats are kept for 30 days.")).toBeVisible();
-  // The cursor is in the text field, so typing works straight away.
+  // The cursor is in the text field, so somebody can just type. (Not
+  // toBeFocused(): that also asks for the front window, and two are open.)
+  const field = chat.getByLabel("Your question");
+  await expect.poll(() => field.evaluate((input) => input === document.activeElement)).toBe(true);
   await visitor.keyboard.type("Hello");
-  await expect(chat.getByLabel("Your question")).toHaveValue("Hello");
-  await chat.getByLabel("Your question").clear();
+  await expect(field).toHaveValue("Hello");
+  await field.clear();
 
   // The starter question has its saved answer at once, without our server.
   toUs.length = 0;
@@ -332,6 +335,25 @@ test("works with blocked storage, a script that is added twice and a shop's wild
   await expect(answer.getByTestId("answer-text")).toContainText("3 to 5 working days");
   await askInChat(chat, "What about returns?");
   await expect(chat.getByTestId("answer")).toHaveCount(2);
+});
+
+test("an answer arrives although the connection broke half-way", async ({ page, context }) => {
+  await page.goto(SHOP);
+  const chat = await openChat(page);
+  await askInChat(chat, "What about returns?");
+  let cut = false;
+  await page.route("**/api/widget/history", (route) => (cut ? route.abort("internetdisconnected") : route.continue()));
+  await chat.getByLabel("Your question").fill("Tell me slowly: how long does shipping take?");
+  await chat.getByRole("button", { name: "Send" }).click();
+  await expect(chat.getByTestId("step")).toHaveText(/^Reading/, { timeout: 30_000 });
+  cut = true;
+  await context.setOffline(true);
+  await page.waitForTimeout(3000);
+  cut = false;
+  await context.setOffline(false);
+  await expect(chat.getByTestId("answer")).toHaveCount(2, { timeout: 30_000 });
+  await expect(chat.getByTestId("answer").last()).toContainText("Standard shipping takes 3 to 5 working days.", { timeout: 30_000 });
+  await expect(chat.getByTestId("problem")).toHaveCount(0);
 });
 
 test("the bubble's icon can be read on any colour", async ({ page }) => {

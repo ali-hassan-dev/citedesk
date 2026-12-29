@@ -6,13 +6,14 @@ import { Answer } from "@/components/chat/answer";
 import { type ChatMessage, REFUSAL_TEXT, type Step, askAgainText, stepText, textOf } from "@/lib/chat/messages";
 import { MAX_QUESTION_CHARACTERS } from "@/lib/validation";
 import { readableOn } from "@/lib/widget/color";
-import { ClosedError, Connection } from "@/lib/widget/connection";
+import { ClosedError, Connection, RefusedError } from "@/lib/widget/connection";
 import { type Starter, type WidgetSession, nextDay } from "@/lib/widget/session";
 import { type StoredChat, newSecret, readChat, saveChat } from "@/lib/widget/storage";
 import type { RenewPass } from "./widget-window";
 
 const USED_UP = "The assistant has answered all it can for today.";
-/** While an answer from the last page is still being written. */
+const NOT_RECEIVED = "Your last question didn't reach us. Please ask it again.";
+/** While our server is still writing an answer that we lost sight of. */
 const LOOK_AGAIN_MS = 1500;
 const LOOK_FOR_MS = 100_000;
 
@@ -40,8 +41,17 @@ export function WidgetChat({ session, renewPass, opened, onClose }: Props) {
   // The last page was left while an answer was being written.
   const [catchingUp, setCatchingUp] = useState(stored.waiting && stored.conversationId !== null);
   const [problem, setProblem] = useState(
-    stored.waiting && stored.conversationId === null ? "Your last question didn't reach us. Please ask it again." : null,
+    stored.waiting && stored.conversationId === null ? NOT_RECEIVED : null,
   );
+  const lastQuestion = useRef(textOf(stored.messages.findLast((message) => message.role === "user") ?? NO_MESSAGE));
+
+  // The connection broke before the end of the answer. Safari also says so
+  // when somebody clicks a link in the shop. Our server finishes the answer
+  // anyway, so we fetch it, here or on the next page.
+  const fetchLostAnswer = () => {
+    if (connection.toStore().conversationId) setCatchingUp(true);
+    else setProblem(NOT_RECEIVED);
+  };
 
   const { messages, setMessages, sendMessage, status } = useChat<ChatMessage>({
     messages: stored.messages,
@@ -53,8 +63,14 @@ export function WidgetChat({ session, renewPass, opened, onClose }: Props) {
         setClosed(`${USED_UP} ${askAgainText(new Date(nextDay()))}`);
       }
     },
-    onError: (error) => setProblem(error instanceof ClosedError ? null : error.message),
-    onFinish: () => setStep(null),
+    onError: (error) => {
+      if (!(error instanceof RefusedError)) fetchLostAnswer();
+      else if (!(error instanceof ClosedError)) setProblem(error.message);
+    },
+    onFinish: ({ message, isError }) => {
+      setStep(null);
+      if (!isError && !message.parts.some((part) => part.type === "data-outcome")) fetchLostAnswer();
+    },
   });
   const busy = status === "submitted" || status === "streaming" || catchingUp;
 
@@ -64,7 +80,6 @@ export function WidgetChat({ session, renewPass, opened, onClose }: Props) {
     saveChat(session.key, { ...connection.toStore(), messages, waiting: busy });
   }, [session.key, connection, messages, busy]);
 
-  // Our server finished the last page's answer anyway, so fetch it.
   useEffect(() => {
     if (!catchingUp) return;
     const giveUpAt = Date.now() + LOOK_FOR_MS;
@@ -78,9 +93,19 @@ export function WidgetChat({ session, renewPass, opened, onClose }: Props) {
           timer = setTimeout(look, LOOK_AGAIN_MS);
           return;
         }
-        if (history) setMessages(history.messages);
+        if (history) {
+          setMessages(history.messages);
+          const received = history.messages.findLast((message) => message.role === "user");
+          if (!received || textOf(received) !== lastQuestion.current) setProblem(NOT_RECEIVED);
+        }
       } catch (error) {
-        if (current) setProblem(error instanceof Error ? error.message : "The answer could not be loaded.");
+        if (!current) return;
+        if (!(error instanceof RefusedError) && Date.now() < giveUpAt) {
+          // Still no connection, for example a phone in a tunnel.
+          timer = setTimeout(look, LOOK_AGAIN_MS);
+          return;
+        }
+        setProblem(error instanceof RefusedError ? error.message : "The chat could not be reached. Please try again.");
       }
       if (current) setCatchingUp(false);
     };
@@ -105,12 +130,22 @@ export function WidgetChat({ session, renewPass, opened, onClose }: Props) {
   useEffect(() => {
     if (opened === 0) return;
     const target = field.current?.disabled || matchMedia("(pointer: coarse)").matches ? log.current : field.current;
-    target?.focus();
+    const giveUpAt = performance.now() + 1000;
+    let next = 0;
+    const takeFocus = () => {
+      target?.focus();
+      // On a first visit, Safari can refuse the focus for a moment. Keep
+      // trying, unless something else has it by now.
+      if (document.activeElement === document.body && performance.now() < giveUpAt) next = requestAnimationFrame(takeFocus);
+    };
+    takeFocus();
+    return () => cancelAnimationFrame(next);
   }, [opened]);
 
   function ask(text: string) {
     setProblem(null);
     setStep(null);
+    lastQuestion.current = text;
     void sendMessage({ text });
   }
 
@@ -257,6 +292,7 @@ export function WidgetChat({ session, renewPass, opened, onClose }: Props) {
 }
 
 const STARTER_ID = "starter-";
+const NO_MESSAGE: ChatMessage = { id: "", role: "user", parts: [] };
 
 const VISITOR_REFUSALS = { ...REFUSAL_TEXT, budget: USED_UP };
 

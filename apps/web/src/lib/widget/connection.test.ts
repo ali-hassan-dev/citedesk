@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ClosedError, Connection } from "./connection";
+import { ClosedError, Connection, RefusedError } from "./connection";
 
 const SECRET = "s".repeat(43);
 const CHAT = "0b0e4a52-6d0e-4d3e-9d55-0d1c9a6f1c11";
@@ -85,6 +85,22 @@ describe("the chat window's connection", () => {
     expect(conversationId).toBeNull();
     expect(secret).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(secret).not.toBe(SECRET);
+  });
+
+  it("tells a refusal from a broken connection", async () => {
+    const { connection, renewPass } = connect(CHAT);
+    replies.push(new Response("This chat is switched off.", { status: 403 }));
+    await expect(connection.history()).rejects.toEqual(new RefusedError("This chat is switched off."));
+
+    sent.mockRejectedValueOnce(new TypeError("Load failed"));
+    await expect(send(connection, "Hello?")).rejects.toBeInstanceOf(TypeError);
+    sent.mockRejectedValueOnce(new TypeError("Load failed"));
+    expect(await connection.loadSource(SOURCE)).toMatchObject({ status: "error" });
+
+    // The shop's page says why there is no new pass.
+    replies.push(new Response("", { status: 401 }));
+    renewPass.mockRejectedValueOnce(new Error("This chat isn't set up for this website."));
+    await expect(connection.history()).rejects.toEqual(new RefusedError("This chat isn't set up for this website."));
   });
 
   it("has no history before the first question", async () => {

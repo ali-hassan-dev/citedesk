@@ -56,15 +56,19 @@ export class Connection {
     const chat = this.ownChat();
     if (!chat) return null;
     const response = await this.call("/api/widget/history", JSON.stringify(chat));
-    if (!response.ok) throw new Error(await response.text());
+    if (!response.ok) throw new RefusedError(await response.text());
     return (await response.json()) as History;
   }
 
   readonly loadSource = async ({ sectionId }: Source): Promise<SourceText> => {
-    const response = await this.call("/api/widget/source", JSON.stringify({ chat: this.ownChat(), sectionId }));
-    if (!response.ok) return { status: "error", message: await response.text() };
-    const text = (await response.json()) as { status: "found"; content: string } | { status: "gone" };
-    return text.status === "found" ? { ...text, url: null } : text;
+    try {
+      const response = await this.call("/api/widget/source", JSON.stringify({ chat: this.ownChat(), sectionId }));
+      if (!response.ok) return { status: "error", message: await response.text() };
+      const text = (await response.json()) as { status: "found"; content: string } | { status: "gone" };
+      return text.status === "found" ? { ...text, url: null } : text;
+    } catch {
+      return { status: "error", message: "The source could not be loaded. Please try again." };
+    }
   };
 
   private ownChat() {
@@ -84,7 +88,7 @@ export class Connection {
     // Deleted on our side after 30 days. The next question starts a new chat.
     if (response.status === 404) this.chat = { conversationId: null, secret: newSecret(), opened: [] };
     const again = response.headers.get("retry-after");
-    if (!again) throw new Error(text);
+    if (!again) throw new RefusedError(text);
     this.options.onClosed(`${text} ${askAgainText(new Date(again))}`);
     throw new ClosedError();
   }
@@ -101,10 +105,17 @@ export class Connection {
       });
     const response = await send();
     if (response.status !== 401) return response;
-    this.pass = await this.options.renewPass();
+    try {
+      this.pass = await this.options.renewPass();
+    } catch (error) {
+      throw new RefusedError(error instanceof Error ? error.message : "The chat could not reconnect. Please try again.");
+    }
     return send();
   }
 }
 
+/** Our server said no, with a reason for the visitor. Any other error means that the connection broke. */
+export class RefusedError extends Error {}
+
 /** Nothing to show next to the question: onClosed already said why. */
-export class ClosedError extends Error {}
+export class ClosedError extends RefusedError {}
