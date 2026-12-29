@@ -15,6 +15,13 @@ export type Source = {
   pageEnd: number | null;
 };
 
+/** The text behind a source, read when somebody clicks it. */
+export type SourceText =
+  | { status: "found"; content: string; url: string | null }
+  /** The document was deleted or indexed again, so this exact section is gone. */
+  | { status: "gone" }
+  | { status: "error"; message: string };
+
 export type Outcome = {
   status: "answered" | "incomplete" | "refused";
   reason: RefusalReason | null;

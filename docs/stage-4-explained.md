@@ -816,7 +816,7 @@ These are helpers inside the database:
 |---|---|
 | `private.chat_limits` | 20 an hour, 60 a day, 100 a day per workspace |
 | `private.chat_person_daily_neurons` | 1,000 per person per day |
-| `private.chat_daily_neurons` | 8,000 per day for everyone |
+| `private.chat_daily_neurons` | 8,000 per day for everyone. Since Stage 5: `private.chat_shares`, three fixed shares of it. |
 | `private.check_chat_signature` | Checks a signature |
 | `private.clean_up_chats` | The hourly clean-up |
 

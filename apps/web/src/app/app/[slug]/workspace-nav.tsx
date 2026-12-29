@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export function WorkspaceNav({ slug }: { slug: string }) {
+export function WorkspaceNav({ slug, showWidget }: { slug: string; showWidget: boolean }) {
   const pathname = usePathname();
   const links = [
     { href: `/app/${slug}`, label: "Overview" },
     { href: `/app/${slug}/documents`, label: "Documents" },
     { href: `/app/${slug}/search`, label: "Search" },
     { href: `/app/${slug}/playground`, label: "Playground" },
+    ...(showWidget ? [{ href: `/app/${slug}/widget`, label: "Widget" }] : []),
     { href: `/app/${slug}/settings/members`, label: "Members" },
   ];
 

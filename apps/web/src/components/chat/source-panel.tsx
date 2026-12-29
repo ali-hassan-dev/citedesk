@@ -1,25 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { Source } from "@/lib/chat/messages";
+import { useEffect, useRef, useState } from "react";
+import type { Source, SourceText } from "@/lib/chat/messages";
 import { describePages } from "@/lib/search/results";
-import { type SourceText, readSource } from "./actions";
+
+export type LoadSource = (source: Source) => Promise<SourceText>;
 
 /** One source, opened: where it is from, and the text the bot read. */
 export function SourcePanel({
   source,
-  workspaceId,
+  load,
   onClose,
 }: {
   source: Source;
-  workspaceId: string;
+  /** Must stay the same function while the panel is open. */
+  load: LoadSource;
   onClose: () => void;
 }) {
   const [text, setText] = useState<SourceText | null>(null);
-  const { documentId, sectionId } = source;
   useEffect(() => {
     let current = true;
-    readSource({ workspaceId, documentId, sectionId })
+    load(source)
       .catch((): SourceText => ({ status: "error", message: "The source could not be loaded. Please try again." }))
       .then((result) => {
         if (current) setText(result);
@@ -27,11 +28,18 @@ export function SourcePanel({
     return () => {
       current = false;
     };
-  }, [workspaceId, documentId, sectionId]);
+  }, [load, source]);
+
+  // It opens below the answer, which can be out of sight in the small chat window.
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (text) panel.current?.scrollIntoView({ block: "nearest" });
+  }, [text]);
 
   const pages = describePages(source.pageStart, source.pageEnd);
   return (
     <aside
+      ref={panel}
       aria-label={`Source ${source.number}`}
       data-testid="source-panel"
       className="space-y-2 rounded-lg border border-zinc-300 bg-zinc-50 p-3"

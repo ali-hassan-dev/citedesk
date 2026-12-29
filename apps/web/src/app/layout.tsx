@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     template: "%s | CiteDesk",
   },
   description:
-    "An AI support agent that answers from your help docs, cites its sources, and hands off to a person when it isn't sure.",
+    "An AI support agent that answers your customers from your help docs, cites its sources, and says so when it isn't sure.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

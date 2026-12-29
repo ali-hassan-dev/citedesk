@@ -6,7 +6,7 @@ You need Node 26, pnpm (the version in `package.json`), Docker,
 [just](https://github.com/casey/just) and [uv](https://docs.astral.sh/uv/).
 
 ```sh
-just setup   # install packages, Chromium and Python 3.14, start local Supabase,
+just setup   # install packages, two test browsers and Python 3.14, start local Supabase,
              # write .env.local and services/ingest/.env, store the local Vault secrets
 just dev     # web app on http://localhost:3000, ingest service on http://127.0.0.1:8001
 just test    # every test suite
@@ -25,6 +25,18 @@ The Playground needs a chat model. Fill in `CLOUDFLARE_ACCOUNT_ID` and
 `CLOUDFLARE_API_TOKEN` in `.env.local` (step 8 below says where to get them)
 and restart `just dev`. Without them it says it can't answer, and everything
 else works. The tests use a made-up model and need no key.
+
+To see the widget on another website, switch it on in the app, add
+`http://127.0.0.1:4000` to its websites, and start the demo shop with the key from
+the Widget page:
+
+```sh
+WIDGET_KEY=wk_... pnpm --filter @citedesk/demo-store dev                 # bash, zsh
+$env:WIDGET_KEY = "wk_..."; pnpm --filter @citedesk/demo-store dev      # PowerShell
+```
+
+Open it at http://127.0.0.1:4000 and not at localhost: to the browser, that
+makes it a different website from the app, like a real shop.
 
 Local Cron calls the ingest service at `http://host.docker.internal:8001`
 every minute when something is due. If Docker can't reach your computer that
@@ -263,6 +275,42 @@ In Settings, Branches, the rule for `main` requires: `hygiene`, `web`,
 `retrieval` runs the search eval and fails when quality drops more than 2
 points (for hit@8, or more than one question) below
 `services/ingest/evals/baseline.json`.
+
+### 11. The demo shop
+
+The shop in `apps/demo-store` is a website of its own, with its own Vercel
+project. It has no settings and no secrets.
+
+1. In the app, create the workspace `Larchwood Outdoor` and add its help
+   documents.
+2. In Supabase, SQL Editor, run this once. It gives the workspace the demo's own
+   share of the AI allowance, and its widget the key that is in the shop's pages.
+   No button in the app can do either.
+
+   ```sql
+   with shop as (
+     select id from public.workspaces where slug = 'larchwood-outdoor'
+   ), marked as (
+     insert into private.demo_workspaces (workspace_id) select id from shop
+     on conflict do nothing
+   )
+   insert into public.widgets (workspace_id, public_key, bot_name)
+   select id, 'wk_928df5ad05dad1d7ea84552409d973c2', 'Larchwood helper' from shop
+   on conflict (workspace_id) do update set public_key = excluded.public_key
+   returning workspace_id;
+   ```
+
+   One row has to come back. No row means that the slug (the part of the address
+   after `/app/`) is a different one.
+3. In Vercel, import the same GitHub repo again. Project name:
+   `larchwood-outdoor`. Root directory: `apps/demo-store`. Deploy.
+4. On the Widget page, add the shop's address to the websites, save three starter
+   questions, get their answers, and switch the widget on.
+5. Add the shop to the daily health check:
+   `gh variable set DEMO_SHOP_URL --body https://<the shop's address>`
+6. In the `citedesk-ai` project, Firewall, add the one free rate rule: requests
+   whose path doesn't start with `/_next/static`, 300 in 10 minutes per IP
+   address, then 429.
 
 ## Restoring a backup
 

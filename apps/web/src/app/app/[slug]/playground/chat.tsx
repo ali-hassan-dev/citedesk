@@ -4,11 +4,13 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Answer } from "@/components/chat/answer";
+import type { LoadSource } from "@/components/chat/source-panel";
 import { buttonClass, cardClass, inputClass } from "@/components/ui";
 import { type ChatMessage, type Step, askAgainText, stepText, textOf } from "@/lib/chat/messages";
 import { MAX_QUESTION_CHARACTERS } from "@/lib/validation";
-import { Answer } from "./answer";
+import { readSource } from "./actions";
 
 type ChatProps = {
   workspaceId: string;
@@ -32,6 +34,10 @@ export function Chat(props: ChatProps) {
 function ChatWindow({ workspaceId, slug, chatId, initialMessages, onNewChat }: ChatProps & { onNewChat: () => void }) {
   const router = useRouter();
   const [question, setQuestion] = useState("");
+  // On a slow connection, somebody can type before React takes the field over.
+  const keepTyped = useCallback((field: HTMLInputElement | null) => {
+    if (field?.value) setQuestion(field.value);
+  }, []);
   const [step, setStep] = useState<Step | null>(null);
   // The chat's id in the database. A new chat gets it with its first answer.
   const [conversationId, setConversationId] = useState(chatId);
@@ -62,6 +68,10 @@ function ChatWindow({ workspaceId, slug, chatId, initialMessages, onNewChat }: C
     },
   });
   const busy = status === "submitted" || status === "streaming";
+  const loadSource = useCallback<LoadSource>(
+    ({ documentId, sectionId }) => readSource({ workspaceId, documentId, sectionId }),
+    [workspaceId],
+  );
 
   // Keep the newest message in view, also while an answer is growing.
   const end = useRef<HTMLDivElement>(null);
@@ -115,7 +125,7 @@ function ChatWindow({ workspaceId, slug, chatId, initialMessages, onNewChat }: C
             <Answer
               key={message.id}
               message={message}
-              workspaceId={workspaceId}
+              loadSource={loadSource}
               animate={index >= initialMessages.length}
             />
           ),
@@ -139,6 +149,7 @@ function ChatWindow({ workspaceId, slug, chatId, initialMessages, onNewChat }: C
         </label>
         <input
           id="question"
+          ref={keepTyped}
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
           maxLength={MAX_QUESTION_CHARACTERS}

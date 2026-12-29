@@ -4,7 +4,7 @@ import { buttonClass } from "@/components/ui";
 
 const points = [
   "Answers from your own help docs, with a numbered source for every answer.",
-  "Says \"I'm not sure\" and offers a person instead of guessing.",
+  "Says \"I'm not sure\" instead of guessing.",
   "Each business sees only its own data, and the database tests prove it.",
 ];
 

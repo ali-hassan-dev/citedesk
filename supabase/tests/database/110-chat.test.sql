@@ -8,7 +8,8 @@ select plan(97);
 select tests.seed_two_workspaces();
 
 -- The local database may already hold a secret and today's use. The test
--- brings its own, and all of it is rolled back at the end.
+-- brings its own, and all of it is rolled back at the end. Everybody here is
+-- signed in, so all of them use the members' share: 3,000 neurons a day.
 delete from vault.secrets where name = 'chat_signing_secret';
 delete from private.chat_usage_days;
 delete from private.chat_events;
@@ -401,9 +402,9 @@ select is(
   (select d.neurons from private.chat_usage_days as d), 281.500::numeric,
   'it counts once, on top of nothing: 50 became 220'
 );
-update private.chat_usage_days set neurons = 7900;
+update private.chat_usage_days set neurons = 2900;
 select tests.authenticate_as(tests.id('dee'));
-select is(pg_temp.reserve('dee', 321), false, 'more than the day has left is refused');
+select is(pg_temp.reserve('dee', 321), false, 'more than the share has left is refused');
 select is(pg_temp.reserve('dee', 320), true, 'exactly what is left is fine');
 select tests.authenticate_as(tests.id('ava'));
 select throws_ok(
@@ -411,9 +412,9 @@ select throws_ok(
   '55000', 'This answer was already saved.', 'a finished answer cannot reserve anything'
 );
 select tests.clear_authentication();
-select is((select d.neurons from private.chat_usage_days as d), 8000.000::numeric, 'the day never goes over its budget');
+select is((select d.neurons from private.chat_usage_days as d), 3000.000::numeric, 'signed-in people never go over their 3,000');
 
-update private.chat_usage_days set neurons = 7950;
+update private.chat_usage_days set neurons = 2950;
 select tests.authenticate_as(tests.id('ava'));
 select is(pg_temp.ask('last', 'Is there still room?'), 'go', 'a question that just fits the budget may go ahead');
 select is(pg_temp.ask('over', 'And now?'), 'budget', 'the next one is told the budget is used up');
@@ -427,7 +428,7 @@ select throws_ok(
   '55000', 'This answer was already saved.', 'and no answer can be added to it later'
 );
 select tests.clear_authentication();
-select is((select d.neurons from private.chat_usage_days as d), 8000.000::numeric, 'it reserved nothing');
+select is((select d.neurons from private.chat_usage_days as d), 3000.000::numeric, 'it reserved nothing');
 
 -- ---------------------------------------------------------------------------
 -- Limits per person and per workspace
@@ -436,8 +437,8 @@ select is((select d.neurons from private.chat_usage_days as d), 8000.000::numeri
 delete from private.chat_events;
 update private.chat_usage_days set neurons = 0;
 
-insert into private.chat_events (message_id, user_id, workspace_id, day, neurons, created_at)
-select gen_random_uuid(), tests.id('ava'), tests.id('workspace_a'), (now() at time zone 'utc')::date, 0, now()
+insert into private.chat_events (message_id, asker, share, workspace_id, day, neurons, created_at)
+select gen_random_uuid(), tests.id('ava'), 'members', tests.id('workspace_a'), (now() at time zone 'utc')::date, 0, now()
 from generate_series(1, 19);
 select tests.authenticate_as(tests.id('ava'));
 select is(pg_temp.ask('twentieth', 'Question 20?'), 'go', 'the 20th question in an hour is fine');
@@ -449,8 +450,8 @@ select throws_ok(
 -- 60 a day counts every workspace the person is in, here one that is gone.
 select tests.clear_authentication();
 delete from private.chat_events;
-insert into private.chat_events (message_id, user_id, workspace_id, day, neurons, created_at)
-select gen_random_uuid(), tests.id('ava'), gen_random_uuid(), (now() at time zone 'utc')::date, 0, now() - interval '61 minutes'
+insert into private.chat_events (message_id, asker, share, workspace_id, day, neurons, created_at)
+select gen_random_uuid(), tests.id('ava'), 'members', gen_random_uuid(), (now() at time zone 'utc')::date, 0, now() - interval '61 minutes'
 from generate_series(1, 60);
 select tests.authenticate_as(tests.id('ava'));
 select throws_ok(
@@ -468,8 +469,8 @@ select is(pg_temp.ask('new day', 'A new day?'), 'go', 'the count starts again th
 
 select tests.clear_authentication();
 delete from private.chat_events;
-insert into private.chat_events (message_id, user_id, workspace_id, day, neurons, created_at)
-select gen_random_uuid(), gen_random_uuid(), tests.id('workspace_a'), (now() at time zone 'utc')::date, 0, now()
+insert into private.chat_events (message_id, asker, share, workspace_id, day, neurons, created_at)
+select gen_random_uuid(), gen_random_uuid(), 'members', tests.id('workspace_a'), (now() at time zone 'utc')::date, 0, now()
 from generate_series(1, 100);
 select tests.authenticate_as(tests.id('ava'));
 select throws_ok(
@@ -510,10 +511,10 @@ delete from private.chat_events;
 update private.chat_usage_days set neurons = 950;
 insert into public.workspace_members (workspace_id, user_id, role)
 values (tests.id('workspace_b'), tests.id('ava'), 'agent');
-insert into private.chat_events (message_id, user_id, workspace_id, day, neurons, created_at, finished_at)
+insert into private.chat_events (message_id, asker, share, workspace_id, day, neurons, created_at, finished_at)
 values
-  (gen_random_uuid(), tests.id('ava'), tests.id('workspace_a'), (now() at time zone 'utc')::date, 500, now() - interval '2 hours', now()),
-  (gen_random_uuid(), tests.id('ava'), tests.id('workspace_b'), (now() at time zone 'utc')::date, 450, now() - interval '2 hours', now());
+  (gen_random_uuid(), tests.id('ava'), 'members', tests.id('workspace_a'), (now() at time zone 'utc')::date, 500, now() - interval '2 hours', now()),
+  (gen_random_uuid(), tests.id('ava'), 'members', tests.id('workspace_b'), (now() at time zone 'utc')::date, 450, now() - interval '2 hours', now());
 
 select tests.authenticate_as(tests.id('ava'));
 select is(
@@ -530,9 +531,9 @@ select is(
   'a question that has started can still switch to the backup, although that passes the person''s share'
 );
 select tests.clear_authentication();
-update private.chat_usage_days set neurons = 8000;
+update private.chat_usage_days set neurons = 3000;
 select tests.authenticate_as(tests.id('ava'));
-select is(pg_temp.reserve('share', 221), false, 'but never past the 8,000 for everyone');
+select is(pg_temp.reserve('share', 221), false, 'but never past the 3,000 for all signed-in people');
 select lives_ok(
   $$select pg_temp.finish('share', '{"status": "answered", "content": "Yes.", "neurons": 50}')$$,
   'the answer is saved with what it really used'
@@ -552,7 +553,7 @@ select is(
 );
 select tests.clear_authentication();
 select is(
-  (select count(*) from private.chat_events as e where e.user_id = tests.id('ava')), 3::bigint,
+  (select count(*) from private.chat_events as e where e.asker = tests.id('ava')::text), 3::bigint,
   'refused questions are not counted'
 );
 update private.chat_usage_days set neurons = 1000;
@@ -575,7 +576,7 @@ select is(
 
 -- The share starts again at 00:00 UTC, wherever the person or the database is.
 select tests.clear_authentication();
-update private.chat_events set day = day - 1 where user_id = tests.id('ava');
+update private.chat_events set day = day - 1 where asker = tests.id('ava')::text;
 select tests.authenticate_as(tests.id('ava'));
 set local timezone to 'Pacific/Kiritimati'; -- 14 hours ahead
 select is(pg_temp.ask('ahead', 'A new day?'), 'go', 'yesterday''s neurons don''t count today');
@@ -607,8 +608,8 @@ select tests.clear_authentication();
 
 update public.messages set created_at = now() - interval '11 minutes' where id = pg_temp.message('dee');
 update public.conversations set last_message_at = now() - interval '31 days' where id = pg_temp.conversation('first');
-insert into private.chat_events (message_id, user_id, workspace_id, day, neurons, created_at)
-values (gen_random_uuid(), tests.id('ava'), tests.id('workspace_a'), current_date - 3, 0, now() - interval '3 days');
+insert into private.chat_events (message_id, asker, share, workspace_id, day, neurons, created_at)
+values (gen_random_uuid(), tests.id('ava'), 'members', tests.id('workspace_a'), current_date - 3, 0, now() - interval '3 days');
 select private.clean_up_chats();
 
 select results_eq(

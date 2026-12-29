@@ -71,6 +71,11 @@ export function canRemoveMember(
   return false;
 }
 
+/** Owners and admins set up the chat on the business's website. */
+export function canManageWidget(actor: WorkspaceRole): boolean {
+  return hasRole(actor, MANAGER_ROLES);
+}
+
 /** Owners and admins add, retry and delete documents. Agents can only see them. */
 export function canManageDocuments(actor: WorkspaceRole): boolean {
   return hasRole(actor, MANAGER_ROLES);

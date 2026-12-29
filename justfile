@@ -7,10 +7,10 @@ set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 default:
     @just --list
 
-# Install packages, Python and the test browser, start local Supabase, write local keys
+# Install packages, Python and the test browsers, start local Supabase, write local keys
 setup:
     pnpm install
-    pnpm --filter @citedesk/web exec playwright install chromium
+    pnpm --filter @citedesk/web exec playwright install chromium webkit
     uv python install 3.14
     uv sync --directory services/ingest
     uv run --directory services/ingest python -m ingest.model_files

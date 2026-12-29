@@ -335,8 +335,9 @@ jobs:
       - name: Store the signing secrets in the local database
         run: node scripts/write-local-vault.mjs
 
-      - name: Install Chromium for Playwright
-        run: pnpm --filter @citedesk/web exec playwright install --with-deps chromium
+      # WebKit is Safari's engine. The widget has to work in it too.
+      - name: Install Chromium and WebKit for Playwright
+        run: pnpm --filter @citedesk/web exec playwright install --with-deps chromium webkit
 
       # The tests run against the production build, the same code users get.
       - run: pnpm build

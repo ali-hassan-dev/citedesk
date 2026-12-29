@@ -1,11 +1,11 @@
 # CiteDesk
 
 CiteDesk answers your customers' questions on your own website, using only your help docs.\
-Every answer shows where it came from, it says "I'm not sure" instead of guessing, and it passes the chat to a person when it should.
+Every answer shows where it came from, and it says "I'm not sure" instead of guessing.
 
-![A question about returning worn boots, the answer appearing with its source, a click that opens the source's text, then a question about kayaks that gets "I'm not sure"](docs/screenshots/stage-4-answer.gif)
+![A visitor opens the chat in a tent shop, clicks a starter question, asks what to do about a snapped pole, opens the source behind the answer, goes to another page where the chat is still open, and asks about kayaks, which gets "I'm not sure"](docs/screenshots/stage-5-widget.gif)
 
-> **Work in progress: Stage 4 of 10 is done.** On the live site, the bot answers from a workspace's documents in the Playground, with its sources. Next is Stage 5, the widget for your own website.
+> **Work in progress: Stage 5 of 10 is done.** On [the live site](https://citedesk-ai.vercel.app), a business can upload its documents, test the bot, and put the chat on its own website. Next is Stage 6: passing a chat to a person.
 > This repo is built in public, one stage at a time. Each stage lands through a pull request, and only when CI is green.
 
 **Runs entirely on free plans: $0 a month.** Each service, its free limits and how the demo stays inside them are in [docs/running-costs.md](docs/running-costs.md).
@@ -18,16 +18,33 @@ Every answer shows where it came from, it says "I'm not sure" instead of guessin
 | 2 | Document upload, ingestion jobs, the Python service skeleton and its signed trigger | Done |
 | 3 | Text extraction, web page import, chunking, embeddings, hybrid search and retrieval tests | Done |
 | 4 | Streaming chat with citations, the refusal threshold and the Playground | Done |
-| 5 | Embeddable widget, public keys, domain allowlist, rate limits and the demo store | Planned |
+| 5 | Embeddable widget, public keys, domain allowlist, rate limits and the demo store | Done |
 | 6 | Human handoff inbox, answer feedback and the unanswered questions page | Planned |
 | 7 | Actions (order status, tickets) and prompt injection tests | Planned |
 | 8 | Stripe billing, plan limits and the Usage page | Planned |
 | 9 | MCP server over the knowledge base | Planned |
 | 10 | Graded quality run, demo reset, Lighthouse, full README and demo video | Planned |
 
+## The chat on your website
+
+A business adds one line of code to its pages. A button in the corner opens the chat, which follows visitors from page to page. The owner sets it up on the Widget page:
+
+![The Widget page: on or off, name, greeting, colour and allowed websites on the left, today's use and three starter questions with their saved answers on the right](docs/screenshots/stage-5-widget-page.jpg)
+
+- **No master key.** Visitors reach the database through seven functions that only accept requests signed by our web server. A test calls each one with a made-up signature and expects a refusal.
+- **Only on listed websites.** The browser says which website asks, and the owner lists the exact addresses.
+- **Kept apart.** The chat is our page in a frame: the shop's page can't read what visitors type. It never looks at a dashboard login.
+- **Limits that protect the demo.** Each visitor has a daily limit, and the demo shop, all other widgets and signed-in people each have a fixed share of the free AI allowance.
+- **Light on the shop's page.** Until somebody clicks, a page loads one script of 3.4 KB (compressed) and one small line of settings.
+- **Starter questions always work.** Their answers are saved, cost nothing, and are dropped as soon as a document changes.
+
+How it works, in plain words: [docs/stage-5-explained.md](docs/stage-5-explained.md). Why it works this way: [decision 0009](docs/decisions/0009-website-widget.md).
+
 ## How an answer is made
 
-In the Playground, every member of a workspace can test the bot. Nobody else sees their chats.
+In the Playground, every member of a workspace can test the bot. Nobody else sees their chats. The website widget answers in the same way.
+
+![A question about returning worn boots, the answer appearing with its source, a click that opens the source's text, then a question about kayaks that gets "I'm not sure"](docs/screenshots/stage-4-answer.gif)
 
 ```mermaid
 flowchart TD
@@ -195,6 +212,7 @@ What still goes wrong with Gemma: it answered two questions it should have refus
 - [0006: Import one web page at a time, and never trust its address](docs/decisions/0006-web-page-import.md)
 - [0007: Write answers with an open model on Cloudflare Workers AI](docs/decisions/0007-chat-model.md)
 - [0008: Refuse twice, cite from our own list, and save only signed answers](docs/decisions/0008-refusal-and-citations.md)
+- [0009: Let visitors in through seven signed functions, and never with a master key](docs/decisions/0009-website-widget.md)
 
 ## Run it locally
 

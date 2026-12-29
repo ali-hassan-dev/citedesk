@@ -12,6 +12,10 @@ import type { RefusalReason } from "./reader";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 type MessageRow = Tables<"messages">;
+/** What the page shows. The rest is only there for the person testing the bot, never for visitors. */
+type ShownRow = Pick<MessageRow, "id" | "role" | "content" | "status" | "reason" | "searched_for"> & {
+  sources: unknown;
+} & Partial<Pick<MessageRow, "model" | "neurons" | "first_word_ms" | "total_ms" | "best_similarity">>;
 
 /** Three questions and their answers. Enough to know what "it" refers to. */
 const EARLIER_MESSAGES = 6;
@@ -82,12 +86,12 @@ export async function loadEarlier(supabase: Supabase, chatId: string, answerId: 
     }));
 }
 
-function readSources(value: unknown): Source[] {
+export function readSources(value: unknown): Source[] {
   const parsed = sourcesSchema.safeParse(value);
   return parsed.success ? parsed.data : [];
 }
 
-export function toChatMessage(row: MessageRow): ChatMessage {
+export function toChatMessage(row: ShownRow): ChatMessage {
   if (row.role === "user") return { id: row.id, role: "user", parts: [{ type: "text", text: row.content }] };
 
   const parts: ChatMessage["parts"] = [];
@@ -101,13 +105,15 @@ export function toChatMessage(row: MessageRow): ChatMessage {
       data: {
         status: row.status as Outcome["status"],
         reason: row.reason as RefusalReason | null,
-        details: {
-          model: modelLabel(row.model),
-          neurons: row.neurons,
-          firstWordMs: row.first_word_ms,
-          totalMs: row.total_ms,
-          bestSimilarity: row.best_similarity,
-        },
+        ...(row.model !== undefined && {
+          details: {
+            model: modelLabel(row.model),
+            neurons: row.neurons ?? null,
+            firstWordMs: row.first_word_ms ?? null,
+            totalMs: row.total_ms ?? null,
+            bestSimilarity: row.best_similarity ?? null,
+          },
+        }),
       },
     });
   }

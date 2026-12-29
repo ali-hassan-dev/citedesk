@@ -126,6 +126,23 @@ test("switches to the backup model, never renders a model's links or images, and
   await expect(page.getByTestId("question")).toHaveCount(0);
 });
 
+test("a question typed before the page's scripts have loaded is kept", async ({ page }) => {
+  await signIn(page, uniqueEmail("early"));
+  const slug = await createWorkspace(page, "Slow Line Co");
+  let load = () => {};
+  const loaded = new Promise<void>((resolve) => (load = resolve));
+  await page.route("**/_next/static/**/*.js*", async (route) => {
+    await loaded;
+    await route.continue();
+  });
+  await page.goto(`/app/${slug}/playground`, { waitUntil: "commit" });
+  await page.getByLabel("Question").fill("How long does shipping take?");
+  await expect(page.getByRole("button", { name: "Ask", exact: true })).toBeDisabled();
+  load();
+  await expect(page.getByRole("button", { name: "Ask", exact: true })).toBeEnabled();
+  await expect(page.getByLabel("Question")).toHaveValue("How long does shipping take?");
+});
+
 test("an answer is saved and counted when the tab is closed half-way", async ({ page }) => {
   const slug = await openPlayground(page, "Closed Tab Co");
   await page.getByLabel("Question").fill("Tell me slowly: how long does shipping take?");
@@ -145,8 +162,8 @@ test.describe("in Karachi", () => {
     const slug = await createWorkspace(page, "Busy Day Co");
     // Used in another workspace, because the share is for all of them together.
     sql(`
-      insert into private.chat_events (message_id, user_id, workspace_id, day, neurons, finished_at)
-      select gen_random_uuid(), u.id, gen_random_uuid(), (now() at time zone 'utc')::date, 950, now()
+      insert into private.chat_events (message_id, asker, share, workspace_id, day, neurons, finished_at)
+      select gen_random_uuid(), u.id, 'members', gen_random_uuid(), (now() at time zone 'utc')::date, 950, now()
       from auth.users as u where u.email = ${literal(email)};
     `);
     await page.goto(`/app/${slug}/playground`);

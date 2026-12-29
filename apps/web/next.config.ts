@@ -12,9 +12,10 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   // Send only our origin, not full URLs, when people follow external links.
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  // The dashboard must never load inside another site's frame.
-  { key: "X-Frame-Options", value: "DENY" },
 ];
+
+/** The dashboard must never load inside another site's frame, or a page could trick people into clicking in it. */
+const neverInAFrame = { key: "X-Frame-Options", value: "DENY" };
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -29,7 +30,15 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Everything but the chat window, which shops show in a frame. It shows
+      // nothing until the shop's page hands it a pass (see lib/widget/pass.ts).
+      { source: "/((?!widget$).*)", headers: [neverInAFrame] },
+      // Shops can't update the script themselves, so browsers may keep it for
+      // an hour at most.
+      { source: "/widget.js", headers: [{ key: "Cache-Control", value: "public, max-age=3600" }] },
+    ];
   },
 };
 

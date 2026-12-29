@@ -21,7 +21,11 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    // Safari's engine, for what visitors use. The dashboard's tests don't need it.
+    { name: "webkit", use: { ...devices["Desktop Safari"] }, testMatch: "widget.spec.ts", grep: /@webkit/ },
+  ],
   webServer: [
     {
       // CI tests the production build; locally we reuse a running dev server.
