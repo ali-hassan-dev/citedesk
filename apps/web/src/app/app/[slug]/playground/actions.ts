@@ -3,14 +3,9 @@
 import { refresh } from "next/cache";
 import { type ActionState, failure, success } from "@/lib/action-state";
 import { requireMembership } from "@/lib/auth/require-membership";
+import type { SourceText } from "@/lib/chat/messages";
 import { failureFrom } from "@/lib/server-actions";
 import { deleteChatSchema, firstError, readSourceSchema } from "@/lib/validation";
-
-export type SourceText =
-  | { status: "found"; content: string; url: string | null }
-  /** The document was deleted or indexed again, so this exact section is gone. */
-  | { status: "gone" }
-  | { status: "error"; message: string };
 
 /**
  * The text behind a source, read when somebody clicks it. Answers keep only

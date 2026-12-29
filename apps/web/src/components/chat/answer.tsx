@@ -10,8 +10,9 @@ import {
   type Source,
   splitCitations,
 } from "@/lib/chat/messages";
+import type { RefusalReason } from "@/lib/chat/reader";
 import { describePages } from "@/lib/search/results";
-import { SourcePanel } from "./source-panel";
+import { type LoadSource, SourcePanel } from "./source-panel";
 
 type Part = ChatMessage["parts"][number];
 type DataOf<T extends Part["type"]> = Extract<Part, { type: T; data: unknown }>["data"];
@@ -21,14 +22,18 @@ function find<T extends Part["type"]>(message: ChatMessage, type: T): DataOf<T> 
   return (part as { data: DataOf<T> } | undefined)?.data;
 }
 
+/** One answer, in the Playground and in the widget's chat window. */
 export function Answer({
   message,
-  workspaceId,
+  loadSource,
   animate,
+  refusalText = REFUSAL_TEXT,
 }: {
   message: ChatMessage;
-  workspaceId: string;
+  /** Must stay the same function between renders. */
+  loadSource: LoadSource;
   animate: boolean;
+  refusalText?: Record<RefusalReason, string>;
 }) {
   const [open, setOpen] = useState<number | null>(null);
   const searchedFor = find(message, "data-searchedFor")?.text;
@@ -56,12 +61,9 @@ export function Answer({
       ) : null}
 
       {outcome?.status === "refused" && outcome.reason ? (
-        <div className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2" data-testid="refusal">
-          <p className="text-zinc-900">{REFUSAL_TEXT[outcome.reason]}</p>
-          {outcome.reason === "budget" || outcome.reason === "model_error" ? null : (
-            <p className="text-xs text-zinc-600">On your website, the chat will offer a person here.</p>
-          )}
-        </div>
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-zinc-900" data-testid="refusal">
+          {refusalText[outcome.reason]}
+        </p>
       ) : null}
       {outcome?.status === "incomplete" && outcome.reason ? (
         <p className="text-xs text-amber-800" data-testid="stopped">
@@ -89,7 +91,7 @@ export function Answer({
         </ul>
       ) : null}
       {openSource ? (
-        <SourcePanel key={openSource.sectionId} source={openSource} workspaceId={workspaceId} onClose={() => setOpen(null)} />
+        <SourcePanel key={openSource.sectionId} source={openSource} load={loadSource} onClose={() => setOpen(null)} />
       ) : null}
 
       {outcome ? <Details outcome={outcome} /> : null}

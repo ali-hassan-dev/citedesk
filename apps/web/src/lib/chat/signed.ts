@@ -21,18 +21,22 @@ const ATTEMPTS = 2;
 /** Without the secret no question can start, so the route checks this first. */
 export const chatIsSetUp = () => Boolean(serverEnv().CHAT_SIGNING_SECRET);
 
-/** The function's name and the message id are signed too, so a signature fits one call only. */
-function signedArguments(name: SignedFunction, messageId: string, payload: string) {
+/** The function's name and an id are signed too, so a signature fits one call only. */
+export function signCall(functionName: string, id: string, payload: string) {
   const secret = serverEnv().CHAT_SIGNING_SECRET;
   if (!secret) throw new Error("CHAT_SIGNING_SECRET is not set. See docs/setup.md.");
-  const headers = signRequest(secret, `${name}:${messageId}`, new Date(), payload);
+  const headers = signRequest(secret, `${functionName}:${id}`, new Date(), payload);
   return {
-    p_message_id: messageId,
     p_timestamp: Number(headers["webhook-timestamp"]),
     p_payload: payload,
     p_signature: headers["webhook-signature"]!,
   };
 }
+
+const signedArguments = (name: SignedFunction, messageId: string, payload: string) => ({
+  p_message_id: messageId,
+  ...signCall(name, messageId, payload),
+});
 
 export type NewQuestion = {
   userId: string;
@@ -95,10 +99,15 @@ export function answerPayload(result: AnswerResult): string {
 }
 
 /** Saves a finished answer and what it really used. */
-export async function saveAnswer(supabase: Supabase, messageId: string, result: AnswerResult): Promise<boolean> {
+export function saveAnswer(supabase: Supabase, messageId: string, result: AnswerResult): Promise<boolean> {
   const payload = answerPayload(result);
+  return saveWithRetry(async () => supabase.rpc("chat_finish", signedArguments("chat_finish", messageId, payload)));
+}
+
+/** Tries twice, because an answer that isn't saved is lost. */
+export async function saveWithRetry(save: () => Promise<{ error: { code: string } | null }>): Promise<boolean> {
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
-    const { error } = await supabase.rpc("chat_finish", signedArguments("chat_finish", messageId, payload));
+    const { error } = await save();
     // On a second attempt this means the first one did arrive.
     if (!error || (attempt > 1 && error.code === ALREADY_SAVED)) return true;
     console.error(`[chat] Could not save an answer (attempt ${attempt}, code ${error.code || "none"}).`);
