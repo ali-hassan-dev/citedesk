@@ -13,7 +13,9 @@ import type { RefusalReason } from "./reader";
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 type MessageRow = Tables<"messages">;
 /** What the page shows. The rest is only there for the person testing the bot, never for visitors. */
-type ShownRow = Pick<MessageRow, "id" | "role" | "content" | "status" | "reason" | "searched_for"> & { sources: unknown } & Partial<Pick<MessageRow, "model" | "neurons" | "first_word_ms" | "total_ms" | "best_similarity">>;
+type ShownRow = Pick<MessageRow, "id" | "role" | "content" | "status" | "reason" | "searched_for"> & {
+  sources: unknown;
+} & Partial<Pick<MessageRow, "model" | "neurons" | "first_word_ms" | "total_ms" | "best_similarity">>;
 
 /** Three questions and their answers. Enough to know what "it" refers to. */
 const EARLIER_MESSAGES = 6;
