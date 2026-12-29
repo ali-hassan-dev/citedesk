@@ -111,6 +111,20 @@ async function Widget({ params }: { params: Promise<{ slug: string }> }) {
             button="Copy"
           />
           <details className="text-sm">
+            <summary className="cursor-pointer font-medium">If your website runs on WordPress</summary>
+            <ol className="mt-2 list-decimal space-y-1 pl-5 text-zinc-600">
+              <li>In WordPress, open Appearance, then Editor, then Patterns, then Footer.</li>
+              <li>Open the footer that your pages use.</li>
+              <li>Click the plus button at the top, search for &quot;Custom HTML&quot; and add it.</li>
+              <li>Click &quot;Edit HTML&quot;, paste the line, then click Update and Save.</li>
+            </ol>
+            <p className="mt-2 text-zinc-600">
+              Tried with WordPress 7.2 and a block theme. If Appearance has no Editor, your theme is an older kind. Ask
+              the person who looks after your website to add the line before{" "}
+              <code className="font-mono">&lt;/body&gt;</code>.
+            </p>
+          </details>
+          <details className="text-sm">
             <summary className="cursor-pointer font-medium">If your website has a content security policy</summary>
             <p className="mt-2 text-zinc-600">
               Some websites list the addresses their pages may load from. Add ours to these three lists, and nothing
