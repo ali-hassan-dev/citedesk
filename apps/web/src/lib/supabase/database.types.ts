@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "conversations": {
                   Row: {
-                    "channel": string,"created_at": string,"created_by": string,"id": string,"last_message_at": string,"workspace_id": string
+                    "channel": string,"created_at": string,"created_by": string | null,"id": string,"last_message_at": string,"site": string | null,"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "channel"?: string,"created_at"?: string,"created_by": string,"id"?: string,"last_message_at"?: string,"workspace_id": string
+                    "channel"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"last_message_at"?: string,"site"?: string | null,"workspace_id": string
                   }
                   Update: {
-                    "channel"?: string,"created_at"?: string,"created_by"?: string,"id"?: string,"last_message_at"?: string,"workspace_id"?: string
+                    "channel"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"last_message_at"?: string,"site"?: string | null,"workspace_id"?: string
                   }
                   Relationships: [
                     {
@@ -192,6 +192,46 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"widget_starters": {
+                  Row: {
+                    "answer": string | null,"answered_at": string | null,"fresh_from": string,"position": number,"question": string,"sources": NonNullable<Json>,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answer"?: string | null,"answered_at"?: string | null,"fresh_from"?: string,"position": number,"question": string,"sources"?: NonNullable<Json>,"workspace_id": string
+                  }
+                  Update: {
+                    "answer"?: string | null,"answered_at"?: string | null,"fresh_from"?: string,"position"?: number,"question"?: string,"sources"?: NonNullable<Json>,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "widget_starters_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "widgets"
+      referencedColumns: ["workspace_id"]
+    }
+                  ]
+                },"widgets": {
+                  Row: {
+                    "bot_name": string,"color": string,"created_at": string,"documents_public_at": string | null,"enabled": boolean,"greeting": string,"public_key": string,"sites": (string)[],"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bot_name": string,"color"?: string,"created_at"?: string,"documents_public_at"?: string | null,"enabled"?: boolean,"greeting"?: string,"public_key"?: string,"sites"?: (string)[],"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "bot_name"?: string,"color"?: string,"created_at"?: string,"documents_public_at"?: string | null,"enabled"?: boolean,"greeting"?: string,"public_key"?: string,"sites"?: (string)[],"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "widgets_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: true
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"workspace_invites": {
                   Row: {
@@ -388,6 +428,37 @@ isOneToOne: false
 "start_document_upload":
 { Args: { "p_content_type": string,"p_extension": string,"p_name": string,"p_size_bytes": number,"p_workspace_id": string }; Returns: {
               "document_id": string,"storage_path": string
+            }[]
+                           },
+"widget_begin":
+{ Args: { "p_id": string,"p_payload": string,"p_signature": string,"p_timestamp": number }; Returns: {
+              "conversation_id": string,"earlier": Json,"outcome": string,"workspace_id": string
+            }[]
+                           },
+"widget_chat":
+{ Args: { "p_id": string,"p_payload": string,"p_signature": string,"p_timestamp": number }; Returns: {
+              "content": string,"id": string,"reason": string,"role": string,"searched_for": string,"sources": Json,"status": string
+            }[]
+                           },
+"widget_finish":
+{ Args: { "p_id": string,"p_payload": string,"p_signature": string,"p_timestamp": number }; Returns: undefined
+                           },
+"widget_reserve":
+{ Args: { "p_id": string,"p_payload": string,"p_signature": string,"p_timestamp": number }; Returns: boolean
+                           },
+"widget_search":
+{ Args: { "p_id": string,"p_payload": string,"p_signature": string,"p_timestamp": number }; Returns: {
+              "chunk_id": number,"content": string,"document_id": string,"document_name": string,"heading": string,"keyword_rank": number,"page_end": number,"page_start": number,"rrf_score": number,"similarity": number,"snippet": string
+            }[]
+                           },
+"widget_settings":
+{ Args: { "p_id": string,"p_payload": string,"p_signature": string,"p_timestamp": number }; Returns: {
+              "bot_name": string,"color": string,"greeting": string,"has_room": boolean,"site_allowed": boolean,"starters": Json
+            }[]
+                           },
+"widget_source":
+{ Args: { "p_id": string,"p_payload": string,"p_signature": string,"p_timestamp": number }; Returns: {
+              "content": string,"document_name": string,"heading": string,"page_end": number,"page_start": number
             }[]
                            }
           }

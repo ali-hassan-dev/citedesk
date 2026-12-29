@@ -145,8 +145,8 @@ test.describe("in Karachi", () => {
     const slug = await createWorkspace(page, "Busy Day Co");
     // Used in another workspace, because the share is for all of them together.
     sql(`
-      insert into private.chat_events (message_id, user_id, workspace_id, day, neurons, finished_at)
-      select gen_random_uuid(), u.id, gen_random_uuid(), (now() at time zone 'utc')::date, 950, now()
+      insert into private.chat_events (message_id, asker, share, workspace_id, day, neurons, finished_at)
+      select gen_random_uuid(), u.id, 'members', gen_random_uuid(), (now() at time zone 'utc')::date, 950, now()
       from auth.users as u where u.email = ${literal(email)};
     `);
     await page.goto(`/app/${slug}/playground`);

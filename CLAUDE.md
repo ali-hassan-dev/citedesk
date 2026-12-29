@@ -42,6 +42,12 @@ hands off to humans. The project is built in 10 stages (see README.md).
 - Functions for the ingest service are named `ingest_*`, run as security
   invoker with `set search_path = ''`, and only `service_role` may execute
   them. Users never call them.
+- Website visitors reach the database only through our web server and the
+  functions named one by one in `010-guards.test.sql`. Those are security
+  definer, only `anon` may execute them, and each starts with
+  `private.check_chat_signature`. What they act on (workspace, visitor, chat)
+  comes from the signed text, never from the caller. `search_chunks` is never
+  opened to `anon`: it skips its membership check when nobody is signed in.
 - Server code checks membership and role before every write
   (`requireMembership`). RLS is never the only check.
 
