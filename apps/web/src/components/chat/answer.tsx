@@ -94,7 +94,7 @@ export function Answer({
         <SourcePanel key={openSource.sectionId} source={openSource} load={loadSource} onClose={() => setOpen(null)} />
       ) : null}
 
-      {outcome ? <Details outcome={outcome} /> : null}
+      {outcome?.details ? <Details reason={outcome.reason} details={outcome.details} /> : null}
     </div>
   );
 }
@@ -146,15 +146,14 @@ function Sentence({
   });
 }
 
-/** For the person testing the bot: why it refused, how sure the search was, and what it used. */
-function Details({ outcome }: { outcome: Outcome }) {
-  const { reason, details } = outcome;
+/** For the person testing the bot: why it refused, how sure the search was, and what it used. Visitors don't get these. */
+function Details({ reason, details }: { reason: Outcome["reason"]; details: NonNullable<Outcome["details"]> }) {
   const facts = [
     reason ? REASON_LABELS[reason] : null,
-    details?.bestSimilarity == null ? null : `Best match ${details.bestSimilarity.toFixed(2)}`,
-    details?.model ?? null,
-    details?.firstWordMs == null ? null : `First word after ${(details.firstWordMs / 1000).toFixed(1)} s`,
-    details?.neurons ? `${details.neurons.toFixed(1)} neurons` : null,
+    details.bestSimilarity == null ? null : `Best match ${details.bestSimilarity.toFixed(2)}`,
+    details.model ?? null,
+    details.firstWordMs == null ? null : `First word after ${(details.firstWordMs / 1000).toFixed(1)} s`,
+    details.neurons ? `${details.neurons.toFixed(1)} neurons` : null,
   ].filter((fact) => fact !== null);
   if (facts.length === 0) return null;
   return (

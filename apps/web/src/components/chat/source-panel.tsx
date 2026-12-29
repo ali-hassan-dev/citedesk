@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Source, SourceText } from "@/lib/chat/messages";
 import { describePages } from "@/lib/search/results";
 
@@ -30,9 +30,16 @@ export function SourcePanel({
     };
   }, [load, source]);
 
+  // It opens below the answer, which can be out of sight in the small chat window.
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (text) panel.current?.scrollIntoView({ block: "nearest" });
+  }, [text]);
+
   const pages = describePages(source.pageStart, source.pageEnd);
   return (
     <aside
+      ref={panel}
       aria-label={`Source ${source.number}`}
       data-testid="source-panel"
       className="space-y-2 rounded-lg border border-zinc-300 bg-zinc-50 p-3"

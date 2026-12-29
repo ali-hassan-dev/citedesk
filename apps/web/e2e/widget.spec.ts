@@ -120,6 +120,9 @@ test("an owner sets the widget up, and a visitor's chat follows them through the
   let answer = await askInChat(chat, "How long does shipping take?");
   await expect(answer.getByTestId("answer-text")).toContainText("Standard shipping takes 3 to 5 working days.");
   await expect(answer.getByTestId("source")).toContainText("Shipping guide.pdf");
+  await answer.getByTestId("source").click();
+  await expect(answer.getByTestId("source-panel")).toContainText("Standard shipping takes 3 to 5 working days.");
+  await expect(answer.getByTestId("source-panel")).toBeInViewport({ ratio: 1 });
   // What it cost and which model answered is for the owner, not for visitors.
   await expect(answer.getByTestId("details")).toHaveCount(0);
 
@@ -142,6 +145,7 @@ test("an owner sets the widget up, and a visitor's chat follows them through the
 
   answer = await askInChat(chat, "Do you sell gift cards?");
   await expect(answer.getByTestId("refusal")).toContainText("I'm not sure.");
+  await expect(answer.getByTestId("details")).toHaveCount(0);
 
   // Escape closes it, and the bubble has the focus again: Enter opens it.
   await chat.getByLabel("Your question").press("Escape");
